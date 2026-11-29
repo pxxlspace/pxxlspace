@@ -18,7 +18,7 @@ Use CDN endpoints for directly served assets. Use Storage endpoints for buckets,
 </ParamField>
 
 <ParamField body="region" type="string">
-  Preferred region when available.
+  `africa` (Lagos, Nigeria, the default) or `europe`. Decides where the bucket is cached and served and which endpoint is returned.
 </ParamField>
 
 <ParamField body="cacheMode" type="string">
@@ -212,6 +212,8 @@ curl --request POST \
   "notice": "Save the secret access key now. Pxxl will not show it again."
 }
 ```
+
+The `endpoint` follows the bucket's region: `https://storage.pxxl.app/s3` for Lagos, Nigeria (the default) and `https://eu.storage.pxxl.app/s3` for Europe. Every endpoint accepts every bucket, and apps deployed on Pxxl reach storage through the nearest edge automatically. Keep `region` set to `auto` in S3 clients.
 
 <Warning>
   `secretAccessKey` is returned once. Store it securely and never include it in logs.

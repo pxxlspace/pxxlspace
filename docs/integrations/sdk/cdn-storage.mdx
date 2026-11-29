@@ -188,6 +188,8 @@ const result = await pxxl.storage.createAccessKey("bucket_123", {
 }
 ```
 
+The `endpoint` follows the bucket's region: `https://storage.pxxl.app/s3` for Lagos, Nigeria (the default) and `https://eu.storage.pxxl.app/s3` for Europe. Every endpoint accepts every bucket, and apps deployed on Pxxl reach storage through the nearest edge automatically. Keep `region` set to `auto` in S3 clients.
+
 <Warning>
   Pxxl returns `secretAccessKey` only when the key is created. Store it securely and never log it.
 </Warning>
