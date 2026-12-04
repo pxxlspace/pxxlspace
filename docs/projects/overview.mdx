@@ -1,69 +1,101 @@
 ---
 title: "Projects"
-description: "Everything about a running app lives on its project page."
+description: "A project is one deployed app on Pxxl: its code source, builds, domains, variables, logs and settings in one place."
 ---
 
-A project is one app. Open it from **Projects** in the dashboard.
+A project is one app running on Pxxl. It holds where the code comes from (a GitHub repository, a Dockerfile or a Docker image), every deployment of that code, the domains that reach it, its environment variables and everything you use to watch and run it.
+
+Every page in this group describes one part of the project page. Start here to learn the layout, then jump to the part you need.
 
 <Frame>
-  <img src="/images/project-overview.jpeg" alt="Pxxl project overview showing a deployed app and its connected services." />
+  <img src="/images/project-overview.jpeg" alt="A project's Overview tab: the app card with its status, instances and last build, its variables on the left and its domains on the right." />
 </Frame>
 
-## Project tabs
+## Open a project
 
-| Tab | What it does |
-| --- | --- |
-| **Overview** | Map of the app, its current deployment, variables, and domains. |
-| **Deployments** | Every build with its commit, status, and time. Redeploy or roll back from here. |
-| **Live Logs** | What your app prints right now. Static sites show edge request logs. |
-| **Secrets** | [Environment variables](/deploy/environment-variables). |
-| **Networking** | Domains, the internal hostname for [private networking](/networking/private-networking), and ports. |
-| **Web Analytics** | Visitors, requests, bandwidth, latency, top paths. |
-| **Functions** | Routes and limits of your [functions](/deploy/functions), when enabled. |
-| **Monitoring** | CPU and memory over time. |
-| **Terminal** | A shell inside the running container. |
-| **Compute & Scaling** | CPU, memory, replicas, volumes, autoscaling. |
-| **Settings** | Build settings, [log drains](/projects/log-drains), [password protection](/projects/password-protection), and removal. |
-
-After each deploy, check **Overview**, then **Deployments**, then **Live Logs**. In a minute you know the new version is up, which commit it is, and that it started cleanly.
-
-## Logs, analytics, monitoring
-
-- **Live Logs** shows what your app prints.
-- **Web Analytics** shows what visitors and requests do.
-- **Monitoring** shows CPU and memory use. Pick **24h**, **48h**, **72h**, **7d**, or **30d**, and one replica or all of them.
-
-Use all three when an app is slow or failing. To keep logs longer, add a [log drain](/projects/log-drains).
+Open **Projects** in the dashboard sidebar and pick one. The breadcrumb at the top shows the workspace, the environment group and the project. The project page has a row of tabs, and a few actions in its header.
 
 From the CLI:
 
 ```bash
-pxxl logs
+pxxl projects list
+pxxl projects get <project-id>
 ```
 
-## Terminal
+`projects list` prints your projects with their IDs. `projects get` prints one project's details. Most other commands take the project ID, which you can also copy from **Settings > General > Project ID**.
 
-The **Terminal** tab opens a shell in the running container. Pick the replica if there's more than one. Use it to look around: list files, check a build, run a quick command.
+## Project tabs
 
-Changes made in the terminal are lost on the next deploy. Put lasting changes in your code, your variables, or a [volume](#volumes).
+Tabs appear in this order by default. You can drag them into your own order; Pxxl remembers it for your account.
 
-## Compute & Scaling
+| Tab | What it's for | Plan |
+| --- | --- | --- |
+| **Overview** | A map of the app: the service card (status, running instances, last build), its variables, databases, cron jobs, open PR previews and domains. | All |
+| **Dockerfile** or **Image** | Shown only for Dockerfile and Docker-image projects. | All |
+| **Deployments** | Every build with its commit, branch, status and build time. Rebuild, roll back or cancel from here. See [Deployments and rollbacks](/projects/deployments). | All |
+| **Live Logs** | What your app prints right now. See [Logs, analytics and monitoring](/projects/observability). | All |
+| **Secrets** | [Environment variables](/deploy/environment-variables), secret files and preview variables. | All |
+| **Networking** | Domains, port, WebSockets, private networking, tunnels, static IP and edge rules. See [Project networking](/networking/edge-settings). | All |
+| **Web Analytics** | Visits, requests, blocked requests, top paths, countries and busiest times. | Plus and above |
+| **Functions** | Routes of your [functions](/deploy/functions), a test console and their logs. Static sites only. | All, with plan limits |
+| **Monitoring** | CPU and memory per instance over time. Not shown for static sites. | Plus and above |
+| **Terminal** | A shell inside a running instance. Not shown for static sites. See [Terminal](/projects/terminal). | Plus and above |
+| **Compute & Scaling** | CPU, memory, replicas, volumes and autoscaling. Not shown for static sites. See [Compute and scaling](/projects/scaling). | Paid plans |
+| **Settings** | Build commands, Git, health check, auto-deploy, protection, log drains, transfer and deletion. See [Project settings](/projects/settings). | All |
 
-**Scale Up Server** changes CPU, memory, and the number of replicas. The form shows your current values and your plan's limit.
+The plan that counts is the plan of the project's owner (the team owner for a team project), not the plan of the person looking at it.
 
-### Volumes
+## Header actions
 
-Add a volume when files must survive a redeploy or restart. A volume has a name and a mount path, such as `/app/uploads`. **Clear** deletes everything in it.
+The project header has the actions you reach for most:
 
-### Autoscaling
+| Action | What it does |
+| --- | --- |
+| **Redeploy** | Builds and deploys again. You can pick the latest commit or a specific one, and turn **Use build cache** off for a clean build. |
+| **Restart** | Restarts the running instances without building. |
+| **Resume** / **Start** | Brings a paused or stopped project back. |
+| **Pause Auto Deployments** | Stops pushes from deploying until you turn it back on. The app keeps running. |
+| **Enter Maintenance Mode** | Shows visitors a maintenance page (`503`) while the app keeps running. **Exit Maintenance Mode** turns it off. |
 
-Enterprise workspaces can turn on autoscaling. Pxxl adds replicas when CPU or memory stays high and removes them when load drops.
+## What happens on each deploy
 
-## Redeploy and roll back
+Each push to the deployed branch (or each **Redeploy**) creates a deployment:
 
-Open **Deployments**. Choose **Redeploy** to build again, or pick an older deployment to roll back to it. A rollback also restores that deployment's routing rules.
+1. Pxxl pulls the commit and builds it, or pulls the image.
+2. The new version starts next to the current one. If you set a [pre-deploy command](/projects/settings#build), it runs first.
+3. Once the new version passes its [health check](/projects/settings#health-check), traffic moves to it and the old version is marked **Replaced**.
+4. If the build or the start fails, the current version keeps serving. Nothing goes down.
 
-```bash
-pxxl rollback          # pick an earlier deployment
-pxxl redeploy <project-id>
-```
+After each deploy, check **Overview** (is it **Running**?), then **Deployments** (which commit is live?), then **Live Logs** (did it start cleanly?).
+
+## Volumes
+
+Files your app writes inside its container are lost when it redeploys or restarts. Add a volume when files must survive, such as uploads or a SQLite file. Volumes live in **Compute & Scaling** and need a paid plan. See [Compute and scaling](/projects/scaling#volumes).
+
+## Lifecycle
+
+| State | What it means | How to get there |
+| --- | --- | --- |
+| **Running** | Serving traffic. | Deploy, or **Resume**. |
+| **Paused** | Instances are stopped. Domains, variables and history stay. | `POST /projects/:id/pause`, or when a plan limit or unpaid invoice holds the project. |
+| **Archived** | The instance is stopped and only **Settings** is shown. Variables, domains, deployments and history are kept. | **Settings > Danger zone > Archive**. **Restore** brings it back. |
+| **Deleted** | The project and all its data are gone for good. | **Settings > Danger zone > Delete project**. |
+
+A **Redeploy** also brings back a paused or stopped project.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Deployments and rollbacks" icon="rocket" href="/projects/deployments">
+    Redeploy, rebuild a commit, roll back, cancel.
+  </Card>
+  <Card title="Project settings" icon="gear" href="/projects/settings">
+    Build commands, Git, health check, transfer and delete.
+  </Card>
+  <Card title="Preview deployments" icon="code-branch" href="/projects/previews">
+    A live URL for every pull request.
+  </Card>
+  <Card title="Logs, analytics and monitoring" icon="chart-line" href="/projects/observability">
+    See what your app prints and how it performs.
+  </Card>
+</CardGroup>

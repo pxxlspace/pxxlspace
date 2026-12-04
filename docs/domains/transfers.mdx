@@ -1,0 +1,111 @@
+---
+title: "Transfer a domain"
+description: "Move a domain's registration to Pxxl from another registrar, move it away again, or hand it to another Pxxl account."
+---
+
+A transfer changes who the **registrar** of a domain is: the company you pay each year to keep it. Moving a domain to Pxxl puts renewals, DNS and your projects in one place. You don't need a transfer just to use a domain on Pxxl: [connecting it](/domains/connect) works with any registrar.
+
+This page covers three kinds of transfer:
+
+| Transfer | From → to | You need |
+| --- | --- | --- |
+| [Transfer in](#transfer-a-domain-to-pxxl) | Another registrar → Pxxl | The domain's EPP code |
+| [Transfer out](#move-a-domain-away-from-pxxl) | Pxxl → another registrar | The transfer code from Pxxl |
+| [Between Pxxl accounts](#send-a-domain-to-another-pxxl-account) | Your account → someone else's | Their email |
+
+## Transfer a domain to Pxxl
+
+### Before you start
+
+At your current registrar:
+
+1. **Unlock the domain.** Turn off "registrar lock" or "transfer lock".
+2. **Get the EPP code**, also called the auth code or transfer code.
+3. **Turn off DNSSEC** if it's on. Pxxl can't take over a zone signed with DNSSEC.
+4. Check the domain is more than **60 days** old and hasn't changed owner or registrar in the last 60 days. Registries block transfers inside that window.
+5. Make sure the registrant email works: some registrars send a confirmation there.
+
+### Start the transfer
+
+<Steps>
+  <Step title="Open Transfer Domain">
+    Open **Domains > Add Domain > Transfer Domain**.
+  </Step>
+  <Step title="Fill in the transfer">
+    | Field | What to enter |
+    | --- | --- |
+    | **Domain** | The registered domain, such as `example.com`. A pasted URL, `www.` or a subdomain is trimmed for you. |
+    | **EPP authorization code** | The code from your current registrar. |
+    | **Registration duration** | 1 to 5 years. The first year is included in the transfer price. |
+    | **Billing currency** | NGN or USD. |
+    | **Project** | Optional. The project the domain should serve once it arrives. |
+  </Step>
+  <Step title="Pay the invoice">
+    Choose **Create transfer invoice** and pay it. The transfer starts only after payment.
+  </Step>
+  <Step title="Approve and wait">
+    Approve the transfer if your old registrar emails you. Most transfers finish in **5 to 7 days**. Pxxl checks the progress for up to 30 days.
+  </Step>
+</Steps>
+
+The price is the ending's transfer price (which includes a year of renewal), plus the renewal price for each extra year, plus VAT. WHOIS privacy is turned on where the ending supports it.
+
+### Statuses
+
+| Status | Meaning |
+| --- | --- |
+| **Awaiting payment** | The transfer invoice isn't paid yet. |
+| **Starting transfer** | Payment confirmed; sending the request to the registry. |
+| **Transfer processing** | The registry and your old registrar are processing it. |
+| **Active** | The domain is on Pxxl. |
+| **Transfer failed** | The registry refused it, often a wrong EPP code or a locked domain. |
+| **Transfer cancelled** / **Transfer expired** | It was cancelled, or didn't complete in time. |
+| **Invoice expired** / **Invoice cancelled** | The invoice wasn't paid. |
+
+When a transfer lapses, **Try again** appears. It may ask for a fresh EPP code.
+
+### Your DNS records
+
+Pxxl keeps your website and email working through the move: the existing root and mail records (`MX`, SPF) are carried over to Pxxl DNS. After the transfer, check the **DNS** tab and add anything else you need, such as other `TXT` verification records.
+
+<Note>
+  `.cv` domains can't be transferred in yet.
+</Note>
+
+## Move a domain away from Pxxl
+
+For domains bought on or transferred to Pxxl (except `.cv`), the domain's **Settings > Registrar security** has:
+
+| Control | What it does |
+| --- | --- |
+| **Registrar lock** | On: no one can transfer the domain away. Keep it on unless you're moving it. |
+| **Transfer code** | Shows the EPP code to give your new registrar. Requesting it unlocks the domain. |
+| **60-day transfer lock** | After a registrant change, registries lock the domain for 60 days. You can opt out; the registrant confirms by email within 5 days. |
+
+Start the transfer at your new registrar with the code. If you used Pxxl DNS, copy your records to the new DNS provider first so nothing goes offline.
+
+## Send a domain to another Pxxl account
+
+Hand a domain to a co-founder, a client or another team, keeping it on Pxxl.
+
+<Steps>
+  <Step title="Send the request">
+    Open the domain, then **Settings > Transfer**. Under **Send to another account**, enter the recipient's email and choose **Send request**. You only choose the recipient.
+  </Step>
+  <Step title="The recipient accepts">
+    The recipient gets an email with a transfer code. Under **Accept a transfer**, they enter the code and their own registrant details, and choose **Accept transfer**.
+  </Step>
+</Steps>
+
+The code expires after **48 hours**. Ownership only changes for the account the request was sent to.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="DNS records" icon="list" href="/domains/dns">
+    Check records after a transfer.
+  </Card>
+  <Card title="Buy a domain" icon="cart-shopping" href="/domains/buy">
+    Renewals and `.cv` details.
+  </Card>
+</CardGroup>

@@ -1,0 +1,73 @@
+---
+title: "Terminal"
+description: "Open a shell inside a running instance of your project from the dashboard."
+---
+
+The **Terminal** tab opens a shell inside one running instance of your app, in your browser. Use it to look around a live deployment: check which files the build produced, read a config file, test a connection to a database, or run a one-off command.
+
+<Frame>
+  <img src="/images/project-terminal.jpeg" alt="The project Terminal tab with a shell connected to a running instance." />
+</Frame>
+
+## Requirements
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Project** | A running web service, Dockerfile or image project. Static sites have no server, so they have no terminal. |
+| **Your role** | You can edit the project and view its variables. |
+
+## Open a shell
+
+<Steps>
+  <Step title="Open the Terminal tab">
+    Open the project, then **Terminal**.
+  </Step>
+  <Step title="Pick an instance">
+    If the project has more than one replica, choose one in **Runtime instance**.
+  </Step>
+  <Step title="Connect">
+    Click **Connect**. The shell opens inside that instance's container.
+  </Step>
+</Steps>
+
+Try a few commands:
+
+```bash
+ls -la                       # what the build produced
+env | grep DATABASE          # check a variable is set
+node -e "console.log(process.version)"
+curl -s localhost:3000/health
+```
+
+Click **Disconnect** when you're done.
+
+## Limits
+
+- A session ends after **15 minutes**. Connect again to keep going.
+- One terminal per instance at a time. If someone else is connected, you'll see "A terminal is already open". Pick another instance or wait.
+- The terminal runs inside your app's container, with its memory and CPU. A heavy command can slow your app down.
+
+## What doesn't last
+
+Anything you change in the terminal is lost on the next deploy or restart, because each deployment starts from a fresh container. Put lasting changes in:
+
+- your code, for files and config,
+- [environment variables](/deploy/environment-variables), for settings and secrets,
+- a [volume](/projects/scaling#volumes), for data that must survive.
+
+Run database migrations with a [pre-deploy command](/projects/settings#build) rather than by hand, so they run on every deploy.
+
+## If it doesn't connect
+
+<AccordionGroup>
+  <Accordion title="The tab isn't there">
+    The project is a static site, or its owner is on the Free plan.
+  </Accordion>
+  <Accordion title="Connect fails">
+    The instance may have just restarted or moved during a deploy. Wait for the deployment to be **Live**, then connect again.
+  </Accordion>
+  <Accordion title="The session closed by itself">
+    Sessions last 15 minutes. Connect again.
+  </Accordion>
+</AccordionGroup>

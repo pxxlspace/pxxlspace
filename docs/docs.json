@@ -75,6 +75,12 @@
             "group": "Projects",
             "pages": [
               "projects/overview",
+              "projects/deployments",
+              "projects/previews",
+              "projects/settings",
+              "projects/observability",
+              "projects/scaling",
+              "projects/terminal",
               "projects/password-protection",
               "projects/log-drains"
             ],
@@ -84,15 +90,20 @@
             "group": "Domains",
             "pages": [
               "domains/overview",
+              "domains/connect",
+              "domains/buy",
+              "domains/transfers",
               "domains/dns",
               "domains/wildcards",
-              "domains/proxy"
+              "domains/proxy",
+              "domains/persistent-connections"
             ],
             "icon": "globe"
           },
           {
             "group": "Networking",
             "pages": [
+              "networking/edge-settings",
               "networking/private-networking",
               "networking/cloudflare-tunnels",
               "networking/static-outbound-ip",
@@ -311,10 +322,6 @@
     },
     {
       "source": "/projects/monitoring",
-      "destination": "/projects/overview"
-    },
-    {
-      "source": "/projects/terminal",
       "destination": "/projects/overview"
     },
     {

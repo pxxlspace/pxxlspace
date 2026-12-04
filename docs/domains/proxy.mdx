@@ -1,50 +1,133 @@
 ---
-title: "Proxy, SSL and security"
-description: "Control HTTPS, redirects, WebSockets, rate limits and firewall rules at the Pxxl edge."
+title: "Domain settings, SSL and monitoring"
+sidebarTitle: "Settings, SSL and monitoring"
+description: "Per-domain HTTPS, WebSockets, headers, access rules, rate limits and maintenance at the Pxxl edge, plus how certificates work and what the Monitoring tab shows."
 ---
 
-Every request to your domain passes through the Pxxl edge proxy before it reaches your app. The edge handles TLS and applies the rules you set on the domain.
+Every request to your domain passes through the Pxxl edge before it reaches your app. The edge terminates HTTPS with a certificate Pxxl issued for the domain, then applies the rules you set. Rules run at the edge, so blocked or rate-limited requests never cost your app anything.
 
-Open the domain, then **Routing** or **Settings > Proxy**.
+There are two places to set edge rules:
 
-## Proxy controls
+| Where | Applies to | Use it for |
+| --- | --- | --- |
+| Project **Networking** | Every domain of the project, including ones you add later. | Most rules. See [Project networking](/networking/edge-settings). |
+| Domain **Settings** | That one domain. | A rule only one domain needs, such as a stricter rate limit on `api.example.com`. |
 
-| Control | What it does |
+This page covers the domain's own settings. Open **Domains**, click the domain, then **Settings**. The edge settings need a paid plan; on Free they show "Available on paid plans".
+
+## Settings sections
+
+### Project and route
+
+The project this domain serves and its **Route status**. **Unlink project** detaches the domain from the project; it stays in your account.
+
+### HTTPS and WebSockets
+
+| Setting | What it does |
 | --- | --- |
-| **Require HTTPS** | Redirects or rejects plain HTTP. |
-| **Canonical host** | Picks `example.com` or `www.example.com` as the main address and redirects the other. |
-| **WebSockets** | Allows upgrade requests for real-time connections. |
-| **Security headers** | Adds baseline browser security headers. |
-| **Maintenance mode** | Returns a maintenance page instead of your app. |
-| **Method and network rules** | Allows or blocks HTTP methods, IP ranges, or countries. |
-| **Request and response headers** | Adds headers at the edge. |
-| **Rate limiting** | Limits requests per IP, host, or route. |
-| **WAF rules** | Blocks common path traversal, SQL injection, and XSS patterns. |
-| **Circuit breaker** | Pauses upstream traffic after repeated failures. |
-| **In-flight limit** | Caps concurrent requests to a route. |
-| **Upstream retries** | Retries `502`, `503`, and `504` responses. |
+| **Force HTTPS** | Redirects `http://` requests to `https://`. Keep it on. |
+| **WebSocket support** | Lets browsers open WebSocket connections to the app. Not available for static sites. |
 
-Save, then select **Resync Proxy** to publish the change.
+### Headers
 
-<Tip>
-  Redirects, rewrites, and headers that belong to your app should live in [`pxxl.toml`](/reference/pxxl-toml#routing). They deploy with your code and roll back with it. Domain proxy rules stay with the domain.
-</Tip>
+| Setting | What it does |
+| --- | --- |
+| **Security headers** | Adds baseline browser security headers to every response: `X-Content-Type-Options: nosniff`, frame protection and a strict referrer policy. |
+| **Response headers** | Headers added to every response. One per line, as `Name: value`. |
+| **Request headers** | Headers added to every request before it reaches your app. One per line. |
+
+```text
+Cache-Control: public, max-age=300
+Access-Control-Allow-Origin: https://app.example.com
+```
+
+### Access control
+
+| Setting | What it does |
+| --- | --- |
+| **Maximum request body** | In bytes; `10485760` is 10 MB. Larger requests are refused at the edge. Empty uses the platform default. |
+| **Blocked methods** | HTTP methods to refuse, one per line, such as `TRACE` or `DELETE`. |
+
+### Rate limits
+
+| Setting | What it does |
+| --- | --- |
+| **Rate limiting** | Turns the limit on. Visitors over it get `429 Too Many Requests`. |
+| **Requests per minute** | Allowed in any one minute. |
+| **Requests per second** | Allowed in any one second. |
+| **Burst** | Extra requests let through in a short spike. |
+| **Scope** | What's counted together: **Per IP**, **Per domain**, or **Per IP and path**. |
+
+For a public API, start with **Per IP**, 600 requests per minute and a burst of 50, then adjust with the **Blocked** numbers in **Monitoring**.
+
+### Reliability
+
+| Setting | What it does |
+| --- | --- |
+| **Maintenance mode** | Answers every request with a maintenance response instead of your app. The app keeps running. |
+| **Maintenance status** | The HTTP status visitors get, usually `503`. |
+
+### Registration and transfers
+
+For domains bought on Pxxl: the registrant, the term, WHOIS privacy and the invoice (**Registration**), the registrar lock and transfer code (**Registrar security**), and sending the domain to another account (**Transfer**). See [Transfer a domain](/domains/transfers).
+
+### Danger zone
+
+**Delete** removes a connected domain from your account. Domains bought on Pxxl can't be deleted here; let them expire, or transfer them away.
+
+Saved changes reach the edge on the next route sync, usually within a minute.
 
 ## SSL certificates
 
-Pxxl issues and renews certificates for you once DNS points at Pxxl. The **Monitoring** tab shows the certificate status.
+Pxxl issues a certificate for every domain routed to a project, and renews it before it expires. You never upload or renew certificates yourself.
 
-If HTTPS doesn't work:
+- The certificate is requested once DNS points at Pxxl and the domain is routed to a project. The first HTTPS visit can take a few seconds while it's issued.
+- Certificates come from Let's Encrypt, with ZeroSSL as a backup.
+- [Wildcard domains](/domains/wildcards) get one certificate for every subdomain, proven with a DNS record.
+- You can download a domain's certificate with `pxxl domains cert <domain-id> --out cert.pem`.
 
-1. Check that DNS or nameservers are verified.
-2. Check the connected project and its port.
-3. Select **Resync Proxy**.
-4. Reopen the domain and check SSL again.
+### If HTTPS doesn't work
+
+<Steps>
+  <Step title="Check DNS">
+    The domain must point at Pxxl. Run `dig example.com +short` and compare with the record on the domain's page.
+  </Step>
+  <Step title="Check the route">
+    The domain must be connected to a project with a live deployment.
+  </Step>
+  <Step title="Check CAA records">
+    A `CAA` record that doesn't allow Let's Encrypt blocks the certificate. Run `dig example.com CAA +short`.
+  </Step>
+  <Step title="Refresh SSL">
+    In the project's **Networking > Domains**, open the domain's **⋮** menu and choose **Refresh SSL**. You can do this once every 5 minutes per domain.
+  </Step>
+</Steps>
 
 ## Monitoring
 
-The **Monitoring** tab shows requests, visitors, bandwidth, latency, status codes, and recent edge requests for the domain. Use it after a DNS change or a deploy to confirm traffic arrives.
+The domain's **Monitoring** tab (Plus and above) shows the traffic that reached the edge for this domain:
 
-## Subdomains
+| Metric | Meaning |
+| --- | --- |
+| **Requests** | All requests to the domain. |
+| **Visitors** | Distinct visitors. |
+| **Bandwidth** | Data sent and received. |
+| **Latency** | Average response time. |
+| **Blocked** | Requests rejected at the edge by your rules. |
 
-For domains bought on Pxxl, the **Subdomains** section creates subdomains and attaches them to projects. For an external domain, add the subdomain in the project's domain settings and create the record at your DNS provider.
+Charts show **Request Activity** and **Network Transfer** for the last **24h**, **7d** or **30d**, refreshing every 30 seconds. Use it after a DNS change or a deploy to confirm traffic arrives, and after adding a rule to see what it blocks.
+
+<Tip>
+  Redirects, rewrites and headers that belong to your app's code can also live in [`pxxl.toml`](/reference/pxxl-toml#routing). They deploy and roll back with your code, while domain settings stay with the domain.
+</Tip>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
+    The same rules for every domain of a project.
+  </Card>
+  <Card title="Proxy and security issues" icon="triangle-exclamation" href="/troubleshooting/proxy-security">
+    Fix 403, 429 and redirect loops.
+  </Card>
+</CardGroup>

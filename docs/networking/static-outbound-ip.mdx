@@ -10,6 +10,10 @@ Payment providers, managed databases, banks and partner APIs often only accept r
 | Outbound IP | `193.182.134.167` |
 | Location | Copenhagen, Denmark |
 | IP version | IPv4. If a provider asks for a range, use `193.182.134.167/32`. |
+| Plans | All plans, including Free |
+| Price | $5 a month per project (₦7,500 in Nigeria), charged per day it's on |
+| Included traffic | 50 GB a month per project, in and out; then $0.10 per GB |
+| Projects | Web services, Dockerfile and image projects. Static sites make no outbound requests. |
 
 <Note>
 The address is also shown, with a copy button, under **Networking > Static outbound IP** in your project.
@@ -34,12 +38,37 @@ New connections use the address within a minute, with no redeploy. Apps deployed
 - Not responses to your visitors. Those go back through the Pxxl edge.
 - Not traffic between your own projects over [private networking](/networking/private-networking), and not builds.
 
-Every project with a static outbound IP shares this address. To keep it off blocklists, port 25 (direct delivery to mail servers) is blocked on every Pxxl server. Send mail through a provider on port 587 or 465.
+Every project with a static outbound IP shares this address. To keep it off blocklists, some ports are blocked for all apps on every Pxxl server, whether the static IP is on or not:
+
+| Blocked | Why |
+| --- | --- |
+| TCP 25 | Direct delivery to mail servers. Send mail through a provider on port 587 or 465 instead. |
+| TCP/UDP 137–139 and 445 | Windows file sharing (SMB/NetBIOS). |
+| UDP 19, 1900 and 11211 | Protocols abused for traffic amplification. |
 
 Apps in every region can use it. Requests travel to Copenhagen before they leave, which adds about 20 ms per request from Europe and more from other continents.
 
 ## Billing
 
-It's billed per project for the days it's on, with **50 GB** of traffic a month included per project, in and out. **Networking > Static outbound IP** shows the price, this month's days, traffic and cost so far, in your currency; the **Usage** page shows all projects.
+It's billed per project for the days it's on, with **50 GB** of traffic a month included per project, in and out. Extra traffic is $0.10 per GB and shows on the invoice as "Static outbound IP traffic". **Networking > Static outbound IP** shows the price, this month's days, traffic and cost so far, in your currency; the **Usage** page shows all projects.
 
-At the start of each month Pxxl raises one invoice for the month before, paid from your wallet automatically. If your wallet can't cover it within 7 days, the static IP turns off for your projects until the invoice is paid. Enterprise contracts can cover it.
+At the start of each month Pxxl raises one invoice for the month before, paid from your [wallet](/account/wallet) automatically. It's due 7 days after it's raised. If it's still unpaid then, the static IP turns off for all your projects, and turning it back on asks you to pay the overdue invoice first. Enterprise contracts can cover it.
+
+## Shared outbound IPs without the add-on
+
+Without a static outbound IP, your app's requests leave from the servers of its region. Each region has a small set of outbound addresses, shown in **Settings > General**. They aren't guaranteed to stay the same, so use the static outbound IP when a provider needs a fixed allowlist.
+
+## Turn it off
+
+Switch it off in **Networking > Static outbound IP**. New connections go back to your server's own address within a minute. Days it's off aren't charged.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">
+    Bring traffic in privately from Cloudflare.
+  </Card>
+  <Card title="Regions" icon="globe" href="/networking/regions">
+    Where your app runs.
+  </Card>
+</CardGroup>

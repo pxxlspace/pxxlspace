@@ -1,0 +1,109 @@
+---
+title: "Buy a domain"
+description: "Search for a domain, register it on Pxxl, connect it to a project, and keep it renewed."
+---
+
+Buy a domain on Pxxl and you skip DNS setup entirely: Pxxl registers it, runs its DNS, and points it at your project when you connect it. Renewals, DNS records and the certificate all live in one dashboard.
+
+## Search and buy
+
+<Steps>
+  <Step title="Search for a name">
+    Open **Domains > Add Domain > Buy Domain**. It opens the domain search on the Pxxl website. Type a name; Pxxl checks it across many endings (`.com`, `.app`, `.dev`, `.cv` and more) and shows which are free and their price.
+  </Step>
+  <Step title="Add it to your cart">
+    Add the domains you want and choose how many years to register, from 1 up to 10 (or the ending's maximum).
+  </Step>
+  <Step title="Enter the registrant">
+    At checkout (**Register domains**), enter the registrant contact: name, email, phone and address. This is the legal owner of the domain, so use real details. You can add add-ons such as WHOIS privacy here.
+  </Step>
+  <Step title="Pay the invoice">
+    Pxxl raises an invoice. Pay it by card, or with **Pay with wallet** from your [wallet](/account/wallet).
+  </Step>
+</Steps>
+
+From the CLI:
+
+```bash
+pxxl domains search mystartup     # availability and prices
+pxxl domains tlds                 # prices for every ending
+```
+
+### Prices and currency
+
+- Prices are per year. Extra years are charged at the renewal price.
+- You pay in **naira** if you're in Nigeria and in **US dollars** elsewhere.
+- Domain invoices include **8% VAT**.
+- The full list is on the [domain pricing page](https://pxxl.app/domain/tld-pricing).
+
+## What happens after you pay
+
+Pxxl registers the domain with the registry. The domain's **Overview** shows the progress:
+
+| Step | What happens |
+| --- | --- |
+| **Create Contact** | Your registrant contact is created at the registrar. |
+| **Register Domain** | The domain is registered for the years you chose. |
+| **Set Whois Info** | The public WHOIS details are set. |
+| **Set Privacy** | WHOIS privacy is applied where the ending supports it. |
+| **Set Nameservers** | The domain is put on Pxxl DNS. |
+
+This usually takes a few minutes. Pxxl then adds two records so the domain works right away:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| `A` | `@` | `193.181.208.160` |
+| `CNAME` | `www` | your domain |
+
+<Note>
+  ICANN requires the registrant's email to be confirmed. Watch for a "verify your domain contact" email and click its link within 15 days, or the registry can suspend the domain. Some endings, such as `.us`, ask extra eligibility questions on the domain's page.
+</Note>
+
+## Connect it to a project
+
+A new domain isn't attached to a project yet. Connect it:
+
+<Steps>
+  <Step title="Open the project">
+    Open the project that should serve the domain, then **Networking > Domains**.
+  </Step>
+  <Step title="Add the domain">
+    Choose **Custom Domain** and enter the domain you bought.
+  </Step>
+  <Step title="Done">
+    DNS is already on Pxxl, so the domain goes live within a minute or two, with HTTPS.
+  </Step>
+</Steps>
+
+### Subdomains
+
+On a domain bought on Pxxl, the **Subdomains** tab creates a subdomain and connects it to a project in one step: type `api`, pick the project, choose **Create**. Pxxl adds the DNS record for you. Subdomains need Plus or above.
+
+## Renewals
+
+Pxxl never charges you for a renewal without asking. Instead:
+
+- A **renewal invoice** is raised 7 days before the domain expires.
+- Reminder emails go out **90, 30, 7 and 1 day** before expiry.
+- From 90 days before expiry, the domain's **Overview** shows a renewal card. Choose **Renew** to pay for 1 to 10 more years at any time.
+
+After the expiry date, the renewal invoice can still be paid during the registry's grace period, at least 7 days. After that the domain can be lost. Renew early if the domain matters to your business.
+
+## `.cv` domains
+
+`.cv` domains are registered with the `.cv` registry and use its nameservers, `ns1.hola.cv` and `ns2.hola.cv`, which Pxxl manages for you. A few things differ:
+
+- The registrar lock and transfer code controls don't apply.
+- A `.cv` domain can't be transferred in from another registrar yet.
+- Nameserver changes are queued and can take a few minutes.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="DNS records" icon="list" href="/domains/dns">
+    Add email, verification and other records.
+  </Card>
+  <Card title="Domain settings" icon="gear" href="/domains/proxy">
+    Registration details, lock and transfers.
+  </Card>
+</CardGroup>
