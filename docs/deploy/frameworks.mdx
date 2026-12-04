@@ -1,12 +1,28 @@
 ---
 title: "Frameworks and languages"
 sidebarTitle: "Frameworks"
-description: "See which languages, package managers, and frameworks Pxxl can detect during deployment."
+description: "Which languages, package managers and frameworks Pxxl detects, how it chooses, and how to override it."
 ---
 
-Pxxl reads the files in a repository before it builds. It uses them to choose the language, package manager, framework, build commands, and deployment target.
+Before it builds, Pxxl reads the files in your base directory and works out the language, package manager, framework, install, build and start commands, and whether the project is a [web service or a static site](/deploy/builds#two-project-types). You see the result when you create the project and can change any of it.
 
-Detection gives you a starting point. You can review and change the build settings before deployment.
+You don't need a config file. When detection gets something wrong, or you want the settings in your repo, set them in [`pxxl.toml`](/reference/pxxl-toml).
+
+## How Pxxl decides
+
+In order, the first match wins:
+
+1. **A `Dockerfile` or `Containerfile`** in the base directory: Pxxl builds it and skips detection. See [Dockerfile builds](/deploy/builds#dockerfile-builds).
+2. **Settings you set**, in the dashboard or in `pxxl.toml`, win over anything detected.
+3. **A language manifest**: `package.json`, `requirements.txt` or `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `Gemfile`, `pom.xml` or `build.gradle`, a `.csproj`, `pubspec.yaml`.
+4. **The framework**, from the dependencies and config files, such as `next` in `package.json` or `astro.config.mjs`. It sets the build command, the output folder and the start command.
+5. **Plain HTML**: an `index.html` with no manifest is published as a static site.
+
+If the repository root has no app but its subfolders do, Pxxl shows **No app at the repository root.** and lists the apps it found. See [Monorepos and multiple services](/deploy/monorepos).
+
+<Frame>
+  <img src="/images/deploy/deploy-monorepo-detected.jpeg" alt="The Pxxl deploy form showing No app at the repository root, with the apps found in subfolders and an Add all as microservices button." />
+</Frame>
 
 ## <img src="https://cdn.simpleicons.org/nodedotjs" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> Node.js and TypeScript
 
@@ -17,7 +33,9 @@ The lockfile chooses the package manager:
 - <code>pnpm-lock.yaml</code> uses pnpm.
 - <code>yarn.lock</code> uses Yarn.
 - <code>bun.lock</code> or <code>bun.lockb</code> uses Bun.
-- Without one of these files, Pxxl uses npm.
+- <code>package-lock.json</code>, or no lockfile, uses npm.
+
+Commit your lockfile: Pxxl installs exactly what it lists. Builds use Node.js 26 unless you set <code>nodeVersion</code> (<code>22</code>, <code>24</code> or <code>26</code>) in <code>pxxl.toml</code>.
 
 
 <div className="pxxl-stack-frameworks grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -43,7 +61,7 @@ The lockfile chooses the package manager:
   <div className="flex items-center gap-2"><img src="https://cdn.simpleicons.org/gatsby" alt="" width="18" height="18" className="h-4 w-4 shrink-0" /> Gatsby</div>
 </div>
 
-Server frameworks use a Web Service target. Projects that produce static files use the Static App target.
+Server frameworks, and a <code>start</code> script, make a web service. Frameworks that only produce files, such as Vite, React, Vue, Astro, Angular and Gatsby builds, make a static site served from the Pxxl Edge. Next.js, Nuxt, SvelteKit, Remix and other SSR frameworks run as a web service.
 
 ## <img src="https://cdn.simpleicons.org/python" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> Python
 
@@ -73,7 +91,7 @@ Pxxl detects PHP projects from <code>composer.json</code> and installs dependenc
 
 ## <img src="https://cdn.simpleicons.org/go" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> Go
 
-Pxxl detects Go projects from <code>go.mod</code>. It downloads modules, builds the application, and runs the resulting binary as a Web Service.
+Pxxl detects Go projects from <code>go.mod</code>. It downloads modules, builds the application, and runs the resulting binary as a web service.
 
 
 <div className="pxxl-stack-frameworks grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -111,7 +129,7 @@ Pxxl detects JVM projects from <code>pom.xml</code>, <code>build.gradle</code>, 
 
 ## <img src="https://cdn.simpleicons.org/dotnet" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> C# and .NET
 
-Pxxl detects .NET projects from <code>.csproj</code> or <code>.sln</code>. It restores dependencies, publishes a release build, and runs the application as a Web Service.
+Pxxl detects .NET projects from <code>.csproj</code> or <code>.sln</code>. It restores dependencies, publishes a release build, and runs the application as a web service.
 
 
 <div className="pxxl-stack-frameworks grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -143,8 +161,9 @@ Pxxl detects Dart projects from <code>pubspec.yaml</code>. It supports Dart appl
 
 ## <img src="https://cdn.simpleicons.org/html5" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> HTML and static projects
 
-Pxxl can publish projects with <code>index.html</code>, <code>index.htm</code>, or generated static output as Static Apps. PHP files are handled by the PHP runtime, not as static files.
- and CSS tools
+Pxxl publishes a folder with <code>index.html</code> or <code>index.htm</code>, or the output of a static build, as a static site on the Pxxl Edge. No build step is needed for plain HTML. A folder with <code>.php</code> files runs on the PHP runtime instead.
+
+CSS frameworks and build tools work as they do locally:
 
 <div className="pxxl-stack-frameworks grid grid-cols-2 gap-3 md:grid-cols-3">
   <div className="flex items-center gap-2"><img src="https://cdn.simpleicons.org/html5" alt="" width="18" height="18" className="h-4 w-4 shrink-0" /> Plain HTML</div>
@@ -156,18 +175,30 @@ Pxxl can publish projects with <code>index.html</code>, <code>index.htm</code>, 
 
 ## <img src="https://cdn.simpleicons.org/docker" alt="" width="20" height="20" style={{display:"inline-block",verticalAlign:"middle",marginRight:"6px"}} /> Docker
 
-Docker deployments use a <code>Dockerfile</code> or a Docker image directly. Pxxl skips framework detection and runs the result as a Web Service.
+Docker deployments use a <code>Dockerfile</code> or a Docker image directly. Pxxl skips framework detection and runs the result as a web service.
 
 ## When detection needs help
 
-Open **Build Configuration** in the Deploy flow and check:
+Check what Pxxl detected before you deploy. In the deploy form, open **Additional build settings**; for an existing project, open **Settings > Build** and **Settings > Git**. From the CLI, `pxxl inspect` prints the detected framework, package manager, runtime and commands for the current folder.
 
-- the base directory
-- the language and framework
-- the package manager
-- the install command
-- the build command
-- the start command
-- the port
+| What's wrong | Fix |
+| --- | --- |
+| The app is in a subfolder | Set the **Working directory** (base directory) to it, such as `apps/web`. |
+| Wrong package manager | Commit the right lockfile, and delete the others. |
+| Wrong runtime version | Set `nodeVersion`, `pythonVersion`, `goVersion` or `runtimeVersion` in `pxxl.toml`. |
+| Wrong build or start command | Set it under **Commands**, or in `pxxl.toml`. |
+| A static site was detected as a web service, or the reverse | Remove the `start` script for a static site, or set a start command for a server. |
+| Wrong output folder | Set the output directory, such as `dist`, `build` or `out`. |
+| The port is wrong | Set **Port** to what your app listens on, and read `$PORT` in your code. |
+| Nothing fits | Add a `Dockerfile`. Pxxl builds it as is. |
 
-For repeatable settings, add a <code>pxxl.toml</code> file to the project. Pxxl reads it when it creates the build plan and still lets you review the result before deployment.
+To keep the settings in your repository, add a `pxxl.toml`:
+
+```toml pxxl.toml
+[build]
+installCommand = "pnpm install --frozen-lockfile"
+buildCommand = "pnpm build"
+startCommand = "node dist/server.js"
+```
+
+Every key is in the [pxxl.toml reference](/reference/pxxl-toml).

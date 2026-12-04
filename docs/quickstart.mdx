@@ -1,60 +1,145 @@
 ---
 title: "Quickstart"
-description: "Sign up, connect a repository, and get a live URL in a few minutes."
+description: "Sign up, connect a GitHub repository, and get a live URL in a few minutes."
 ---
 
-This guide takes you from a new account to a live app. If you prefer the terminal, follow [Deploy with the CLI](/get-started/cli) instead.
+This guide takes you from a new account to a live app deployed from GitHub. Once it's set up, every push to your branch ships a new version, with no servers or pipelines to manage. It takes about five minutes.
+
+If your code isn't on GitHub, or you'd rather work from the terminal, follow [Deploy with the CLI](/get-started/cli) instead. Other sources (GitLab, Docker, a zip upload, WordPress, templates) are on [Deployment sources](/deploy/sources).
+
+## Before you start
+
+- A Pxxl account. Sign up at [pxxl.app/signup](https://pxxl.app/signup); you can sign in with GitHub.
+- A repository on GitHub with an app in it. Any [supported framework or language](/deploy/frameworks) works, or a `Dockerfile`.
+- For a web app or API: it must read the port from the `PORT` environment variable and listen on `0.0.0.0`. See [Get your app ready](#get-your-app-ready).
+
+## Deploy from GitHub
 
 <Steps>
-  <Step title="Create an account">
-    Sign up at [pxxl.app/signup](https://pxxl.app/signup). You can sign in with GitHub.
-  </Step>
   <Step title="Open Deploy">
-    In the dashboard, choose **Deploy**.
+    In the dashboard, choose **Deploy**. You'll see where your code can come from.
   </Step>
-  <Step title="Pick your code">
-    Choose **GitHub**, install the Pxxl GitHub App, and give it access to your repository. Then pick the repository and branch.
+  <Step title="Connect GitHub">
+    Choose **GitHub** and install the Pxxl GitHub App. GitHub asks which repositories Pxxl may read: pick **Only select repositories** and choose yours, or allow all. You can change this later in GitHub under **Settings > Applications**.
+  </Step>
+  <Step title="Pick the repository and branch">
+    Choose the repository, then the branch to deploy, usually `main`. Pushes to this branch deploy automatically. If the app lives in a subfolder of a monorepo, set that folder as the **Working directory** under **Additional build settings**, such as `apps/web`.
+  </Step>
+  <Step title="Check the project setup">
+    Pxxl reads your code and fills in the setup. Check each part:
 
-    Other options: GitLab, a Docker image, a Dockerfile, a zip upload (Pxxl Drop), a template, or WordPress. See [Deployment sources](/deploy/sources).
-  </Step>
-  <Step title="Check the settings">
-    Pxxl detects your framework and fills in the install, build, and start commands, the port, and the output folder. Change anything that's wrong. Add your environment variables here too.
+    | Section | What to check |
+    | --- | --- |
+    | **Name and URL** | The project name and the Pxxl address your app gets, such as `my-app.pxxl.pro`. Lowercase letters, numbers and hyphens. |
+    | **Source** | The GitHub branch to deploy. **Select Commit** deploys a specific commit instead of the latest. |
+    | **Port** | The port your app listens on. Static sites don't need one: they're served from the Pxxl Edge. |
+    | **Where it runs** | **Pxxl servers** or **Your server**, and the region. **Automatic region** picks one for you; choosing a region needs a paid plan. |
+    | **Variables** | Your environment variables, read at build time and at run time. Use **Bulk edit** to paste your `.env`, or **Import** the keys from a `.env.example`. |
+    | **Additional build settings** | Install, build and start **Commands**, the **Working directory** for a monorepo, the **Health check**, **Blue-Green Deployment** and **Multiple Services**. |
+
+    <Frame>
+      <img src="/images/deploy/deploy-variables.jpeg" alt="The Variables section of the Pxxl deploy form, with Bulk edit, New variable and an Import button for .env.example keys." />
+    </Frame>
+
+    Most projects need no changes. If something was detected wrong, see [Frameworks](/deploy/frameworks#when-detection-needs-help).
   </Step>
   <Step title="Deploy">
-    Select **Deploy Project** and watch the build log. When it finishes, your app is live at `https://<name>.pxxl.pro` (or the suffix you picked).
+    Choose **Deploy project**. Pxxl clones the commit, installs dependencies, builds, and starts your app. You can watch every line of the build log.
+
+    When it's done, your app is live at `https://<name>.<domain>`, for example `https://my-app.pxxl.pro`, with HTTPS already set up.
   </Step>
 </Steps>
 
-From now on, every push to the branch deploys again automatically.
+From now on:
 
-## Two things to check
+- **Every push** to the branch builds and deploys a new version. The current version stays live until the new one passes its health check, so visitors never see downtime.
+- **A failed build** changes nothing for visitors: the last good version keeps serving.
+- You can **roll back** to any earlier deployment from the project's **Deployments** tab. See [Rollbacks](/deploy/rollbacks).
 
-**Web apps and APIs** must listen on the `PORT` environment variable and bind to `0.0.0.0`:
+## Get your app ready
 
-```js
-const port = process.env.PORT || 3000;
-app.listen(port, "0.0.0.0");
-```
+Pxxl runs two kinds of projects, and picks the kind from your code:
 
-**Static sites** need no server. Pxxl publishes the build output folder (for example `dist`), or the folder with your `index.html`.
+<Tabs>
+  <Tab title="Web apps and APIs">
+    A process that keeps running: Express, Next.js, Django, FastAPI, Go, Rails and so on. It must listen on the port in the `PORT` variable, on all interfaces (`0.0.0.0`), not `localhost`:
+
+    <CodeGroup>
+    ```js Node.js
+    const port = process.env.PORT || 3000;
+    app.listen(port, "0.0.0.0");
+    ```
+
+    ```python Python
+    import os
+    port = int(os.environ.get("PORT", 8000))
+    # uvicorn main:app --host 0.0.0.0 --port $PORT
+    ```
+
+    ```go Go
+    port := os.Getenv("PORT")
+    if port == "" {
+        port = "3000"
+    }
+    http.ListenAndServe(":"+port, nil)
+    ```
+    </CodeGroup>
+
+    An app that listens on another port, or only on `127.0.0.1`, builds fine but never passes its health check, so it never goes live.
+  </Tab>
+  <Tab title="Static sites">
+    Files only, no server: Vite, React, Vue, Astro, Angular builds, or plain HTML. Pxxl runs your build and publishes the output folder (such as `dist` or `build`), or the folder that holds your `index.html`, to the Pxxl Edge.
+
+    For a single-page app with client-side routes like `/dashboard/settings`, turn on the SPA fallback in [`pxxl.toml`](/deploy/routing#single-page-app) so deep links don't return 404.
+  </Tab>
+</Tabs>
+
+<Tip>
+  Commit your lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `poetry.lock`, `go.sum`...). Pxxl uses it to choose the package manager and install the exact versions you tested.
+</Tip>
 
 ## Add your domain
 
-Open **Domains**, choose **Add Domain**, pick the project, and add the DNS records Pxxl shows. HTTPS is set up for you. Full steps: [Domains](/domains/overview).
+Your app already has a Pxxl URL. To use your own domain:
 
-## Next steps
+1. Open the project's **Networking** tab and add a domain, or connect one from **Domains** in the sidebar.
+2. Enter the domain, such as `example.com` or `app.example.com`.
+3. Add the DNS records Pxxl shows at your DNS provider, or move the domain's nameservers to Pxxl.
+
+Pxxl checks the records and issues an HTTPS certificate on its own. Full steps: [Domains](/domains/overview).
+
+## If the deploy fails
+
+Open the failed deployment and read the first error in the build log. The most common causes:
+
+| What you see | What to do |
+| --- | --- |
+| `Cannot find module` or a missing package | Commit your lockfile, and check the package manager and root directory. |
+| A missing variable, such as `DATABASE_URL is not defined` | Add it under **Variables**, or in the project's **Secrets** tab, then redeploy. |
+| The build passes, but the deploy times out on the health check | Your app must listen on `PORT` and `0.0.0.0`. See [Get your app ready](#get-your-app-ready). |
+| Wrong build or start command | Change it in **Additional build settings**, or in [`pxxl.toml`](/reference/pxxl-toml). |
+
+More fixes: [Deployment troubleshooting](/troubleshooting/deployments).
+
+## Where to go next
 
 <CardGroup cols={2}>
+  <Card title="Builds and deployments" icon="hammer" href="/deploy/builds">
+    What happens between a push and a live URL.
+  </Card>
+  <Card title="Environment variables" icon="key" href="/deploy/environment-variables">
+    Secrets and config for your build and your app.
+  </Card>
+  <Card title="Preview deployments" icon="code-pull-request" href="/deploy/previews">
+    A live URL for every pull request.
+  </Card>
+  <Card title="Add a database" icon="database" href="/databases/overview">
+    Postgres, MySQL, Redis and more, next to your app.
+  </Card>
   <Card title="pxxl.toml" icon="file-code" href="/reference/pxxl-toml">
     Keep build, run and routing settings in your repo.
   </Card>
-  <Card title="Environment variables" icon="key" href="/deploy/environment-variables">
-    Add secrets and config to your app.
-  </Card>
-  <Card title="Add a database" icon="database" href="/databases/overview">
-    Create Postgres, MySQL, Redis and more.
-  </Card>
   <Card title="Moving from another host?" icon="arrow-right-arrow-left" href="/migrate/overview">
-    Guides for Vercel, Netlify, Render, Railway, Heroku and Coolify.
+    Vercel, Netlify, Render, Railway, Heroku and Coolify.
   </Card>
 </CardGroup>

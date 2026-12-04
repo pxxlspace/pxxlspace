@@ -62,6 +62,8 @@
             "pages": [
               "deploy/sources",
               "deploy/builds",
+              "deploy/previews",
+              "deploy/rollbacks",
               "deploy/frameworks",
               "deploy/environment-variables",
               "deploy/monorepos",

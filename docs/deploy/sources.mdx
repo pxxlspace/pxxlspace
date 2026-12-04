@@ -1,69 +1,106 @@
 ---
 title: "Deployment sources"
-description: "Deploy from GitHub, GitLab, a Docker image, a Dockerfile, a zip, a template, or the CLI."
+description: "Deploy from GitHub, GitLab, a zip upload, another host, WordPress, a Docker image, a Dockerfile, a One Click app or the CLI."
 ---
 
-Open **Deploy** and pick where your code comes from.
+Open **Deploy** in the dashboard and pick where your code comes from. Whichever you pick, the code goes through the same [build pipeline](/deploy/builds) and ends up as a project with the same settings, logs and domains.
 
 <Frame>
-  <img src="/images/deploy-sources.jpeg" alt="Pxxl deployment source picker showing GitHub, GitLab, Pxxl Drop, WordPress, Docker, imports, and templates." />
+  <img src="/images/deploy/deploy-sources.jpeg" alt="The Pxxl Deploy page with the sources: GitHub, GitLab, Pxxl Drop, Import projects, WordPress, Docker image, Dockerfile and One Click." />
 </Frame>
 
-| Source | Use it when |
-| --- | --- |
-| **GitHub** | Your code is on GitHub. Pushes deploy automatically. |
-| **GitLab** | Your code is on GitLab. |
-| **Pxxl Drop** | You want to upload a zip or a built folder once. |
-| **Docker image** | You already have an image on Docker Hub or another registry. |
-| **Dockerfile** | You want Pxxl to build your Dockerfile. |
-| **WordPress** | You want a managed WordPress site. |
-| **Templates** | You want to start from a ready-made app. |
-| **Import projects** | You're moving a project from another host. |
-| **CLI** | You want to deploy a local folder with `pxxl deploy`. See [Deploy with the CLI](/get-started/cli). |
-
-Some sources need a paid plan.
+| Source | Use it when | Deploys on push | Plan |
+| --- | --- | --- | --- |
+| [**GitHub**](#github) | Your code is on GitHub. | Yes, plus [previews](/deploy/previews) for pull requests | All |
+| [**GitLab**](#gitlab) | Your code is on GitLab. | Yes | All |
+| [**Pxxl Drop**](#pxxl-drop) | You want to upload a zip or a built folder from your computer. | No | All |
+| [**Import projects**](#import-projects) | You're moving a project from Vercel, Netlify, Render or Railway. | Yes | All |
+| [**WordPress**](#wordpress) | You want a managed WordPress site with its database. | No | Paid |
+| [**Docker image**](#docker-image) | You already build an image and push it to a registry. | No | Paid |
+| [**Dockerfile**](#dockerfile) | You want Pxxl to build a Dockerfile you paste or upload. | No | Paid |
+| [**One Click**](#one-click) | You want a ready-made app with its setup done for you. | No | Paid |
+| [**CLI**](#cli) | You want to deploy a local folder from your terminal or CI. | No | All (API key deploys need a paid plan) |
 
 ## GitHub
 
 <Steps>
-  <Step title="Install the GitHub App">
-    In **Deploy**, choose **GitHub** and install the Pxxl GitHub App. Give it access to the repositories you want.
+  <Step title="Connect GitHub">
+    Choose **GitHub** and install the Pxxl GitHub App. GitHub asks which repositories Pxxl may read: pick **Only select repositories** and choose yours, or allow all. To add more later, change the app's access in GitHub under **Settings > Applications**.
   </Step>
-  <Step title="Pick the repository and branch">
-    Pxxl scans the repo and fills in the build settings.
+  <Step title="Pick the repository">
+    Choose the repository and the branch to deploy, usually `main`. You can also deploy a specific commit with **Select Commit**.
+
+    <Frame>
+      <img src="/images/deploy/deploy-connect-repository.jpeg" alt="Choosing a GitHub repository to deploy in the Pxxl deploy form." />
+    </Frame>
   </Step>
-  <Step title="Deploy">
-    Check the settings and choose **Deploy Project**.
+  <Step title="Check the setup and deploy">
+    Pxxl reads the repository and fills in the setup: name and URL, port, where it runs, variables and build settings. Check it and choose **Deploy project**. See the [Quickstart](/quickstart#deploy-from-github) for each part.
   </Step>
 </Steps>
 
 After that:
 
-- **Every push** to the deploy branch starts a new deployment.
-- **Pull requests** can get their own preview deployment with its own URL. Turn on preview environments in the project's build settings.
-- Commits to other branches don't touch production.
+- **Every push** to the branch starts a deployment. Turn this off in **Settings > Deployments > Auto-deploy**.
+- **Pull requests** get their own [preview deployment](/deploy/previews) on paid plans.
+- Pushes to other branches don't touch production.
+- Pxxl shows each deployment as a GitHub Deployment, and sets a commit status named **Pxxl**.
+- To change the branch, base directory or repository, open **Settings > Git**.
 
-## Docker
+## GitLab
 
-**Docker image**: enter the image name, such as `ghcr.io/acme/api:1.4.0`. Pxxl pulls and runs it as a web service. Set the port your container listens on.
-
-**Dockerfile**: Pxxl builds the image from the `Dockerfile` in your base directory. Your app should still listen on `$PORT`:
-
-```dockerfile
-FROM node:22-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
-COPY . .
-ENV PORT=3000
-EXPOSE 3000
-CMD ["node", "server.js"]
-```
+Choose **GitLab**, connect your GitLab account, and pick the project and branch. Pushes to the branch deploy automatically, like GitHub. [Preview deployments](/deploy/previews) are GitHub only for now.
 
 ## Pxxl Drop
 
-Drag a zip or a built folder (for example `dist`) into **Pxxl Drop**. Good for one-off static sites and demos. There's no Git history, so redeploys need a new upload.
+Drag a zip, a single HTML file or a PHP file onto **Pxxl Drop**, and choose the project's address. Pxxl unpacks the zip and builds it like a repository: an app with a `package.json` is installed and built, and a folder of HTML, such as a zipped `dist`, is published as is.
+
+- At most **100 MB** zipped, **200 MB** unpacked and **2,000 files**.
+- There's no Git history, so to ship a new version, upload again: open the project, choose **Redeploy** and **Redeploy Upload**.
+- Good for demos, one-off static sites and code that isn't in Git. For anything you update often, connect a repository or use the [CLI](#cli).
+
+## Import projects
+
+Choose **Import projects** to bring a project over from **Vercel**, **Netlify**, **Render** or **Railway**. Enter an access token for that host, pick the project, and Pxxl reads its build settings and environment variables so you don't retype them. Check them, choose the region and address, and deploy.
+
+Step-by-step guides for each host, including DNS and what's different: [Migrate to Pxxl](/migrate/overview).
+
+## WordPress
+
+Choose **WordPress** for a managed WordPress site. Enter the address, region, site title, admin account and WordPress version. Pxxl creates the site and its MySQL-compatible database together and connects them, so the `WORDPRESS_DB_*` variables are set for you. Paid plans.
+
+## Docker image
+
+Choose **Docker image** to run an image you already built, such as `ghcr.io/example/api:1.4.0` or `nginx:1.27`. Pxxl pulls it and runs it as a web service.
+
+- Set the **Port** your container listens on. It must listen on `0.0.0.0`.
+- Use a fixed tag or a digest, not `latest`, so a redeploy runs what you expect.
+- To ship a new version, push the new tag and change it in the project, or choose **Redeploy** and **Pull and redeploy** to pull the same tag again.
+
+**Private images.** In the project's **Source** tab, open **Private registry login** and enter the **Registry username** and an **Access token** that can read packages, such as a GitHub token with `read:packages`. Pxxl uses it on the next pull. The token is stored encrypted.
+
+## Dockerfile
+
+Choose **Dockerfile** to paste or upload a Dockerfile and have Pxxl build it. The project keeps every version: edit it in the **Source** tab under **Dockerfile**, see **Versions**, and choose **Save and redeploy**.
+
+A repository with a `Dockerfile` in its base directory is also built from it, from any Git source. Details on build args, multi-stage builds and ports: [Dockerfile builds](/deploy/builds#dockerfile-builds).
+
+## One Click
+
+Choose **One Click** for a verified app with pinned images and managed setup. Pick the app, fill in only what it asks for (settings, secrets, storage), choose the region and address, and deploy. Paid plans.
+
+## CLI
+
+From any folder on your computer, or from a CI job:
+
+```bash
+npm install -g @pxxlapp/pxxl
+pxxl login --api-key pxxl_your_key
+pxxl deploy --name my-app
+```
+
+The CLI zips the folder, uploads it and follows the build. Deploying with an API key needs a paid plan and a key with the `deploy` (or `all`) scope and read-write access. Full guide: [Deploy with the CLI](/get-started/cli).
 
 ## Monorepos
 
-Set **Base directory** to the folder of the app you want, such as `apps/web`. For several apps in one repo, see [Monorepos and multiple services](/deploy/monorepos).
+Set the **Working directory** (base directory) to the folder of the app you want, such as `apps/web`. For several apps from one repository, see [Monorepos and multiple services](/deploy/monorepos).
