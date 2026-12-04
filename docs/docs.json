@@ -1,23 +1,46 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Pxxl",
-  "theme": "maple",
+  "theme": "aspen",
   "logo": {
     "light": "/logo/light.png",
     "dark": "/logo/dark.png",
     "href": "https://pxxl.app"
   },
   "favicon": "/favicon.png",
+  "thumbnails": {
+    "preset": "classic",
+    "appearance": "dark",
+    "background": "/images/og/background.png",
+    "fonts": {
+      "family": "Cabinet Grotesk",
+      "source": "/fonts/CabinetGrotesk-Bold.ttf",
+      "format": "ttf"
+    },
+    "eyebrow": {
+      "source": "none"
+    }
+  },
   "colors": {
     "primary": "#de59db",
     "light": "#de59db",
     "dark": "#381838"
   },
   "navbar": {
+    "links": [
+      {
+        "label": "Dashboard",
+        "href": "https://pxxl.app/dashboard"
+      },
+      {
+        "label": "Status",
+        "href": "https://status.pxxl.app"
+      }
+    ],
     "primary": {
       "type": "button",
       "label": "Deploy Now",
-      "href": "https://pxxl.app/signup"
+      "href": "https://app.pxxl.app"
     }
   },
   "navigation": {
@@ -31,7 +54,8 @@
               "introduction",
               "quickstart",
               "get-started/cli"
-            ]
+            ],
+            "icon": "rocket"
           },
           {
             "group": "Deploy",
@@ -44,7 +68,8 @@
               "deploy/routing",
               "deploy/microfrontends",
               "deploy/functions"
-            ]
+            ],
+            "icon": "cloud-arrow-up"
           },
           {
             "group": "Projects",
@@ -52,7 +77,8 @@
               "projects/overview",
               "projects/password-protection",
               "projects/log-drains"
-            ]
+            ],
+            "icon": "folder"
           },
           {
             "group": "Domains",
@@ -61,7 +87,8 @@
               "domains/dns",
               "domains/wildcards",
               "domains/proxy"
-            ]
+            ],
+            "icon": "globe"
           },
           {
             "group": "Networking",
@@ -70,26 +97,30 @@
               "networking/cloudflare-tunnels",
               "networking/static-outbound-ip",
               "networking/regions"
-            ]
+            ],
+            "icon": "network-wired"
           },
           {
             "group": "Databases",
             "pages": [
               "databases/overview",
               "databases/backups"
-            ]
+            ],
+            "icon": "database"
           },
           {
             "group": "Storage",
             "pages": [
               "storage/overview"
-            ]
+            ],
+            "icon": "box-archive"
           },
           {
             "group": "Cron jobs",
             "pages": [
               "cron-jobs"
-            ]
+            ],
+            "icon": "clock"
           },
           {
             "group": "Sandboxes",
@@ -97,7 +128,8 @@
               "sandboxes/overview",
               "sandboxes/quickstart",
               "sandboxes/cli"
-            ]
+            ],
+            "icon": "cube"
           },
           {
             "group": "Servers",
@@ -107,7 +139,8 @@
               "servers/monitoring",
               "servers/terminal",
               "servers/operations"
-            ]
+            ],
+            "icon": "server"
           },
           {
             "group": "Tools",
@@ -115,14 +148,16 @@
               "tools/tunnels",
               "tools/webhooks",
               "tools/domain-reseller"
-            ]
+            ],
+            "icon": "wrench"
           },
           {
             "group": "AI",
             "pages": [
               "ai/agent",
               "ai/mcp"
-            ]
+            ],
+            "icon": "sparkles"
           },
           {
             "group": "Account",
@@ -130,7 +165,8 @@
               "account/plans",
               "account/wallet",
               "account/settings"
-            ]
+            ],
+            "icon": "user"
           },
           {
             "group": "Migrate",
@@ -142,7 +178,8 @@
               "migrate/railway",
               "migrate/heroku",
               "migrate/coolify"
-            ]
+            ],
+            "icon": "right-left"
           },
           {
             "group": "Troubleshooting",
@@ -152,7 +189,8 @@
               "troubleshooting/databases",
               "troubleshooting/proxy-security",
               "troubleshooting/oauth"
-            ]
+            ],
+            "icon": "life-ring"
           }
         ]
       },
@@ -163,14 +201,16 @@
             "group": "Configuration",
             "pages": [
               "reference/pxxl-toml"
-            ]
+            ],
+            "icon": "sliders"
           },
           {
             "group": "CLI",
             "pages": [
               "cli/overview",
               "cli/commands"
-            ]
+            ],
+            "icon": "terminal"
           },
           {
             "group": "SDK",
@@ -190,7 +230,8 @@
               "integrations/sdk/mcp",
               "integrations/sdk/errors-raw-requests",
               "integrations/sdk/publishing"
-            ]
+            ],
+            "icon": "code"
           },
           {
             "group": "API",
@@ -208,13 +249,15 @@
               "integrations/api/sandboxes",
               "integrations/api/servers-tools",
               "integrations/api/mcp"
-            ]
+            ],
+            "icon": "brackets-curly"
           },
           {
             "group": "OAuth",
             "pages": [
               "reference/oauth"
-            ]
+            ],
+            "icon": "key"
           }
         ]
       }
@@ -462,5 +505,16 @@
       "source": "/dashboard/:slug*",
       "destination": "/projects/overview"
     }
-  ]
+  ],
+  "fonts": {
+    "heading": {
+      "family": "Cabinet Grotesk",
+      "source": "/fonts/CabinetGrotesk-Variable.woff2",
+      "format": "woff2",
+      "weight": 700
+    },
+    "body": {
+      "family": "Inter"
+    }
+  }
 }

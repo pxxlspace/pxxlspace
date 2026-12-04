@@ -1,51 +1,80 @@
 ---
-title: "Introduction"
-description: "What Pxxl does and where to start."
+title: "What is Pxxl"
+description: "The agentic cloud for startups: go live without hiring for DevOps."
 ---
 
-Pxxl is a cloud platform for shipping web apps, APIs, databases, and the services around them. You bring the code. Pxxl builds it, runs it, gives it a URL with HTTPS, and keeps it online.
+Pxxl is cloud infrastructure for startups and founders. You push your code and Pxxl runs everything around it: builds, servers, databases, domains, certificates, storage, scaling and monitoring. Agents do the operations work a DevOps engineer would, so a small team can ship and stay live without one.
+
+## Why teams use Pxxl
+
+| | |
+| --- | --- |
+| **No DevOps to hire** | No servers to patch, no pipelines to write, no certificates to renew. Connect a repository and you're live. |
+| **Agents that run it for you** | The Pxxl agent reads your build and runtime logs, explains what broke, fixes it and redeploys. It asks before anything risky. |
+| **Everything in one place** | Apps, databases, domains, storage, secrets and cron jobs share one dashboard, one bill and one team. |
+| **Priced for startups** | Plans in naira or dollars, paid by local card, bank transfer or wallet. No surprise invoices in a currency you don't earn in. |
+| **Ready to grow** | Preview environments for every pull request, rollbacks, private networking and regions as your product grows. |
 
 ## What you can run
 
 | | |
 | --- | --- |
-| **Web services** | Node.js, Python, PHP, Go, Rust, Java, .NET, Ruby, Docker. Anything that listens on a port. |
-| **Static sites** | Vite, React, Vue, Astro, plain HTML. Served from the edge with no server. |
-| **Functions** | Small HTTP handlers next to a frontend, like Vercel functions. |
-| **Databases** | Postgres, MySQL, MongoDB, Redis and more. |
-| **Your own servers** | Link a Linux server and watch it from the dashboard. |
+| **Apps and APIs** | Node.js, Python, PHP, Go, Rust, Java, .NET, Ruby, Docker images and Dockerfiles. Anything that listens on a port. |
+| **Static sites and functions** | Vite, React, Vue, Astro and plain HTML from the edge, with Go and JavaScript functions next to them. |
+| **Databases** | PostgreSQL, MySQL, MongoDB, Redis, MariaDB, ClickHouse, KeyDB and DragonflyDB, with backups. |
+| **Domains** | Buy a domain or bring your own. HTTPS, DNS and wildcards handled for you. |
+| **Storage and secrets** | S3-compatible object storage and a vault for keys and credentials. |
+| **Sandboxes** | Short-lived workspaces for agents and code you don't want near production, billed by the second. |
+| **Your own servers** | Link a Linux server and run, watch and manage it from the same dashboard. |
+
+## Let the agent do the ops
+
+Ask the agent in plain words, from the dashboard or from your own tools:
+
+- "Why did my last deploy fail?" It reads the logs, finds the cause and proposes a fix.
+- "Roll back the API to yesterday's version." It does, and tells you when traffic has moved.
+- "Add a Postgres database and connect it to my app." It creates it and sets the variables.
+
+You can also drive Pxxl from Claude, Cursor or Codex over [MCP](/ai/mcp). See [AI agents](/ai/agent) for what the agent can do and what it asks first.
+
+## Built for startups
+
+Startups on the Plus plan and above can join the Pxxl startup program from the dashboard. Once we've checked the company, product and founder, partner companies give credits and discounts worth up to $1M in all, across cloud, AI, payments and more. [Learn more](https://pxxl.app/#startups).
+
+Solo developers are welcome too: the Free and Plus plans cover side projects, portfolios and client work with the same databases and domains.
 
 ## Pick your path
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Connect GitHub and deploy from the dashboard.
+    Connect GitHub and go live from the dashboard.
   </Card>
   <Card title="Deploy with the CLI" icon="terminal" href="/get-started/cli">
     Install `pxxl` and deploy a folder from your terminal.
   </Card>
-  <Card title="Migrate to Pxxl" icon="arrow-right-arrow-left" href="/migrate/overview">
-    Move from Vercel, Netlify, Render, Railway, Heroku or Coolify.
+  <Card title="Move to Pxxl" icon="arrow-right-arrow-left" href="/migrate/overview">
+    Bring your apps from Vercel, Netlify, Render, Railway, Heroku or Coolify.
   </Card>
-  <Card title="pxxl.toml reference" icon="file-code" href="/reference/pxxl-toml">
-    Every config key, with examples.
+  <Card title="AI agents" icon="sparkles" href="/ai/agent">
+    Let agents deploy, debug and fix your apps.
   </Card>
 </CardGroup>
 
-## How a deploy works
+## How you go live
 
-1. You push code, run `pxxl deploy`, or upload a zip.
+1. Push code, run `pxxl deploy`, or upload a zip.
 2. Pxxl detects the stack and builds it in an isolated builder.
 3. A web service starts in a container and must pass a health check. A static site is published to the edge.
 4. Traffic moves to the new version only when it's healthy. The old one stays up until then.
-5. You get a URL. Add your own domain whenever you like.
+5. You get a URL with HTTPS. Add your own domain whenever you like.
 
 ## Words we use
 
 | Term | Meaning |
 | --- | --- |
-| **Project** | One app. It has deployments, a URL, variables, logs, and settings. |
+| **Project** | One app. It has deployments, a URL, variables, logs and settings. |
 | **Deployment** | One build of one commit. You can roll back to any earlier one. |
 | **Service** | One process in a project. A monorepo can have several. |
-| **Spaceship** | A team. Projects can belong to you or to a spaceship. |
+| **Spaceship** | A team workspace. Projects, databases and billing can belong to you or to a spaceship. |
 | **Environment** | A set of variables and deployments, such as production or staging. |
+| **Agent** | Pxxl's AI operator. It works on your projects with the permissions you give it. |
