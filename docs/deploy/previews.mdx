@@ -7,6 +7,17 @@ With previews, every pull request on GitHub gets its own deployment with its own
 
 Previews are on paid plans, for projects deployed from GitHub.
 
+## Requirements
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Source** | A project deployed from GitHub |
+| **Auto-deploy** | On, in [Settings > Deployments](/projects/settings#deployments) |
+| **Open previews** | Up to 5 per project at a time |
+
+There's nothing to switch on. Once these are true, opening a pull request against the project's repository creates a preview.
+
 ## How it works
 
 <Steps>
@@ -63,6 +74,20 @@ To keep previews private, turn on password protection in **Settings > Protection
 - **Idle previews close after 30 days.** A preview with no new commits for 30 days is stopped.
 - Preview builds use your plan's build minutes, like any build.
 - Previews are for GitHub projects. GitLab, Pxxl Drop, Docker and CLI projects don't get them.
+
+## If a preview doesn't appear
+
+<AccordionGroup>
+  <Accordion title="No preview for my pull request">
+    Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** on. Check that the project doesn't already have 5 open previews.
+  </Accordion>
+  <Accordion title="The preview waits for approval">
+    The pull request comes from outside your team. Choose **Approve and build** on its card.
+  </Accordion>
+  <Accordion title="The preview can't reach the database">
+    Previews use preview variables by default. Add the variables it needs on the **Secrets** tab, or turn on **Sync PR previews with project variables**.
+  </Accordion>
+</AccordionGroup>
 
 ## Previews from the CLI
 
