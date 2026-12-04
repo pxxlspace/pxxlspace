@@ -55,6 +55,8 @@ curl https://server.pxxl.app/api/v3/cli/whoami \
 
 Each key has one scope. A route accepts the key only if its scope is in that route's list.
 
+The dashboard's **Create API Key** form offers `all`, `analytics`, `cdn`, `cronjobs`, `reselling`, `sandbox`, `tools` and `servers`. The other scopes below are accepted by routes but can't be picked in the dashboard, so use an `all` key (with `read` permission if it shouldn't change anything) for projects, deployments, environment variables, databases, domains and teams.
+
 | Scope | Gives access to |
 | --- | --- |
 | `all` | Every API-key route |
@@ -72,6 +74,8 @@ Each key has one scope. A route accepts the key only if its scope is in that rou
 | `sandbox` | [Sandboxes](/integrations/api/sandboxes) |
 
 MCP keys are separate. They only work at the [MCP endpoint](/integrations/api/mcp).
+
+`/cli/whoami` rejects keys scoped to `sandbox`, `tools`, `servers` or `analytics` with `403`. Check those keys with a call in their own area instead.
 
 ## Permissions
 
@@ -93,6 +97,7 @@ A key created for a team works only inside that team. If you pass a different `t
 | `403` | `API key is not allowed to access Pxxl deploy` (scope mismatch; the resource name varies) |
 | `403` | `API key permission does not allow this Pxxl deploy operation` (read key on a write route) |
 | `402` | Paid plan required for SDK and CLI access |
+| `401` | `Invalid or expired token` on dashboard-only routes, such as revealing database credentials |
 
 ```json
 {

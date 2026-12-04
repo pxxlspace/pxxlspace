@@ -1,25 +1,55 @@
 ---
 title: "Migrate from Coolify"
-description: "Move Coolify apps, Dockerfiles, and databases to Pxxl, or keep your server and link it."
+description: "Move Coolify applications, Dockerfiles, Compose stacks and databases to Pxxl, or keep your server and link it."
 ---
 
-There's no Coolify importer. Connect the same Git repo in **Deploy** and copy your variables.
+Coolify runs apps on servers you manage. Pxxl runs them for you: builds, routing, HTTPS, databases and monitoring, with no server to patch. Moving over means connecting the same Git repository, copying your variables and moving your data. There's no Coolify importer.
 
-## Concepts
+If you want to keep your machine, you can also [link it to Pxxl](#keep-your-server).
 
 | Coolify | Pxxl |
 | --- | --- |
-| Application (Nixpacks) | Project, detected automatically |
+| Application (Nixpacks) | [Project](/projects/overview), detected automatically |
 | Application (Dockerfile) | Project. Pxxl builds the `Dockerfile` in the base directory. |
-| Docker Compose app | One project per service, or [multiple services](/deploy/monorepos) |
+| Application (Docker image) | A **Docker image** project |
+| Docker Compose application | One project per service, or [multiple services](/deploy/monorepos) |
 | Base directory | `[build] baseDirectory` |
-| Install / build / start commands | `[build]` in `pxxl.toml` |
-| Ports exposes | `[build] port` |
-| Environment variables | Secrets |
+| Install, build, start commands | `[build]` in `pxxl.toml` |
+| Ports exposes | `[build] port` or the project's **Port** |
+| Pre-deployment command | **Pre-deploy command** in project **Settings** |
+| Health check | **Health check** in project **Settings** |
+| Environment variables | [Environment variables](/deploy/environment-variables) |
+| Shared variables | [Vault](/deploy/environment-variables#vault) |
 | Databases | [Databases](/databases/overview) |
-| Scheduled tasks | [Cron jobs](/cron-jobs) calling an HTTP endpoint |
+| Scheduled tasks | [Cron jobs](/cron-jobs) calling an endpoint |
 | Persistent storage | [Volumes](/projects/overview#volumes) |
 | Server | [Servers](/servers/overview) |
+
+## Move an application
+
+<Steps>
+  <Step title="Connect the repository">
+    In Pxxl, open **Deploy > GitHub** (or **GitLab**) and pick the repository and branch Coolify deployed.
+  </Step>
+  <Step title="Check the detected build">
+    Pxxl detects the language, framework and commands. Compare them with Coolify's **Build** settings and fix anything different in the form or in `pxxl.toml`.
+  </Step>
+  <Step title="Set the port">
+    Set **Port** to the port Coolify exposed (for example `3000`). Pxxl sets `PORT` to it as well.
+  </Step>
+  <Step title="Copy variables">
+    In Coolify, open the application's **Environment Variables**, switch to the developer (text) view and copy them into a `.env` file. Then push them:
+
+    ```bash
+    pxxl link my-app
+    pxxl env push --file .env
+    rm .env
+    ```
+  </Step>
+  <Step title="Deploy and test">
+    Deploy and open the Pxxl URL.
+  </Step>
+</Steps>
 
 ## Nixpacks settings to pxxl.toml
 
@@ -30,32 +60,65 @@ installCommand = "pnpm install --frozen-lockfile"
 buildCommand = "pnpm build"
 startCommand = "node dist/main.js"
 port = 3000
+nodeVersion = "22"
 
 [packages]
 runtime = ["ffmpeg"]
 ```
 
-`[packages]` replaces Nixpacks' `aptPkgs`/`nixPkgs` for system packages.
+`[packages]` replaces Nixpacks' `aptPkgs` / `nixPkgs` for system packages. Pxxl doesn't read `nixpacks.toml`.
 
 ## Dockerfile apps
 
-If the base directory has a `Dockerfile`, Pxxl builds it as-is. Make sure the app listens on `$PORT`, or set the port in the deploy form. Routing in `pxxl.toml` still applies; build keys don't.
+If the base directory has a `Dockerfile`, Pxxl builds it as-is on every deploy, with the base directory as the build context. `[build]`, `[packages]` and `[env]` in `pxxl.toml` don't apply to Dockerfile builds; routing rules still do.
 
-## Copy variables
+Make sure the image listens on `0.0.0.0` and on the project's **Port** (or reads `$PORT`).
 
-Export your variables from Coolify to a `.env` file, then:
+## Docker Compose apps
+
+Pxxl doesn't deploy a Compose file directly. Split it up:
+
+| In the Compose file | On Pxxl |
+| --- | --- |
+| Your app services (`build:` or your own image) | One project each, or services in one project with [multiple services](/deploy/monorepos) |
+| `postgres`, `mysql`, `redis`, `mongo` images | [Databases](/databases/overview) |
+| Service-to-service names (`http://api:3000`) | `http://api.pxxl.internal` over [private networking](/networking/private-networking) |
+| `volumes:` | [Volumes](/projects/overview#volumes) on the project that mounts them |
+| `environment:` / `env_file:` | Environment variables on each project |
+
+## Databases
+
+Create each database on Pxxl and copy the data from Coolify's database. If Coolify's database isn't public, run the dump on the Coolify server itself:
 
 ```bash
-pxxl env push --file .env
+docker exec <coolify-postgres-container> pg_dump -U postgres --no-owner --no-acl -Fc app > app.dump
+pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" app.dump
 ```
+
+See [Move your data](/migrate/overview#step-4-move-your-data) for MySQL and MongoDB.
+
+## Scheduled tasks
+
+Coolify scheduled tasks run a command in the container. Pxxl cron jobs call a URL. Expose the task as a protected endpoint and schedule it:
+
+```bash
+pxxl cron create --name cleanup --schedule "0 3 * * *" \
+  --url https://api.example.com/jobs/cleanup --method POST \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}'
+```
+
+Schedules run in UTC.
 
 ## Keep your server
 
-You don't have to give up the machine Coolify runs on. [Link it to Pxxl](/servers/overview) to get monitoring, alerts, a browser terminal, and safe maintenance tasks in the dashboard. Deploying Pxxl projects onto your own server is coming soon.
+You don't have to give up the machine Coolify runs on. [Link it to Pxxl](/servers/overview) to get monitoring, alerts, a browser terminal and maintenance tasks in the dashboard, next to your Pxxl projects. Linking needs Plus or above; see [Install the agent](/servers/install).
 
 ## Checklist
 
-- [ ] Connect the repo and check the detected build.
+- [ ] Connect the repo and check the detected build and port.
 - [ ] Push variables.
-- [ ] Move databases and volumes.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Split Compose apps into projects, databases and volumes.
+- [ ] Set the pre-deploy command and health check.
+- [ ] Move databases and volume data.
+- [ ] Turn scheduled tasks into endpoints plus cron jobs.
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).

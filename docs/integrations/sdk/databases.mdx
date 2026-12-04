@@ -132,6 +132,10 @@ Metrics and usage calls return structured values that can gain new metrics over 
 
 ## Reveal a credential
 
+<Warning>
+  The credential endpoint only accepts a recent signed-in dashboard session. With an API key, `databases.credential()` fails with `401`. Copy credentials from the dashboard, or create the database with `setDatabaseUrlEnv` so your project gets `DATABASE_URL` directly.
+</Warning>
+
 ```ts
 const result = await pxxl.databases.credential("db_123", "password");
 const password = result.value;

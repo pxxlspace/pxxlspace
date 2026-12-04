@@ -1,0 +1,865 @@
+---
+title: "Changelog"
+description: "New features, improvements and fixes on Pxxl, newest first."
+rss: true
+---
+
+Everything new on Pxxl, newest first. You can also follow updates on the [Pxxl changelog](https://pxxl.app/changelog).
+
+<Update label="November 29, 2026" description="Platform" tags={["Storage"]}>
+  ## Storage served from Lagos
+
+  `storage.pxxl.app` now answers from Lagos and keeps a copy of your files there. From a Nigerian mobile connection, a 1 MB file takes about 0.3 s instead of 1.7 s, and small files are about 6x faster, with nothing to change in your app. See [Storage and CDN](/storage/overview).
+
+  ## Choose a bucket region
+
+  New buckets ask for a region: Lagos, Nigeria (the default) or Europe at `eu.storage.pxxl.app`. The bucket page shows its region and the matching S3 endpoint, and every endpoint accepts every bucket, so existing clients keep working.
+
+  ## Faster video and uploads
+
+  Video and other files are copied to Lagos ahead of time, and the next segments of an HLS playlist are fetched before the player asks. Many uploads in parallel no longer fail or wait on each other, and small uploads from Nigeria finish in about half the time.
+
+  ## Nearest edge, accurate analytics and failover
+
+  Apps you host on Pxxl reach storage through the nearest edge automatically, and bucket analytics now count every download, including those served from Lagos. If Lagos ever goes down, storage switches to Europe within about a minute and switches back once Lagos recovers.
+</Update>
+
+<Update label="November 28, 2026" description="Platform" tags={["Networking", "Deploy"]}>
+  ## Cloudflare Tunnels
+
+  Paste a tunnel token in Networking → Tunnels and Pxxl runs the Cloudflare connector next to your app, so your hostname gets Cloudflare's firewall, DDoS protection, caching and Access with no port opened on Pxxl. Point a tunnel at any port your app listens on (in Cloudflare the service is `http://app:<port>`), and it follows every deploy, restart and server move. Tunnels are on Plus and above, billed per project for the days a tunnel is on. See [Cloudflare Tunnels](/networking/cloudflare-tunnels).
+
+  ## Public access switch
+
+  Turn off Public access and none of the project's domains reach the app, while tunnels, private networking and the terminal keep working. Turning it back on restores exactly those domains.
+
+  ## Region moves that always finish
+
+  Every region move now ends as completed or failed, with the reason, and a failed or replaced move no longer blocks your next one. Settings → Region shows why a move failed with a Retry move button, lets you cancel a move under way, and warns you when your database runs in a different region from your app. See [Regions](/networking/regions).
+
+  ## Build errors that say what to fix
+
+  When a project check stops a build, such as a missing environment variable or no start command, the error names the problem and how to fix it. An app that stops during startup because of its own code is reported as an app error with its output, and a build that fails because of a fault on Pxxl's side is retried once automatically. See [Builds and deployments](/deploy/builds).
+</Update>
+
+<Update label="November 27, 2026" description="Platform" tags={["Networking", "Deploy", "Billing"]}>
+  ## Static outbound IP
+
+  Turn on Networking → Static outbound IP and the project's outgoing requests come from one fixed address, ready for payment provider, database and API allowlists. It stays the same across deploys and server moves, and it's charged only for the days it's on, with traffic included. See [Static outbound IP](/networking/static-outbound-ip).
+
+  ## Lagos WebSocket edge
+
+  Each persistent-connection domain can use the Lagos edge or the Europe edge, so devices connect to the closest one.
+
+  ## Outbound port 25 blocked
+
+  Apps can't send mail on port 25. Use your mail provider's submission ports, which work from every region with the static outbound IP on.
+
+  ## Faster builds and bigger build allowances
+
+  Builds start much sooner after you click Create or Deploy. Dockerfile images keep their base, system packages and dependencies as separate layers, static sites upload in parallel, and a pull request preview's first build starts from your main project's build cache. Every paid plan gets a much larger monthly build allowance and keeps building past it, billed at month end. See [Builds and deployments](/deploy/builds).
+
+  ## More projects build first time
+
+  Nuxt, TanStack Start and SolidStart start without a start script, and Dockerfiles can `COPY --from` another image. See [Frameworks and languages](/deploy/frameworks).
+</Update>
+
+<Update label="November 25, 2026" description="Platform" tags={["AI", "Billing", "Domains"]}>
+  ## Agent deploys from one plan
+
+  Ask the agent to deploy a repository and it shows one plan to approve, asks for keys securely, follows the build and replies with the live URL or the fix. See [AI agents](/ai/agent).
+
+  ## Pay plans from your wallet
+
+  Move a card-billed plan to your wallet, see what a plan change costs before confirming, and downgrade at the end of your paid period. See [Wallet](/account/wallet).
+
+  ## Renew domains and sign in with passkeys
+
+  Renew a domain from its page, with email reminders before it expires. You can also add a passkey in Settings → Security and use it to sign in. See [Domains](/domains/overview).
+</Update>
+
+<Update label="CLI v0.7.0" description="CLI and SDK, November 25, 2026" tags={["CLI", "SDK", "Sandboxes"]}>
+  ## Sandboxes in the CLI and SDKs
+
+  npm 0.7.0 and Python 0.4.0 add Sandboxes (Plus and up): isolated Linux workspaces billed per second from your wallet. Create one with `pxxl sandbox create` or `pxxl.sandboxes.create()`, run commands with `exec`, read and write files (binary included), open a preview URL, and start, stop or delete it. See [Sandboxes](/sandboxes/overview) and the [Sandboxes CLI](/sandboxes/cli).
+
+  ## Templates, labels and network policies
+
+  Start from the `base`, `node`, `python`, `go`, `rust` or `bun` template, tag sandboxes with labels and filter by them, and limit outbound traffic with `--allow` or `--no-internet`. Default-size Node, Python and base sandboxes start in about 2 seconds.
+
+  ## Snapshots and processes
+
+  Save a sandbox's home directory and `/workspace` as a snapshot (Plus 5, Pro 25, Enterprise 100) and start new sandboxes from it. List and kill processes with `pxxl sandbox ps` and `pxxl sandbox kill`, or `sandbox.processes()` and `sandbox.kill()` in the SDK. See the [Sandboxes SDK](/integrations/sdk/sandboxes).
+</Update>
+
+<Update label="November 22, 2026" description="Platform" tags={["Storage", "Billing"]}>
+  ## Storage works with S3 tools
+
+  The S3 API now works with far more S3 tools. Buckets get versioning, lifecycle rules, CORS, policies and keys that can be limited to one folder. See [Storage and CDN](/storage/overview).
+
+  ## A real project terminal
+
+  nano, vim and top work, every key reaches the shell, and the terminal is now included on Plus as well as Pro and Enterprise.
+
+  ## Support tickets
+
+  Emails to help@pxxl.app get a ticket number, and Settings → Support lets you open, reply to and follow tickets in one thread.
+
+  ## 72-hour grace period
+
+  When a paid plan expires, projects keep running for 72 hours and you get an email saying what happens next.
+</Update>
+
+<Update label="November 20, 2026" description="Platform" tags={["Deploy", "Databases"]}>
+  ## Change or unlink a repository
+
+  In a project's Settings, under Git, you can move the project to another GitHub repository and branch, unlink its repository, or connect one again. Your live deployment keeps running, and the next push or redeploy builds from the new source. See [Deployment sources](/deploy/sources).
+
+  ## A faster Deploy page
+
+  The Deploy page learns a deploy has finished as soon as Pxxl does, Pxxl Drop goes straight to the build logs, and picking a different GitHub repository after going back works again. When your repository is detected as a static site, Where it runs shows Pxxl Edge instead of a region picker.
+
+  ## Functions fixes
+
+  On the Free plan, a site with Go Functions no longer redeploys as a plain static site after a platform update, and the Functions tab shows how Go route files map to URLs. See [Functions](/deploy/functions).
+
+  ## Other improvements
+
+  New Redis, KeyDB and Dragonfly databases each get their own internal ID, and `GET /projects/:id` now includes `dockerImage` for projects deployed from a Docker image.
+</Update>
+
+<Update label="November 19, 2026" description="Platform" tags={["Deploy"]}>
+  ## A wave when your deploy goes live
+
+  When a deploy you're watching goes live, a wave rises from the status ring across the build logs and reveals the preview of your live site.
+
+  ## Deploy page reaches live reliably
+
+  The Deploy page no longer stays on Building after a deploy has finished. If live updates go quiet, it checks for the final status every few seconds.
+</Update>
+
+<Update label="November 18, 2026" description="Platform" tags={["Deploy", "Networking"]}>
+  ## Go Functions
+
+  Write Pxxl Functions in Go the way you would on Vercel: each file in `api/` exports one `func(http.ResponseWriter, *http.Request)` and answers its route. A repository with a `vercel.json` and Go routes in `api/` deploys without any Pxxl configuration. See [Functions](/deploy/functions).
+
+  ## Functions on the Free plan
+
+  Free accounts can now use Pxxl Functions: up to 10 routes, a 10 second timeout, 5 requests at a time and 60 requests a minute. A site with Functions uses your plan's web service slot, and sites with plain HTML pages at the root serve them without any build.
+
+  ## React and Go in one repository
+
+  A repository with a frontend and a `go.mod` is detected correctly: a Vite site keeps its npm commands, and a Go service keeps running as a service.
+
+  ## Persistent connection history
+
+  Networking shows a history of your persistent connections: how many are open, how many opened and closed over the last hour, day or week, and who closed each one. Open WebSocket connections now also stay open while Pxxl updates the servers your apps run on. See [Proxy, SSL and security](/domains/proxy).
+
+  ## Other improvements
+
+  Changing a `.cv` domain's nameservers no longer locks the domain for about half an hour. MCP connections moved to Settings, under Developer (see [MCP](/ai/mcp)), and creating a project through the agent chat no longer stalls on Connecting.
+</Update>
+
+<Update label="November 17, 2026" description="Platform" tags={["Deploy", "AI"]}>
+  ## Up to 3x faster builds
+
+  Builds now run in a new hardened sandbox at full machine speed: a typical Vite app builds in about 15 seconds instead of 40 to 70. See [Builds and deployments](/deploy/builds).
+
+  ## Set up with a coding agent
+
+  Tell your coding agent to fetch `pxxl.app/prompt.md` and it can check the repository fits, install the CLI, create the project and deploy. `pxxl.app/agents.md` and `pxxl.app/llms.txt` describe the CLI, skill and MCP for agents.
+
+  ## Clearer build and GitHub errors
+
+  When a step in your Dockerfile fails, the log names the failing command and its exit code, and Dockerfiles that use `setcap` build again. Connecting a GitHub account that already belongs to another Pxxl account now says so.
+
+  ## Other fixes
+
+  Single-page apps with `cleanUrls` open on any page, such as `/login`, and a deploy that finishes while Pxxl is releasing an update goes live straight away.
+</Update>
+
+<Update label="CLI v0.6.0" description="CLI, November 17, 2026" tags={["CLI", "AI"]}>
+  ## pxxl setup agent
+
+  `pxxl setup agent` installs the CLI globally and adds the Pxxl skill to Claude Code, Codex, Cursor and OpenCode. With `--mcp-key` it also registers Pxxl's MCP server in each of them, and `--api-key` signs the CLI in. It's safe to run again. See [MCP](/ai/mcp).
+
+  ## The Pxxl skill
+
+  One skill for deploying and running apps on Pxxl (deploy, failures, env, databases, domains), with rules against leaking keys and deleting without asking.
+</Update>
+
+<Update label="November 16, 2026" description="Platform" tags={["Deploy", "Networking"]}>
+  ## Edit your Dockerfile
+
+  Dockerfile projects have a Dockerfile tab: edit it in the dashboard, save and redeploy in one step, and reopen any earlier version from its history. Docker image projects get an Image tab to switch the image or tag. See [Deployment sources](/deploy/sources).
+
+  ## Private Docker images
+
+  Deploy images from private registries such as GitHub Container Registry, private Docker Hub repositories and GitLab by adding a registry login when you create the project. Redeploying an image with a moving tag such as `:latest` now pulls the newest push.
+
+  ## Apps own their container
+
+  Apps can write anywhere in their own container and run as the user their image declares, root included, so apps that create folders or change permissions at start-up work.
+
+  ## Faster Go and Python builds
+
+  Go and Python builds, Dockerfile builds included, reuse their caches between deploys. Builds also install devDependencies even when the project sets `NODE_ENV=production`.
+
+  ## Persistent connections on your domains
+
+  Choose which custom domains carry persistent WebSocket connections. Pxxl moves their DNS for you where it manages it, and shows the record to add where it doesn't.
+
+  ## Other improvements
+
+  Static sites with `cleanUrls` load their scripts, styles and images again, error pages share one clear design, Log out always works, and a domain can only be connected to one Pxxl account at a time.
+</Update>
+
+<Update label="November 15, 2026" description="Platform" tags={["Deploy", "Billing", "Domains"]}>
+  ## Pxxl Drop and Import on Free
+
+  Free accounts can now deploy by dropping a folder or archive with Pxxl Drop, and import projects from other hosts. Your plan's project limits still apply.
+
+  ## Volumes before the first deploy
+
+  Apps that need a data folder to start can get their volume before they have ever deployed, and a new volume is placed with your project automatically.
+
+  ## Projects start at your plan's size
+
+  New projects start with the CPU and memory your plan includes, and Compute & Scaling now prices a change only above that size, at the rates you are actually charged. See [Plans and usage](/account/plans).
+
+  ## Other improvements
+
+  Links in registrar emails open a dashboard page where you confirm your domain's contact details, projects deployed with Pxxl Drop read microfrontends from `pxxl.toml`, and the base directory picker matches project settings.
+</Update>
+
+<Update label="November 14, 2026" description="Platform" tags={["Deploy", "Databases"]}>
+  ## Microfrontends
+
+  Serve several projects on one domain by path: list them in `pxxl.toml` and each one deploys on its own. Available on Plus, Pro and Enterprise. See [Microfrontends](/deploy/microfrontends).
+
+  ## Volume backups and restore
+
+  Volumes are backed up every 6 hours and kept for your plan's window: 1 day on Free, 7 on Plus, 14 on Pro and 30 on Enterprise. Each volume lists its backups, takes one when you ask, downloads any archive through a short-lived link, and can roll back to any backup after first saving the current contents.
+
+  ## Database analytics on Plus
+
+  Plus now includes database analytics: connections, transfer and storage on your database's overview. See [Databases](/databases/overview).
+
+  ## Faster deploys
+
+  Static files of projects with Functions upload in parallel, cutting about a minute from those deploys, and servers far from the build region pull new app images up to 10 times faster.
+
+  ## Build fixes
+
+  Builds that prerender with Puppeteer or `@sparticuz/chromium` get a working Chromium, `vercel.json` rewrites such as `/((?!api).*)` work as the single-page fallback, and apps that start Vite inside their own server no longer answer "Blocked request".
+</Update>
+
+<Update label="November 13, 2026" description="Platform" tags={["Domains", "Billing", "Deploy"]}>
+  ## Domain reselling
+
+  Sell domains under your own brand: create reseller keys in Tools, quote and buy domains through the API, and pay from your wallet. On Pro and above, and available from the JavaScript, Go, Python and Rust SDKs and the CLI. See [Domain reseller](/tools/domain-reseller).
+
+  ## Stablecoin top-ups
+
+  Top up your wallet with USD stablecoins. A top-up and its payment link stay open for 72 hours, and you get a receipt when it lands. See [Wallet](/account/wallet).
+
+  ## Instant go-live
+
+  A deploy goes live the moment traffic switches to it, and rolls back on its own if it fails right after. Pushing again cancels older deploys of the same project that are still building or rolling out.
+
+  ## Build improvements
+
+  Deploy lists the variables your repo's `.env.example` documents, builds reuse saved packages for pnpm, Yarn and Bun and keep Python virtualenvs and Composer's vendor folder, and Vite and Astro apps listen on the right host and port. See [Environment variables](/deploy/environment-variables).
+
+  ## Other improvements
+
+  The deploy summary shows the compute you actually use, a transferred project lands in the recipient's default environment, and the docs are reorganised by topic.
+</Update>
+
+<Update label="CLI v0.5.0" description="CLI and SDK, November 13, 2026" tags={["CLI", "SDK", "Domains"]}>
+  ## Domain reselling from the CLI and SDKs
+
+  `pxxl domains reseller` adds `account`, `prices`, `check`, `quote`, `buy`, `transfer`, `list`, `status`, `renew`, `lock`/`unlock`, `transfer-code`, `charges`, `dns` and `nameservers`, using a reseller key from Tools → Domain reseller (Pro and Enterprise). The SDKs gain `pxxl.reseller` (JavaScript), `client.Reseller()` (Go), `client.reseller` (Python) and `client.reseller()` (Rust); the Go, Python and Rust SDKs are now 0.3.0. See [Domain reseller](/tools/domain-reseller).
+
+  ## .cv DNS records
+
+  Deleting a `.cv` DNS record takes the record id and its zone id (`zoneId`, `--zone-id`).
+</Update>
+
+<Update label="November 12, 2026" description="Platform" tags={["Servers", "Billing"]}>
+  ## Tunnels and webhook URLs
+
+  `pxxl tunnel 3000` shares an app on your machine at a public HTTPS URL, working behind NAT and firewalls and relaying WebSockets, on Plus and above. Webhook URLs record every request sent to them so you can inspect, forward and replay requests, or stream them to your laptop with `pxxl webhook listen`. See [Tunnels](/tools/tunnels) and [Webhooks](/tools/webhooks).
+
+  ## Bring your own server
+
+  Link a Linux server you run with one command and see it online within a minute. Ubuntu, Debian and Alpine are supported, on Plus and above. Each server shows health checks, load and memory, events and alerts, and you can open a terminal on it or inside an app from the browser. See [Servers](/servers/overview).
+
+  ## Wallet
+
+  Top up a prepaid wallet and pay for plans, domains and invoices from it. The balance sits in the header and can be hidden. See [Wallet](/account/wallet).
+
+  ## Simpler dashboard
+
+  A shorter sidebar, a Create button that matches the page you're on, and settings in tabs with search. Agent popups work, the @ picker is faster, and Stop stops the run.
+</Update>
+
+<Update label="CLI v0.4.0" description="CLI and SDK, November 12, 2026" tags={["CLI", "SDK", "Servers"]}>
+  ## Deploy to live
+
+  `pxxl deploy` streams the build and ends with the live URL, and picks a Pxxl domain on the first deploy. `pxxl rollback`, `pxxl rebuild`, `pxxl cancel` and `pxxl watch` cover the rest, and `pxxl logs -f` follows runtime logs. See [CLI commands](/cli/commands).
+
+  ## Develop locally with your variables
+
+  `pxxl link` connects a folder to a project, `pxxl dev` runs your dev server with the project's environment variables (add `--tunnel` to share it), and `pxxl env pull` writes them to `.env.local`.
+
+  ## Checks and servers from the terminal
+
+  `pxxl health`, `pxxl metrics` and `pxxl curl` show whether your app is up, what it uses and what it answers. `pxxl servers` links and manages your own servers: health, metrics, apps, events, alerts, restarts and operations. The SDK gains matching `pxxl.servers`, `pxxl.projects`, `pxxl.deployments` and `pxxl.env` methods. See the [SDK overview](/integrations/sdk/overview).
+</Update>
+
+<Update label="CLI v0.3.1" description="CLI and SDK, November 12, 2026" tags={["CLI", "SDK"]}>
+  ## Tunnels and webhooks
+
+  `pxxl tunnel 3000` shares a local app at a public HTTPS URL, with WebSockets, optional basic auth, request and response headers and Host rewriting. Webhook commands create endpoints, list, inspect and replay requests, and `pxxl webhook listen --forward` streams them to your machine; the SDK offers `pxxl.tunnels.expose()` and `pxxl.webhooks.listen()`. See [Servers, tunnels, and webhooks](/integrations/sdk/servers-tools).
+
+  ## Checks and plan limits
+
+  `pxxl check http|domain` checks a URL or domain, and `pxxl tools` shows your plan's tool limits. Version 0.3.1 is the same release as 0.3.0, which was never published to npm.
+</Update>
+
+<Update label="November 10, 2026" description="Platform" tags={["Domains", "Deploy"]}>
+  ## Domains live in about a second
+
+  Adding a domain or alias now goes live at the edge in about a second instead of around five, and the dashboard shows it going live as it happens. Route changes elsewhere on the platform no longer close your open WebSocket connections.
+
+  ## Faster static releases
+
+  Static sites publish every hostname at once and switch to the new release in about 1.3 seconds, then remove the old release in the background.
+
+  ## Faster dashboard
+
+  The dashboard loads half the JavaScript and makes fewer calls when it opens, and pages and API calls respond faster under load. Redeploy options open in the side panel, and drag-and-drop projects count redeploys correctly.
+
+  ## Cleaner .cv nameserver changes
+
+  Changing the nameservers on a `.cv` domain now replaces the whole set, so old and new nameservers are never published together. See [DNS and nameservers](/domains/dns).
+</Update>
+
+<Update label="November 9, 2026" description="Platform" tags={["Networking", "Domains"]}>
+  ## Networking tab
+
+  The Domains tab is now Networking. It lists each domain with the port it routes to, and each domain can send traffic to its own port.
+
+  ## Private networking
+
+  Projects in the same workspace and environment can call each other at `http://<name>.pxxl.internal` once both switch it on, with usage and plan limits shown in the tab. See [Private networking](/networking/private-networking).
+
+  ## Edge settings and access rules
+
+  Force HTTPS, add security headers, cap request size, rate limit each visitor, hide from search engines, set custom headers or turn on maintenance mode for all of a project's domains at once. Allow or block visitors by IP address or country, redirect www to your root domain, and turn WebSockets on or off for a whole project. See [Proxy, SSL and security](/domains/proxy).
+
+  ## Persistent connections
+
+  Pro projects can turn on persistent connections in Networking so WebSockets stay open when you redeploy or change edge settings, with 2,000 concurrent connections included. You can see open connections, this month's peak, charts and a breakdown by domain, with emails at 80% and 100% of the allowance.
+
+  ## Other improvements
+
+  Adding a domain shows Going live while its route publishes, Refresh SSL re-requests a custom domain's certificate, deployment logs are kept 7 days on Free, 30 on paid plans and 90 on Enterprise, and paid plans billed through checkout get a Manage subscription button.
+</Update>
+
+<Update label="November 8, 2026" description="Platform" tags={["Deploy", "Domains", "Databases"]}>
+  ## Working pull request previews
+
+  Preview deployments get a working URL that's removed when the pull request closes, and GitHub's View deployment link opens the right deployment. Give previews their own variables, or switch on Sync with main to use the project's. See [Environment variables](/deploy/environment-variables).
+
+  ## Pause a domain
+
+  Pause a single domain from its row menu. Visitors see a maintenance page until you enable it again.
+
+  ## Faster managed databases
+
+  Connecting to a managed database is about four times faster, and its console, status and lists load quicker.
+
+  ## Fixes
+
+  Static sites whose `vercel.json` rewrites every path to `/` serve the home page, changing domains no longer resets an app's port to 3000, and top-ups of 5 to 7 points work again.
+</Update>
+
+<Update label="November 7, 2026" description="Platform" tags={["Deploy", "Billing"]}>
+  ## Drag and drop to deploy
+
+  Drop a zip of up to 100 MB onto the dashboard to deploy it into the environment you're viewing. See [Deployment sources](/deploy/sources).
+
+  ## GitLab on the Free plan
+
+  Free accounts can connect GitLab and deploy from it, the same as GitHub.
+
+  ## Web Analytics and Monitoring on Plus
+
+  The Web Analytics and Monitoring tabs are now included on the Plus plan.
+
+  ## Other improvements
+
+  An opt-in setting lets pull request previews start with the project's variables, moving a project into or out of a team moves its compute billing too, and domains transferred to Pxxl keep their mail and service records. A brief server hiccup no longer signs you out.
+</Update>
+
+<Update label="November 5, 2026" description="Platform" tags={["Deploy", "Billing"]}>
+  ## Archived projects stay offline
+
+  Archiving a project takes its domains offline, and it can't be redeployed until you unarchive it.
+
+  ## Free bandwidth cap
+
+  Free accounts share 50 GB of bandwidth each calendar month. At the cap their apps stop with an email notice, and they come back at the monthly reset or when you upgrade. See [Plans and usage](/account/plans).
+
+  ## Safer rollouts
+
+  A new version that fails its startup health check is removed, and for an app with a volume the old version stops before the new one starts, so two copies never write the same files. The Monthly/Yearly switch on the dashboard plans page works again.
+</Update>
+
+<Update label="November 4, 2026" description="Platform" tags={["Billing", "Deploy"]}>
+  ## New compute rates
+
+  Compute beyond your plan's allowance is billed at ₦5.99 per GB-hour of memory and ₦5.99 per vCPU-hour. See [Plans and usage](/account/plans).
+
+  ## Extra seats and Enterprise by quote
+
+  Plus and Pro owners can add members beyond the plan's seats for ₦2,000 a month per extra seat. Enterprise is priced per customer through a quote form, with its contract, terms and invoices on the billing page.
+
+  ## Faster builds for every language
+
+  Paid plans build several projects at once, and Node, Python, PHP, Go, Rust, Java and .NET apps package faster and reuse dependencies between deploys. Java uses the JDK it needs, .NET its target runtime, builds use the repo's pnpm, Yarn or Bun, and Laravel gets its `APP_KEY` after Composer. See [Frameworks and languages](/deploy/frameworks).
+
+  ## Clearer deployment status
+
+  Projects run at the CPU and memory set on them, a deployment replaced by a newer one shows as Replaced instead of Crashed, and apps that were running before a server reboot start again on their own.
+</Update>
+
+<Update label="November 3, 2026" description="Platform" tags={["Deploy"]}>
+  ## Workspace Vault
+
+  Keep secrets in your workspace Vault and use them in any project as `{{vault.KEY}}`. The variable input can also pick another service's values. See [Environment variables](/deploy/environment-variables).
+
+  ## Go live sooner
+
+  Traffic switches to a new version as soon as it's healthy, and build time counts from when a build server picks the build up, with Queued shown while it waits. npm apps and static sites reuse their saved `node_modules` between deploys.
+
+  ## Other improvements
+
+  Owners can lower replicas, CPU and memory at any time, passwords follow one rule everywhere (at least 12 characters), and the usage page breaks bandwidth down by project.
+</Update>
+
+<Update label="November 2, 2026" description="Platform" tags={["Deploy", "Domains"]}>
+  ## Daily volume backups
+
+  New volumes are created on network storage and backed up every day, with each backup kept for 14 days.
+
+  ## Build cache kept between commits
+
+  Each project keeps its dependency and build cache from one commit to the next, builds on paid plans can use more CPU, and build logs show how long install, build and the security check took. See [Builds and deployments](/deploy/builds).
+
+  ## Other improvements
+
+  Nameserver changes that fail end with a clear result instead of retrying forever, rewrites, redirects and headers can take up to 32 KB, and apps can read and write volumes created by an older deploy. See [Redirects, rewrites and headers](/deploy/routing).
+</Update>
+
+<Update label="November 1, 2026" description="Platform" tags={["Billing", "Deploy"]}>
+  ## Pay for the compute you use
+
+  Memory and CPU are measured every minute and billed on what apps use each hour, not on what they reserve. Every plan includes compute (Free 1 GB / 0.5 vCPU, Plus 8 GB / 2 vCPU, Pro 16 GB / 4 vCPU, Enterprise 64 GB / 16 vCPU), and the Usage page shows what your apps use. See [Plans and usage](/account/plans).
+
+  ## Free plan limits
+
+  Free accounts can run one web service and up to four static sites; accounts already above that keep their projects. Pull request previews now need a paid plan.
+
+  ## Deploy when a region is full
+
+  When your region and its fallback are full, the deploy goes to another region your plan can use instead of waiting in the queue. See [Regions](/networking/regions).
+
+  ## Other improvements
+
+  A lockfile that pins a blocked package version fails in seconds, deleting a project removes every one of its routes, volumes show usage charts, and sign-in and light mode got several fixes.
+</Update>
+
+<Update label="October 31, 2026" description="Platform" tags={["Deploy"]}>
+  ## Large builds deploy everywhere
+
+  Builds over 100 MB no longer time out while downloading to the server, and an app that doesn't respond on its port is reported as that. Apps come back cleanly after a server restart.
+</Update>
+
+<Update label="October 30, 2026" description="Platform" tags={["Domains", "Deploy"]}>
+  ## .us details and more reliable deploys
+
+  `.us` domains ask for the registry's details on the domain page, and registration carries on as soon as you save them. Crash recovery stops after two attempts, and deployments no longer fail with a database deadlock when another deploy is saving its build.
+</Update>
+
+<Update label="October 29, 2026" description="Platform" tags={["Deploy"]}>
+  ## Volumes and placement
+
+  Removing a volume detaches it from the app without deleting its data, and re-adding it restores the same volume. Apps with local storage are placed on the server that holds their data.
+</Update>
+
+<Update label="October 28, 2026" description="Platform" tags={["Domains"]}>
+  ## Domains from deleted projects
+
+  Domains whose project was deleted can be removed or added to another project, and old domain routing tasks that retried forever now finish.
+</Update>
+
+<Update label="October 27, 2026" description="Platform" tags={["Billing", "Domains"]}>
+  ## Past-due renewals and naira transfers
+
+  Overdue subscriptions open a secure billing page to renew, without charging twice. Domain transfers paid in naira now reach the registrar, and any registrar error is shown.
+</Update>
+
+<Update label="October 26, 2026" description="Platform" tags={["Domains"]}>
+  ## Spaceship domains
+
+  Spaceship members can add and remove a project's domains and point standalone domains and transfers at its projects.
+
+  ## A steadier canvas and reconnects
+
+  The project canvas loads each service's status in one request, so it no longer flashes Failed before Running. The dashboard recovers quietly after a dropped connection, and sticky notes keep what you type while they save.
+</Update>
+
+<Update label="October 25, 2026" description="Platform" tags={["Billing"]}>
+  ## Measured compute and a mobile overview
+
+  The Compute card shows memory and CPU used in the last hour against what your plan includes, and the project overview on phones uses the new card layout. You can copy a DNS record's name or value in one click, and the dashboard no longer refetches in a loop while a deployment runs.
+</Update>
+
+<Update label="October 24, 2026" description="Platform" tags={["Billing", "Domains"]}>
+  ## Spaceship switching and scoped usage
+
+  Opening a project or invoice from another spaceship says which one it belongs to, with a button to switch. The Usage page follows the spaceship you're in and shows the memory and CPU each project actually used.
+
+  ## Live presence
+
+  Tabs show teammates' profile photos without shifting the tab bar, and adding a domain to a spaceship project suggests that spaceship's domains.
+</Update>
+
+<Update label="October 23, 2026" description="Platform" tags={["Deploy"]}>
+  ## Spaceship access and live cursors
+
+  Project tabs and Usage follow the spaceship's plan, not each member's personal plan, and teammate cursors show on the tab you share.
+
+  ## GitHub deploys
+
+  Dashboard deploys and pull request previews appear on your repository's Deployments with live status. A crashing app stops after two restarts, and build durations show how long the build took.
+</Update>
+
+<Update label="October 22, 2026" description="Platform" tags={["Deploy"]}>
+  ## GitHub sharing and runtime patches
+
+  Share connected GitHub repositories with eligible spaceship members or admins, with approval links for organization owners when needed. Node.js and PHP build images got security patches, and spaceship members can create projects again.
+</Update>
+
+<Update label="October 21, 2026" description="Platform" tags={["Domains"]}>
+  ## Team invitations and ownership
+
+  Review invitations before joining, resend pending ones, transfer ownership to another member and see team changes in a new Activity tab. Roles can only be granted below your own. See [Teams, API keys and settings](/account/settings).
+
+  ## Teams on any plan
+
+  Free users can access teams they're invited to with their assigned permissions, while creating teams stays on paid plans.
+
+  ## Domain transfer retries
+
+  Unpaid transfers show Awaiting payment, and you can try again with a new transfer code after an invoice expires or is cancelled.
+</Update>
+
+<Update label="October 20, 2026" description="Platform" tags={["Deploy", "Storage"]}>
+  ## Builds, registries and Storage
+
+  Builds use declared npm workspaces to find shared dependencies, resolve `.npmrc` variables and hide credentials in logs, and explain private-package installation errors clearly. Bucket pages are simpler, with accurate usage charts and clearer file controls. See [Monorepos and multiple services](/deploy/monorepos).
+</Update>
+
+<Update label="October 16, 2026" description="Platform" tags={["Deploy"]}>
+  ## Settings that are easier to find
+
+  Settings are organised around what you manage, with search.
+
+  ## Sign in with Pxxl
+
+  Add secure Pxxl sign-in to your web or mobile app, with a clear consent screen for every user. See [OAuth](/reference/oauth).
+
+  ## Functions beside your static site
+
+  Your declared Node routes run as Functions, with requests, errors, response times, logs and a test console in one place. See [Functions](/deploy/functions).
+
+  ## Deploy from more places
+
+  Deploy from zip uploads, monorepo folders and individual services, with variables scoped to the service that needs them. Your chosen Git branch is saved and new pushes deploy from it straight away.
+</Update>
+
+<Update label="October 15, 2026" description="Platform" tags={["Billing", "Deploy"]}>
+  ## One place for updates
+
+  Deployment, billing, security, team and domain updates come together behind one bell with a live unread count.
+
+  ## Shared compute and a cost calculator
+
+  Your plan's compute is pooled across projects, with warnings before a limit or spending cap is reached, and the pricing page has a calculator to estimate your bill.
+
+  ## Health checks and previews
+
+  Pxxl checks your app's port or a chosen HTTP path before a deployment receives traffic, and waits for your approval before deploying a preview from a forked pull request. Your existing `vercel.json` rewrites, redirects and headers carry over. See [Redirects, rewrites and headers](/deploy/routing).
+</Update>
+
+<Update label="October 14, 2026" description="Platform" tags={["AI"]}>
+  ## Build your own agent
+
+  Create a Pro or Enterprise agent that explains problems, helps manage projects and asks before changing anything. Crashed apps also come back and restore their traffic faster. See [AI agents](/ai/agent).
+</Update>
+
+<Update label="October 13, 2026" description="Platform" tags={["AI"]}>
+  ## Agents that keep watch
+
+  Give an agent an ongoing task: it watches logs, traffic or limits in the background and reports important changes in a dedicated chat. See [AI agents](/ai/agent).
+</Update>
+
+<Update label="October 12, 2026" description="Platform" tags={["Billing"]}>
+  ## Easier plan comparison
+
+  The pricing page shows exactly what Plus, Pro and Enterprise add over the plan below them. See [Plans and usage](/account/plans).
+</Update>
+
+<Update label="October 10, 2026" description="Platform">
+  ## Light mode
+
+  The dashboard has a light theme, and the public site follows your device's appearance.
+</Update>
+
+<Update label="October 9, 2026" description="Platform" tags={["Databases", "Domains"]}>
+  ## Resize databases without downtime
+
+  Change a database's CPU and memory while it stays online, with hourly usage shown clearly on your invoice. See [Databases](/databases/overview).
+
+  ## More time to claim a .cv domain
+
+  The `.cv` promotion is extended through December 2026.
+</Update>
+
+<Update label="October 4, 2026" description="Platform" tags={["Networking"]}>
+  ## Faster traffic through the Pxxl edge
+
+  Traffic is routed and cached through Pxxl's edge network, closer to your visitors, and cache purges take effect immediately.
+</Update>
+
+<Update label="October 2, 2026" description="Platform" tags={["Deploy"]}>
+  ## Deep links in single-page apps
+
+  Asset paths stay intact on deep links, so refreshing a React, Vue or similar app on any route no longer breaks the page.
+</Update>
+
+<Update label="September 30, 2026" description="Platform" tags={["Storage", "SDK"]}>
+  ## S3-compatible storage endpoint
+
+  Pxxl Storage has a public S3-compatible endpoint, so the S3 tools and SDKs you already use work with your buckets. See [Storage and CDN](/storage/overview).
+</Update>
+
+<Update label="SDK v0.2.0" description="CLI and SDK, September 30, 2026" tags={["SDK", "CLI"]}>
+  ## Expanded SDKs
+
+  The Node.js, Go, Python and Rust clients now cover projects, deployments, environment variables, domains, billing, CDN, Storage, databases, cron jobs, analytics, teams and MCP. Source archive deployment helpers skip secret files, and the CLI gains commands for the expanded API. See the [SDK overview](/integrations/sdk/overview).
+</Update>
+
+<Update label="September 24, 2026" description="Platform" tags={["Deploy", "Databases"]}>
+  ## Static sites from the CDN
+
+  Build-time sites such as Astro and Next.js exports are served straight from Pxxl's CDN without a running container, making them faster and cheaper to host. A missing database container is also restored automatically when the database starts.
+</Update>
+
+<Update label="September 22, 2026" description="Platform">
+  ## Smoother Google sign-in
+
+  Successful Google sign-ins no longer show an error, and real failures are easier to recover from.
+</Update>
+
+<Update label="September 17, 2026" description="Platform" tags={["Deploy", "Domains"]}>
+  ## GitHub statuses in sync
+
+  Pull requests and commits stay in sync with Pxxl, with the latest deployment updated first. `.cv` domains are available through the October promotion.
+</Update>
+
+<Update label="September 16, 2026" description="Platform" tags={["Deploy"]}>
+  ## Static sites with external backends
+
+  Rewrite selected paths, such as `/api`, from a static site to an external backend. See [Redirects, rewrites and headers](/deploy/routing).
+</Update>
+
+<Update label="September 15, 2026" description="Platform" tags={["Networking"]}>
+  ## Region failover
+
+  During a regional outage, your app moves to a healthy region automatically and returns once the original region recovers. See [Regions](/networking/regions).
+</Update>
+
+<Update label="August 25, 2026" description="Platform" tags={["Networking"]}>
+  ## Europe West region
+
+  Europe West in Paris, France is available as a deployment region, with instances up to 6 vCPU and 8 GB RAM. See [Regions](/networking/regions).
+
+  ## Team admins can create resources
+
+  Team administrators can create permitted workspace resources, with limits taken from the workspace owner's plan.
+</Update>
+
+<Update label="August 24, 2026" description="Platform" tags={["Deploy", "Billing"]}>
+  ## Next.js exports and Dockerfile COPY
+
+  Builds serve validated Next.js static exports and support wildcard sources and directory copies in Dockerfile `COPY`. Recurring checkout stays available when a valid subscription can be renewed or updated.
+</Update>
+
+<Update label="August 23, 2026" description="Platform" tags={["Networking", "Deploy"]}>
+  ## Deployment regions
+
+  Choose a region when creating or configuring an eligible deployment, and move projects between regions. See [Regions](/networking/regions).
+
+  ## Runtime replicas
+
+  Run several replicas of an app that deploy and route as one set, rolled out in a controlled order.
+</Update>
+
+<Update label="August 22, 2026" description="Platform" tags={["Deploy"]}>
+  ## GitHub repository access
+
+  Deploys use the GitHub App installation that actually has access to the repository.
+</Update>
+
+<Update label="August 21, 2026" description="Platform" tags={["Domains"]}>
+  ## Domain registration notifications
+
+  Domain registration and retries keep their progress until they finish, with clearer success and failure notifications.
+</Update>
+
+<Update label="August 20, 2026" description="Platform" tags={["Deploy"]}>
+  ## Broader framework detection
+
+  FastAPI projects launch with the right production server, and native Node, Bun, inherited Docker stages and static asset sites are detected better. See [Frameworks and languages](/deploy/frameworks).
+
+  ## Worldwide traffic map and GitHub redirects
+
+  The traffic map shows activity for every country, and connecting GitHub returns you to the right dashboard page.
+</Update>
+
+<Update label="August 19, 2026" description="Platform" tags={["Deploy"]}>
+  ## Deployment logs and summaries
+
+  Log streams resume from where they left off, and recent deployment cards show commit context.
+</Update>
+
+<Update label="August 17, 2026" description="Platform" tags={["Deploy"]}>
+  ## Rust and Go builds
+
+  Rust builds include common OpenSSL development headers, and Go projects can pin Go 1.26.6 from project settings. See [Frameworks and languages](/deploy/frameworks).
+</Update>
+
+<Update label="August 15, 2026" description="Platform" tags={["Billing"]}>
+  ## Invoice checkout and renewals
+
+  Checkout failures are clearer, you can renew your current plan without changing tiers, and project traffic views are more accurate.
+</Update>
+
+<Update label="August 13, 2026" description="Platform" tags={["Deploy"]}>
+  ## Realtime deployment logs
+
+  Build and runtime logs stream in order in real time, keep their final output after a reconnect, and stay visible after a failed app is cleaned up.
+
+  ## Live project metrics
+
+  Project monitoring shows current CPU, memory and lifecycle information from your running app.
+</Update>
+
+<Update label="August 12, 2026" description="Platform" tags={["AI", "Databases", "Domains"]}>
+  ## Analytics for static sites
+
+  Static projects get the same traffic analytics as apps.
+
+  ## More from MCP
+
+  Scoped MCP clients can query project, usage, storage and database information. See [MCP](/ai/mcp).
+
+  ## Other improvements
+
+  Database backups and the schema diagram connect more reliably, WordPress apps reach private managed databases more reliably, funded domain registrations keep retrying until they complete, and dashboard pages load faster.
+</Update>
+
+<Update label="August 11, 2026" description="Platform" tags={["Storage", "SDK"]}>
+  ## Storage APIs and SDK support
+
+  Storage operations are documented in the API and available from the supported SDKs. See the [CDN and Storage API](/integrations/api/cdn-storage).
+</Update>
+
+<Update label="August 9, 2026" description="Platform" tags={["Databases"]}>
+  ## Database schema diagram
+
+  Explore a managed database's tables and relationships on a movable diagram, without exposing credentials.
+
+  ## Achievements
+
+  Projects and workspaces earn achievements for push and traffic milestones.
+</Update>
+
+<Update label="August 8, 2026" description="Platform" tags={["AI"]}>
+  ## Security improvements
+
+  GitHub sign-in is now separate from repository access, MCP keys are stored more safely with dedicated permission controls, and rejected sessions are ended with stale credentials cleared.
+</Update>
+
+<Update label="August 7, 2026" description="Platform" tags={["AI"]}>
+  ## Scoped MCP connections
+
+  Create MCP connections that expose only approved projects and actions, managed from the dashboard. See [MCP](/ai/mcp).
+</Update>
+
+<Update label="August 5, 2026" description="Platform" tags={["Storage", "Billing", "Deploy"]}>
+  ## Monthly storage billing
+
+  Storage use is invoiced monthly, and you can pay usage invoices from the dashboard.
+
+  ## Deployment triggers
+
+  Deployment history shows how and by whom each deploy was started: manually, by webhook, by the system or by automation.
+</Update>
+
+<Update label="August 4, 2026" description="Platform" tags={["Deploy"]}>
+  ## Password-protected deployments
+
+  Protected deployments return visitors to the page they asked for after the password, and API requests can authorize with the deployment password header. See [Password Protection](/projects/password-protection).
+</Update>
+
+<Update label="August 3, 2026" description="Platform" tags={["Deploy"]}>
+  ## Project environments
+
+  Projects can organise configuration by environment, and static apps can publish from nested paths. See [Environment variables](/deploy/environment-variables).
+</Update>
+
+<Update label="August 2, 2026" description="Platform" tags={["Deploy", "Billing"]}>
+  ## Live deployment status
+
+  Project views follow a deployment through build, handoff and completion in real time.
+
+  ## Other improvements
+
+  Longer analytics ranges follow your plan, and you can connect and disconnect sign-in providers from the dashboard.
+</Update>
+
+<Update label="August 1, 2026" description="Platform" tags={["Databases", "Domains", "Deploy"]}>
+  ## Managed database backup and restore
+
+  Create, keep, verify, restore and remove encrypted backups of your managed databases. Database storage use is also tracked continuously. See [Database backups](/databases/backups).
+
+  ## www aliases and custom nameservers
+
+  Apex domains bought on Pxxl get a www alias automatically, and domain setup supports custom nameservers. See [DNS and nameservers](/domains/dns).
+
+  ## Route-verified deployments
+
+  A deployment is only marked successful once its public routes are active, and ownership transfers show clearly which databases move with a project.
+</Update>
+
+<Update label="SDK v0.1.0" description="SDK, June 27, 2026" tags={["SDK"]}>
+  ## First Pxxl SDKs
+
+  The first Pxxl SDK clients are published. See the [SDK overview](/integrations/sdk/overview).
+</Update>

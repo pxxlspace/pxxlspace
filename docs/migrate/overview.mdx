@@ -1,66 +1,246 @@
 ---
 title: "Migrate to Pxxl"
-description: "Move an app from another host in a few steps."
+description: "Move apps, variables, databases and domains from another host to Pxxl, with no downtime."
 ---
 
-Moving an app to Pxxl usually takes four steps: import or connect the repo, copy your variables, translate config into `pxxl.toml`, and switch DNS.
+Moving an app to Pxxl comes down to five steps: bring over the code, copy the variables, translate the host's config into [`pxxl.toml`](/reference/pxxl-toml), move the data, and switch DNS last. Your old host keeps serving traffic until the very end, so users never see a gap.
 
-## Import from your old host
+This page covers the parts that are the same everywhere. The provider guides then map each host's own concepts and config files:
 
-For **Vercel**, **Netlify**, **Render**, and **Railway**, Pxxl can read your projects for you.
+<CardGroup cols={3}>
+  <Card title="Vercel" href="/migrate/vercel">`vercel.json`, `api/` functions, Next.js</Card>
+  <Card title="Netlify" href="/migrate/netlify">`netlify.toml`, `_redirects`, functions</Card>
+  <Card title="Render" href="/migrate/render">`render.yaml`, workers, cron</Card>
+  <Card title="Railway" href="/migrate/railway">Services, reference variables</Card>
+  <Card title="Heroku" href="/migrate/heroku">Procfile, release phase, add-ons</Card>
+  <Card title="Coolify" href="/migrate/coolify">Nixpacks, Dockerfiles, servers</Card>
+</CardGroup>
 
-<Steps>
-  <Step title="Create a token at your old host">
-    Vercel: Account Settings > Tokens. Netlify: User settings > Applications > Personal access tokens. Render: Account settings > API Keys. Railway: Account settings > Tokens.
-  </Step>
-  <Step title="Open the importer">
-    In **Deploy**, choose **Import projects**, pick the provider, paste the token, and choose **Fetch Projects**.
-  </Step>
-  <Step title="Pick a project">
-    Pxxl fills in the repo, branch, framework, commands, and the environment variables the provider shares.
-  </Step>
-  <Step title="Check and create">
-    Review the commands, port, and variables. Add any secret the provider didn't return. Then create the project.
-  </Step>
-</Steps>
+## Before you start
 
-Use a short-lived token and delete it after the move.
+- **A GitHub account connected to Pxxl.** Deploys build from your repository. Connect it in **Settings > Security > Connected accounts**, or the first time you deploy.
+- **Access to your old host.** You'll need to read its settings and variables, and create a token if you use the importer.
+- **Access to your DNS.** At your registrar or DNS provider, for the final switch.
+- **The Pxxl CLI** (optional, but handy for variables and databases):
 
-For **Heroku**, **Coolify**, or anything else, connect your GitHub repo in **Deploy** and copy your variables in by hand or with `pxxl env push`.
+  ```bash
+  npm install -g @pxxlapp/pxxl
+  pxxl login --api-key <your-api-key>
+  ```
 
-## Concepts
+  Create the key in **Settings > Developer > API keys**. See [API keys](/account/settings#api-keys).
+
+## Step 1: Bring over the code
+
+<Tabs>
+  <Tab title="Import from your old host">
+    For **Vercel**, **Netlify**, **Render** and **Railway**, Pxxl can read your projects with a token and fill in the deploy form for you.
+
+    <Steps>
+      <Step title="Create a read-only token at your old host">
+        | Provider | Token | Where to create it |
+        | --- | --- | --- |
+        | Vercel | Personal access token | [Account Settings > Tokens](https://vercel.com/account/tokens) |
+        | Netlify | Personal access token | [User settings > Applications > Personal access tokens](https://app.netlify.com/user/applications#personal-access-tokens) |
+        | Render | API key | [Account Settings > API Keys](https://dashboard.render.com/account/api-keys) |
+        | Railway | Account token | [Account Settings > Tokens](https://railway.app/account/tokens) |
+
+        Give it a short expiry if the provider allows one.
+      </Step>
+      <Step title="Open the importer">
+        In **Deploy**, choose **Import projects**.
+
+        <Frame>
+          <img src="/images/migrate/deploy-sources.jpeg" alt="The deployment source step on the Deploy page, with GitHub, GitLab, Pxxl Drop, Import projects, WordPress, Docker image, Dockerfile and One Click." />
+        </Frame>
+      </Step>
+      <Step title="Pick the provider and paste the token">
+        Choose the provider, paste the token and choose **Fetch projects**.
+
+        <Frame>
+          <img src="/images/migrate/import-token.jpeg" alt="The Import from Vercel panel with a provider picker, an access token field and a Fetch projects button." />
+        </Frame>
+
+        The token is saved as an encrypted key so you can import more projects later without pasting it again. Untick **Save as encrypted external key** for a one-time import.
+      </Step>
+      <Step title="Choose a project">
+        Search the list and select the project or service to move.
+      </Step>
+      <Step title="Check and create">
+        Review the project name, port, branch, commands and variables. Add any variable the provider couldn't share (see below), then choose **Create Pxxl project**. The first deploy starts straight away.
+      </Step>
+    </Steps>
+
+    <Note>
+    The importer only lists projects whose repository is on GitHub, under an account or organization where the Pxxl GitHub app is installed. If a project is missing, install the app on that organization in **Settings > Security > Connected accounts** and fetch again.
+    </Note>
+  </Tab>
+  <Tab title="Connect the repository">
+    For **Heroku**, **Coolify** or any other host, or if you'd rather start clean:
+
+    1. Open **Deploy** and choose **GitHub** (or **GitLab**).
+    2. Pick the repository and branch.
+    3. Pxxl detects the framework, package manager and commands. Check them, set the **Port** your app listens on, and deploy.
+
+    Then copy your variables (step 2).
+  </Tab>
+  <Tab title="Deploy a Docker image">
+    If your old host ran a prebuilt image, choose **Docker image** in **Deploy**, enter the image (for example `ghcr.io/acme/api:1.4.2`) and the port it listens on.
+  </Tab>
+</Tabs>
+
+### What the importer brings over
+
+| | Vercel | Netlify | Render | Railway |
+| --- | --- | --- | --- | --- |
+| Repository and branch | Yes | Yes | Yes | Yes |
+| Root directory | Yes | Yes | Yes | Yes |
+| Framework | Yes | — | — | — |
+| Install command | Yes | — | — | — |
+| Build command | Yes | Yes | Yes | Yes |
+| Start command | — | — | Yes | Yes |
+| Output directory | Yes | Yes | — | — |
+| Environment variables | Production, Preview and Development | Build environment, by context | Service variables | The primary environment |
+
+Never imported: custom domains, databases and add-ons, volumes, cron schedules, team members, Render environment groups and secret files, and secret values the provider won't reveal (Vercel **Sensitive** variables, Netlify secrets). Add those yourself.
+
+## Step 2: Copy your variables
+
+Variables on Pxxl are per project and stored as secrets by default. If the importer didn't bring them over, export them from the old host into a `.env` file and push it:
+
+```bash
+pxxl link my-app        # once, in your project folder
+pxxl env diff --file .env.old   # see what would change
+pxxl env push --file .env.old   # add or update each variable
+rm .env.old
+```
+
+`pxxl env push` reads `KEY=VALUE` lines. It accepts an `export ` prefix and one pair of quotes around the value, so the output of `heroku config --shell` and `vercel env pull` works as-is. Values that span several lines (such as PEM keys) don't; add those one at a time:
+
+```bash
+pxxl env add PRIVATE_KEY < private-key.pem
+```
+
+Before you push, remove values that belonged to the old host, such as its `DATABASE_URL`, `REDIS_URL` or provider-specific variables (`VERCEL_*`, `RENDER_*`, `RAILWAY_*`, `HEROKU_*`).
+
+Changes apply on the next deploy. See [Environment variables](/deploy/environment-variables).
+
+## Step 3: Translate the config
 
 | Elsewhere | On Pxxl |
 | --- | --- |
 | Site, app, service | [Project](/projects/overview) |
+| Several services in one project | [Multiple services](/deploy/monorepos) |
 | Deploy, release | Deployment |
-| Environment variables, config vars | [Secrets](/deploy/environment-variables) (or `pxxl env push`) |
-| Shared env groups | [Vault](/deploy/environment-variables#vault) |
-| Build settings, config file | [`pxxl.toml`](/reference/pxxl-toml) |
+| Build settings, config file | [`pxxl.toml`](/reference/pxxl-toml) `[build]`, or the project's **Settings** |
 | Redirects, rewrites, headers | [`pxxl.toml` routing](/deploy/routing) |
+| Release phase, pre-deploy migrations | **Pre-deploy command** in project **Settings** |
+| Health check path | **Health check** in project **Settings** |
+| Environment variables, config vars | [Environment variables](/deploy/environment-variables) |
+| Shared env groups | [Vault](/deploy/environment-variables#vault) |
 | Serverless functions | [Functions](/deploy/functions) |
-| Background worker | A service with no public route ([monorepos](/deploy/monorepos)) |
-| Cron | [Cron jobs](/cron-jobs) |
+| Background worker | A worker service with no public route ([multiple services](/deploy/monorepos)) |
+| Scheduled jobs | [Cron jobs](/cron-jobs) that call a URL |
 | Add-on database | [Databases](/databases/overview) |
 | Private network | [Private networking](/networking/private-networking) |
-| Preview deploys | Pull request previews (paid plans) |
-| Team | Team (spaceship) |
+| Disks | [Volumes](/projects/overview#volumes) |
+| Preview deploys | Pull request previews (Plus and up) |
+| Team | [Team (spaceship)](/account/teams) |
 
-## Switch DNS last
+Pxxl reads routing from `vercel.json` but no other host's config file: `netlify.toml`, `_redirects`, `_headers`, `render.yaml`, `railway.json`, `nixpacks.toml`, `Procfile` and `app.json` are all ignored. Each guide shows the `pxxl.toml` equivalent.
 
-1. Deploy on Pxxl and test the `*.pxxl.pro` URL.
-2. Add your domain in **Domains** and connect it to the project.
-3. Lower your DNS TTL a day before if you can.
-4. Update the records (or nameservers) to what Pxxl shows. HTTPS is issued automatically.
-5. Keep the old host running until traffic has moved.
+### Your app and the port
 
-## Guides
+Pxxl sets `PORT` to the project's **Port** setting (3000 unless you change it) when your app has one public port. An app that listens on `process.env.PORT` or `$PORT` works with no changes. If your app always listens on a fixed port, set **Port** to that number in the deploy form, in **Settings**, or with:
 
-<CardGroup cols={3}>
-  <Card title="Vercel" href="/migrate/vercel" />
-  <Card title="Netlify" href="/migrate/netlify" />
-  <Card title="Render" href="/migrate/render" />
-  <Card title="Railway" href="/migrate/railway" />
-  <Card title="Heroku" href="/migrate/heroku" />
-  <Card title="Coolify" href="/migrate/coolify" />
-</CardGroup>
+```bash
+pxxl project update --port 8080
+```
+
+Listen on `0.0.0.0`, not `localhost`, or the platform can't reach your app.
+
+## Step 4: Move your data
+
+Create the database on Pxxl first, then copy the data with the engine's own tools. Find the connection details on the database page or with `pxxl db get <id>`.
+
+```bash
+pxxl db create --name app-db --type postgres --project <project-id>
+pxxl db get <database-id>
+```
+
+<Tabs>
+  <Tab title="Postgres">
+    ```bash
+    pg_dump "$OLD_DATABASE_URL" --no-owner --no-acl --format=custom -f app.dump
+    pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" app.dump
+    ```
+
+    Pxxl runs Postgres 16. Use a `pg_dump` at least as new as your old server.
+  </Tab>
+  <Tab title="MySQL / MariaDB">
+    ```bash
+    mysqldump -h old-host -P 3306 -u old_user -p --single-transaction app > app.sql
+    mysql -h <pxxl-host> -P 3306 -u <pxxl-user> -p <pxxl-database> < app.sql
+    ```
+
+    Use the separate **Host**, **Port**, **User** and **Database** values from the database page. The connection URL Pxxl shows for MySQL is in Go driver format and the `mysql` command can't read it.
+  </Tab>
+  <Tab title="MongoDB">
+    ```bash
+    mongodump --uri "$OLD_MONGO_URL" --archive=app.archive
+    mongorestore --uri "$PXXL_MONGO_URL" --archive=app.archive
+    ```
+  </Tab>
+</Tabs>
+
+Then set `DATABASE_URL` (or your variable name) on the project to the Pxxl URL and redeploy. Linking the database to the project in the dashboard does this for you.
+
+<Tip>
+For a zero-data-loss move, put the old app in maintenance mode or stop writes before the final dump, restore, then switch traffic.
+</Tip>
+
+## Step 5: Switch DNS last
+
+Test the app on its Pxxl URL first: `https://<name>.pxxl.click` on Free, `https://<name>.pxxl.pro` on paid plans. Then:
+
+<Steps>
+  <Step title="Lower your TTL">
+    A day before, lower the TTL of the records you'll change to 300 seconds or less, so the switch spreads quickly.
+  </Step>
+  <Step title="Add the domain to the project">
+    In the project's **Domains** tab, add your domain, or run:
+
+    ```bash
+    pxxl domains connect example.com --project <project-id>
+    ```
+  </Step>
+  <Step title="Update the records">
+    | Name | Type | Value |
+    | --- | --- | --- |
+    | `@` (apex, `example.com`) | `A` | `193.181.208.160` |
+    | A subdomain such as `app` | `CNAME` | The `….dns.pxxl.app` target shown for your domain |
+
+    Use exactly the values the dashboard shows for your domain. On Cloudflare, set the records to **DNS only** (grey cloud) until the certificate is issued.
+  </Step>
+  <Step title="Wait for HTTPS">
+    Pxxl checks the records and issues the certificate automatically, usually within minutes. Check it with `pxxl domains check example.com`.
+  </Step>
+  <Step title="Keep the old host for a while">
+    Leave the old app running for a day or two while DNS caches expire, then shut it down and delete the token you made for the importer.
+  </Step>
+</Steps>
+
+See [Domains](/domains/overview) for nameservers, `www` redirects and more.
+
+## Migration checklist
+
+- [ ] Project created (imported or connected) and the first deploy is green.
+- [ ] Every variable copied; old-host values removed.
+- [ ] `pxxl.toml` covers redirects, rewrites, headers and build settings.
+- [ ] Pre-deploy command, health check, workers and cron jobs set up.
+- [ ] Data moved and `DATABASE_URL` points at Pxxl.
+- [ ] App tested on its Pxxl URL.
+- [ ] Domain added, DNS switched, HTTPS active.
+- [ ] Old host shut down and import tokens revoked.
+
+If a step fails, see [Deployment issues](/troubleshooting/deployments) and [Domain issues](/troubleshooting/domains).

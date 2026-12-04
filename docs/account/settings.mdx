@@ -1,48 +1,119 @@
 ---
-title: "Teams, API keys and settings"
-description: "Invite your team, create API keys, and get notified about account events."
+title: "API keys and settings"
+description: "Create API keys for the CLI, SDKs and CI, send account events to your own URL, and find every account setting."
 ---
 
-## Settings tabs
+Account settings hold everything that belongs to you rather than to a project: your profile and sign-in, API keys, account webhooks, billing and usage. Open them from **Settings** at the bottom of the dashboard sidebar.
 
-| Tab | What's in it |
+Use the search box at the top of Settings to jump straight to any setting, for example "passkeys" or "webhooks".
+
+## Settings at a glance
+
+| Page | What's in it |
 | --- | --- |
 | **Account** | Profile, appearance, notifications, project transfers. |
-| **Security** | Sign-in, linked accounts, apps you've allowed. |
-| **Developer** | API keys, account webhooks, OAuth apps. |
-| **Billing** | Plan, [wallet](/account/wallet), payments, Pxxl Points, referrals. |
-| **Usage** | Compute, bandwidth, and build minutes this period. |
+| **Security** | Password and passkeys, recent sign-ins, connected accounts (GitHub, GitLab, Google), apps you've authorized. |
+| **Developer** | [API keys](#api-keys), [account webhooks](#account-webhooks), [OAuth apps](/reference/oauth), [MCP](/ai/mcp). |
+| **Billing** | [Plan](/account/plans), [wallet](/account/wallet), subscription charges and referrals. |
+| **Usage** | Compute, bandwidth and build minutes for the current period. |
 | **Invoices** | Every invoice, paid and unpaid. |
+| **Support** | Your tickets with Pxxl Support. |
 
-Use the search box to jump to any setting.
-
-## Teams
-
-A team (called a **spaceship**) shares projects, databases, domains, and servers between members. Open **Team** in the sidebar to create one and invite people. Plans set how many teams and members you can have.
-
-Switch the CLI to a team with `pxxl team use <team-id>`.
+Team settings live under **Team** in the sidebar. See [Teams](/account/teams).
 
 ## API keys
 
-Open **Settings > Developer > API keys** and create a key. It's shown once. Use it with the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview), and the [API](/integrations/api/overview).
+An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview), the [API](/integrations/api/overview) and your CI act as you without a browser sign-in.
 
-Give each key only the scope it needs. Some features need a specific scope:
-
-| Feature | Scope |
+| | |
 | --- | --- |
-| Everything | `all` |
-| Tunnels and webhooks | `tools` |
-| Servers | `servers` |
+| **Where** | **Settings > Developer > API keys** |
+| **Format** | Starts with `pxxl_` |
+| **Shown** | Once, when you create it. Pxxl stores only a hash. |
+| **Expiry** | None. A key works until you delete it. |
+| **Plans** | The CLI and SDKs need an active paid plan (Plus and up). |
 
-Reseller keys aren't here. Keys for selling domains to your customers start with `pxxl_rsl_` and are made in **Tools > Domain reseller**. See [Domain reseller](/tools/domain-reseller).
+### Create a key
 
-A key made for a team only sees that team's resources. Keep keys out of browser code and Git.
+<Steps>
+  <Step title="Pick the workspace">
+    Keys belong to the workspace selected in the top-left switcher. Select a [spaceship](/account/teams) first if the key should act inside that team only.
+  </Step>
+  <Step title="Open API keys">
+    Go to **Settings > Developer > API keys** and choose **Create API Key**.
+  </Step>
+  <Step title="Name it and set its access">
+    Give the key a name you'll recognise later (for example `github-actions-prod`), then pick:
+
+    - **Scope**: which part of Pxxl the key can reach. Leave **All Pxxl APIs** unless you want to limit it.
+    - **Permission**: **Read only** (the default) or **Read and write**. A read-only key can list and inspect but can't deploy, change variables or delete anything.
+  </Step>
+  <Step title="Copy the key">
+    Copy it straight away and store it in your password manager or CI secrets. You also get a **New API key created** notification.
+  </Step>
+</Steps>
+
+Then use it:
+
+```bash
+export PXXL_API_KEY=pxxl_xxxxxxxxxxxxxxxx
+pxxl whoami
+```
+
+`PXXL_API_KEY` overrides any key saved by `pxxl login`.
+
+Open a key later to change its name, scope or permission, or choose **Rotate key** to replace its secret while keeping its settings.
+
+### Scopes
+
+| Scope in the dashboard | Value | What it reaches |
+| --- | --- | --- |
+| **All Pxxl APIs** | `all` | Everything the key's permission allows. The default. |
+| **Pxxl Analytics** | `analytics` | Analytics, read-only |
+| **Pxxl CDN** | `cdn` | CLI identity only |
+| **Cronjobs** | `cronjobs` | Cron jobs |
+| **Domains you own** | `reselling` | Your domains |
+| **Sandbox** | `sandbox` | Sandboxes |
+| **Tools (tunnels and webhooks)** | `tools` | [Dev tunnels](/tools/tunnels) and the [webhook inspector](/tools/webhooks) |
+| **Servers (bring your own)** | `servers` | [Own servers](/servers/overview) |
+
+Projects, environment variables, databases, domains and teams need an **All Pxxl APIs** key. Use **Read only** to keep such a key from changing anything. See [API authentication](/integrations/api/authentication).
+
+Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller keys (they start with `pxxl_rsl_`) in **Tools > Domain reseller**. They don't appear in this list. See [Domain reseller](/tools/domain-reseller).
+
+### Errors you might see
+
+| Response | Cause | Fix |
+| --- | --- | --- |
+| `402` The Pxxl SDK and CLI require an active paid plan. | The key's owner (or the spaceship owner) is on Free. | Upgrade to Plus or above. |
+| `403` on a write request | The key is **Read only**. | Change its permission to **Read and write**. |
+| `403` API key is scoped to a different spaceship | A team key was used with another team's ID. | Use a key made for that team, or a personal key. |
+| `401` | The key was deleted or mistyped. | Create a new key. |
+
+### Keep keys safe
+
+- Give each machine or pipeline its own key, with the narrowest scope and **Read only** unless it must write.
+- Never put a key in browser code, a mobile app or a Git repository.
+- Each key shows when it was last used. Delete keys you no longer recognise; deleting is immediate.
 
 ## Account webhooks
 
-Pxxl can `POST` your account events to a URL you own. Set it in **Settings > Developer > Webhooks** and pick the projects to watch.
+Pxxl can `POST` events from your account to a URL you own, for example to post deploy results in Slack or start an end-to-end test after a deploy.
 
-Events: `project.created`, `project.updated`, `project.deleted`, `deployment.created`, `deployment.redeployed`, `deployment.github_webhook`, `deployment.status_changed`, `project.env.updated`, `user.updated`.
+Set it up in **Settings > Developer > Webhooks**: enter the URL, choose the events and, optionally, which projects to watch, then save. Pxxl shows a signing secret, and **Send test** delivers a sample event.
+
+| Event | Sent when |
+| --- | --- |
+| `project.created` | A project is created. |
+| `project.updated` | Project settings change. |
+| `project.deleted` | A project is deleted. |
+| `deployment.created` | A deployment starts. |
+| `deployment.redeployed` | A deployment is redeployed. |
+| `deployment.github_webhook` | A push or pull request on GitHub starts a deployment. |
+| `deployment.status_changed` | A deployment changes status, for example to ready or failed. |
+| `project.env.updated` | Environment variables change. |
+| `persistent_connections.dropped` | WebSocket connections to a project were dropped. |
+| `user.updated` | Your account details change. |
 
 Each request has a JSON body `{ "event", "actionType", "payload", "timestamp" }` and these headers:
 
@@ -51,12 +122,15 @@ Each request has a JSON body `{ "event", "actionType", "payload", "timestamp" }`
 | `X-Pxxl-Event` | The event name. |
 | `X-Pxxl-Action-Type` | The action. |
 | `X-Pxxl-Timestamp` | Unix seconds. |
-| `X-Pxxl-Signature` | `sha256=<hex>` HMAC-SHA256 of `timestamp + "." + body` with your secret. |
+| `X-Pxxl-Signature` | `sha256=<hex>`: HMAC-SHA256 of `timestamp + "." + body` with your secret. |
 
-Check the signature:
+### Check the signature
 
 ```js
 import crypto from "node:crypto";
+import express from "express";
+
+const app = express();
 
 app.post("/pxxl-events", express.raw({ type: "application/json" }), (req, res) => {
   const ts = req.get("x-pxxl-timestamp");
@@ -75,10 +149,40 @@ app.post("/pxxl-events", express.raw({ type: "application/json" }), (req, res) =
 });
 ```
 
-Each event is sent once with a 5 second timeout. There are no retries, so respond fast and do the work afterwards.
+Reject requests whose timestamp is more than a few minutes old to stop replays.
+
+### Delivery
+
+Each event is sent once with a 5-second timeout. There are no retries, so answer with a `2xx` straight away and do the work afterwards. If your endpoint is down, the event is lost; use the API to catch up.
 
 For a URL that **receives** webhooks from other services, see [Webhooks](/tools/webhooks).
+
+## Notifications
+
+**Settings > Account > Notifications** controls what Pxxl tells you about.
+
+- **Email**: failed deployments, successful deployments, started deployments and new GitHub repositories.
+- **Browser push**: build results in your browser. Allow notifications when your browser asks, then send a test push.
+
+## Sign-in and security
+
+- **Password**: changing it needs a code sent to your email.
+- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. Passkeys are Pxxl's second factor; there's no authenticator-app option.
+- **Recent sign-ins**: your last 10 sign-ins with IP, browser and device. Signing in from a new device asks you to confirm it.
+- **Connected accounts**: link GitHub, GitLab or Google to sign in with them and to import repositories.
+- **Authorized apps**: apps you've allowed to use your Pxxl account through [OAuth](/reference/oauth). Revoke any you no longer use.
 
 ## OAuth apps
 
 Let your own product sign people in with their Pxxl account. See [OAuth](/reference/oauth).
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="CLI" icon="terminal" href="/cli/overview">
+    Use your API key from the terminal and CI.
+  </Card>
+  <Card title="API" icon="brackets-curly" href="/integrations/api/overview">
+    Call Pxxl over HTTP.
+  </Card>
+</CardGroup>

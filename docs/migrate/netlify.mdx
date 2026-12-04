@@ -1,32 +1,51 @@
 ---
 title: "Migrate from Netlify"
-description: "Move a Netlify site and translate netlify.toml and _redirects to pxxl.toml."
+description: "Move a Netlify site to Pxxl and translate netlify.toml, _redirects, _headers and Netlify Functions."
 ---
 
-Use the [importer](/migrate/overview#import-from-your-old-host) with a Netlify personal access token. It brings over the repo, build command, and readable build environment variables.
+A Netlify site becomes a Pxxl project: a static site for plain builds, or a web service for SSR frameworks. The importer brings over the repository, build settings and readable variables. Your redirect and header rules move into [`pxxl.toml`](/reference/pxxl-toml), because Pxxl doesn't read Netlify's config files.
 
 <Warning>
-  Pxxl doesn't read `netlify.toml`, `_redirects`, or `_headers`. Move those rules to `pxxl.toml` as shown below.
+Pxxl ignores `netlify.toml`, `_redirects` and `_headers`. Until you move those rules to `pxxl.toml`, redirects, proxies and custom headers won't apply on Pxxl.
 </Warning>
-
-## Concepts
 
 | Netlify | Pxxl |
 | --- | --- |
-| Site | Project (Static App, or Web Service for SSR) |
+| Site | [Project](/projects/overview): a static site, or a web service for SSR |
+| `[build] base` | `[build] baseDirectory` |
 | `[build] command` | `[build] buildCommand` |
 | `[build] publish` | `[build] outputDirectory` |
-| `[build] base` | `[build] baseDirectory` |
-| `[build.environment]` | Secrets (or `[env]` for non-secret build values) |
-| `[[redirects]]`, `_redirects` | `[[redirects]]` / `[[rewrites]]` in `pxxl.toml` |
+| `[build.environment]` | [Environment variables](/deploy/environment-variables), or `[env]` in `pxxl.toml` for non-secret build values |
+| `NODE_VERSION` | `[build] nodeVersion` (22, 24 or 26) |
+| `[[redirects]]`, `_redirects` | `[[redirects]]` and `[[rewrites]]` in `pxxl.toml` |
 | `[[headers]]`, `_headers` | `[[headers]]` in `pxxl.toml` |
-| Netlify Functions | [Functions](/deploy/functions) |
-| Scheduled functions | [Cron jobs](/cron-jobs) |
-| Deploy previews | Pull request previews |
-| Forms, Identity | Not built in. Use your own backend. |
+| Netlify Functions | [Functions](/deploy/functions) in `api/` |
+| Scheduled functions | [Cron jobs](/cron-jobs) calling a function |
+| Deploy previews | Pull request previews (Plus and up) |
+| Branch deploys | A second project or environment on that branch |
+| Forms, Identity | Not built in. Use your own backend or a service. |
+| Netlify DNS | Your registrar's DNS or [Pxxl DNS](/domains/dns) |
+
+## Move the site
+
+<Steps>
+  <Step title="Create a Netlify token">
+    In Netlify, open [User settings > Applications > Personal access tokens](https://app.netlify.com/user/applications#personal-access-tokens) and create a token with a short expiry.
+  </Step>
+  <Step title="Import it">
+    In Pxxl, open **Deploy > Import projects**, choose **Netlify**, paste the token and choose **Fetch projects**. Pick the site. See [the importer](/migrate/overview#step-1-bring-over-the-code).
+  </Step>
+  <Step title="Check what came over">
+    The importer fills in the repository, branch, base directory, build command and publish directory, plus build environment variables. Netlify secret values come back empty, so add those by hand.
+  </Step>
+  <Step title="Add pxxl.toml">
+    Translate `netlify.toml`, `_redirects` and `_headers` as shown below, commit `pxxl.toml` and deploy.
+  </Step>
+</Steps>
 
 ## netlify.toml to pxxl.toml
 
+<CodeGroup>
 ```toml netlify.toml
 [build]
   base = "web"
@@ -83,16 +102,77 @@ source = "/assets/:path*"
 [headers.headers]
 Cache-Control = "public, max-age=31536000"
 ```
+</CodeGroup>
 
-The mapping:
+### Translation rules
 
-- A Netlify redirect with `status = 200` is a **rewrite** on Pxxl.
-- `/*` with `:splat` becomes `/:path*` with `:path*`.
-- The `/* /index.html 200` fallback becomes `[routing] spa = true`.
+| Netlify | Pxxl |
+| --- | --- |
+| `from` / `to` | `source` / `destination` |
+| `/*` and `:splat` | `/:path*` and `:path*` |
+| `:placeholder` | `:placeholder` (the same) |
+| `status = 200` | A `[[rewrites]]` rule (no status) |
+| `status = 301`, `302`, `307`, `308` | A `[[redirects]]` rule with that `status` |
+| `/* /index.html 200` | `[routing] spa = true` |
+| `conditions = { Country = [...] }`, `Role`, `Language` | Not supported. Use `has` conditions on headers instead. |
+| `for` in `[[headers]]` | `source` |
+| `[headers.values]` | `[headers.headers]` |
+
+## _redirects and _headers
+
+Each line of `_redirects` is one rule:
+
+```text _redirects
+/docs/*      /documentation/:splat   301
+/api/*       https://api.example.com/:splat  200
+/*           /index.html   200
+```
+
+```toml pxxl.toml
+version = 1
+
+[routing]
+spa = true
+
+[[redirects]]
+source = "/docs/:path*"
+destination = "/documentation/:path*"
+status = 301
+
+[[rewrites]]
+source = "/api/:path*"
+destination = "https://api.example.com/:path*"
+```
+
+A `_headers` block becomes one `[[headers]]` rule per path:
+
+```text _headers
+/*
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+```
+
+```toml pxxl.toml
+[[headers]]
+source = "/:path*"
+[headers.headers]
+X-Frame-Options = "DENY"
+Referrer-Policy = "strict-origin-when-cross-origin"
+```
+
+You can delete `_redirects` and `_headers` once the rules are in `pxxl.toml`. Up to 64 routing rules fit in one project. See [Routing](/deploy/routing).
 
 ## Netlify Functions
 
-Netlify handlers use `exports.handler = async (event) => ({ statusCode, body })`. Pxxl functions use Vercel-style `(req, res)` or Web `Request`/`Response`. Move each file into `api/` and rewrite the wrapper:
+Netlify handlers return `{ statusCode, body }`. Pxxl functions use Web `Request`/`Response` or `(req, res)`. Move each file from `netlify/functions/` to `api/` and rewrite the wrapper:
+
+<CodeGroup>
+```js netlify/functions/hello.js
+exports.handler = async (event) => {
+  const name = event.queryStringParameters.name ?? "world";
+  return { statusCode: 200, body: JSON.stringify({ message: `Hello ${name}` }) };
+};
+```
 
 ```ts api/hello.ts
 export async function GET(request: Request) {
@@ -100,12 +180,54 @@ export async function GET(request: Request) {
   return Response.json({ message: `Hello ${name}` });
 }
 ```
+</CodeGroup>
 
-Then enable them with `[functions] enabled = true`. Calls to `/.netlify/functions/hello` should change to `/api/hello`.
+Turn them on:
+
+```toml pxxl.toml
+[functions]
+enabled = true
+```
+
+Calls to `/.netlify/functions/hello` change to `/api/hello`. To keep old URLs working while clients update, add a rewrite:
+
+```toml pxxl.toml
+[[rewrites]]
+source = "/.netlify/functions/:name"
+destination = "/api/:name"
+```
+
+Netlify Edge Functions have no direct equivalent. Move their logic into a function or into your app.
+
+## Scheduled functions
+
+A scheduled function becomes a normal function plus a [cron job](/cron-jobs) that calls it:
+
+```bash
+pxxl cron create --name nightly-report --schedule "0 2 * * *" \
+  --url https://mysite.pxxl.pro/api/nightly-report --method POST \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}'
+```
+
+Schedules are in UTC. Check the secret in the function so only the cron job can run it.
+
+## Forms and Identity
+
+Pxxl doesn't process HTML forms or provide user accounts. Common replacements:
+
+- **Forms**: post to a function in `api/` that stores the entry in a [database](/databases/overview) or sends an email.
+- **Identity**: an auth library in your app, or a hosted auth service.
+
+## Domains
+
+Add the domain to the Pxxl project and update its records. If the domain uses Netlify DNS, copy any other records (mail, verification) to your new DNS host before you change nameservers. See [Switch DNS last](/migrate/overview#step-5-switch-dns-last).
 
 ## Checklist
 
-- [ ] Import the site or connect the repo.
-- [ ] Write `pxxl.toml` from `netlify.toml`, `_redirects`, and `_headers`.
-- [ ] Port functions to `api/`.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Import the site, or connect the repo and push variables.
+- [ ] Add Netlify secret values by hand.
+- [ ] Write `pxxl.toml` from `netlify.toml`, `_redirects` and `_headers`.
+- [ ] Port functions to `api/` and add `[functions] enabled = true`.
+- [ ] Recreate scheduled functions as cron jobs.
+- [ ] Replace Forms and Identity if you use them.
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).

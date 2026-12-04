@@ -1,85 +1,241 @@
 ---
-title: "Fix Deployment Failures, Port Errors, and Static Site 404s"
-sidebarTitle: "Deployment Issues"
-description: "Troubleshoot build failures, expired artifacts, incorrect project ports, and static site 404 routing errors on Pxxl. Covers rollback and SPA fixes."
+title: "Deployment issues"
+description: "Fix failed builds, apps that don't start, port errors, plan limits, rollbacks and 404s on static sites."
 ---
 
-Most deployment issues on Pxxl fall into one of three categories: an old build artifact that can no longer be rolled back to, a port mismatch that causes a 503 after you change your app's listener, or a static site returning 404s on nested routes because the hosting mode does not match your build output. Use the accordions below to identify your situation and follow the fix steps.
+When a deploy fails, Pxxl stops, keeps the previous version live and tells you why in the deployment's logs. This page lists the messages you'll see, what causes each one and how to fix it.
+
+Start by opening the failed deployment in the project's **Deployments** tab, or stream the logs from your terminal:
+
+```bash
+pxxl logs --build            # the latest build log
+pxxl logs --follow           # the running app's log
+```
+
+Most failures fall into three stages:
+
+| Stage | What's happening | Where the error shows |
+| --- | --- | --- |
+| **Build** | Installing dependencies and running your build command | Build log, ending with a summary line such as "Your build command failed" |
+| **Start** | Starting the new version and waiting for it to answer on its port | Deploy log, under **Application port diagnostics** |
+| **Go live** | Switching traffic to the new version and watching it | Deploy log; on a crash it rolls back automatically |
+
+## Deployment statuses
+
+| Status | Meaning |
+| --- | --- |
+| **Queued**, **Waiting**, **Pending** | Waiting for a build slot. Free builds one at a time. |
+| **Waiting for CI** | Waiting for your GitHub checks to pass before building. |
+| **Building** | The build is running. |
+| **Live** | The version serving traffic now. |
+| **Deployed** | Built and released successfully. |
+| **Replaced** | An older version that a newer deploy has replaced. |
+| **Failed** | The build or start failed. The previous version keeps serving. |
+| **Cancelled** | You cancelled it, or it ran past the 30-minute build limit. |
+
+## Build failures
 
 <AccordionGroup>
+  <Accordion title="Installing your dependencies failed (exit code N)">
+    Your package manager's install step exited with an error. The real cause is in the build output just above the summary line. The usual ones:
 
-  <Accordion title="Build artifact expired">
-    Pxxl stores build artifacts for a window defined by your plan's retention policy. The deployment history always remains visible in the dashboard, but once an artifact ages out of the retention window, rollback can no longer recreate the container image from that old build.
-
-    **What artifact retention means**
-
-    When you trigger a rollback, Pxxl needs the original image layers to recreate the container exactly. If those layers have expired, the rollback entry is visible but non-functional — the platform has no image to launch.
-
-    **Your options**
-
-    - **Redeploy the same commit.** Push or select the commit again to trigger a fresh build from source. The resulting image will be functionally identical to the expired one.
-    - **Upgrade your plan.** Higher-tier plans keep artifacts for longer, giving you more rollback headroom for critical releases.
-    - **Tag releases in Git.** Keep a named tag (for example `v2.4.1`) on every release commit so you can always find and redeploy the exact version even after the artifact expires.
-
-    <Tip>
-      Use Git tags for production releases. A tag makes it trivial to redeploy a specific version without searching through commit history.
-    </Tip>
+    - **Lockfile out of date**: `npm ci` needs a `package-lock.json` that matches `package.json`; pnpm reports `ERR_PNPM_OUTDATED_LOCKFILE`. Run the install locally, commit the updated lockfile and redeploy.
+    - **Two lockfiles**: delete the one for the package manager you don't use, or set `packageManager` in `pxxl.toml`.
+    - **A private package**: see [private registries](#private-npm-registries) below.
+    - **Native modules**: add system packages with `[packages] build = ["..."]` in [`pxxl.toml`](/reference/pxxl-toml).
   </Accordion>
 
-  <Accordion title="Changed project port causing 503">
-    The Pxxl edge proxy routes traffic through the runtime route registry to the active container port for your project. If you change the port your app listens on — either in your code or in project settings — make sure the project port matches the app listener and resync the proxy so the active upstream is refreshed.
+  <Accordion title="Your build command failed (exit code N)">
+    Your own build script exited with an error: TypeScript errors, a missing environment variable read at build time, or a module that isn't installed. Run the same command locally with a clean install (`rm -rf node_modules && npm ci && npm run build`).
 
-    **Why port alignment matters**
-
-    Pxxl registers the active container port in the runtime route map. If your app process binds to a different port inside the container, TCP connections from the proxy are refused and the upstream is considered unhealthy. Updating the port in settings is necessary, and a redeploy is only required when the running image itself needs the changed port/config value.
-
-    **Fix steps**
-
-    <Steps>
-      <Step title="Open the project">
-        Go to **Dashboard > Projects** and select the affected project.
-      </Step>
-      <Step title="Go to Settings">
-        Open the **Settings** tab.
-      </Step>
-      <Step title="Update the port">
-        Change the port value to match the port your application actually binds to at startup.
-      </Step>
-      <Step title="Redeploy the project">
-        Trigger a new deployment. This rebuilds or re-pulls the image and starts the container with the updated port label.
-      </Step>
-      <Step title="Resync the proxy for each connected domain">
-        Open [Domains](/domains/overview), select each domain connected to this project, and click **Resync Proxy** so the edge upstream target reflects the new port.
-      </Step>
-    </Steps>
-
-    <Note>
-      Where possible, configure your app to read the `PORT` environment variable at startup. This makes it easier to keep the app and Pxxl settings aligned without code changes.
-    </Note>
+    Variables your build needs must exist on the project before the deploy starts. Add them in **Environment Variables** and redeploy.
   </Accordion>
 
-  <Accordion title="Static site returns 404 on nested routes">
-    If a static site works fine at `/` but returns 404 when you navigate to a nested path like `/blog` or `/dashboard`, the problem is a mismatch between how your build output is structured and how the project is configured to serve it.
+  <Accordion title="No Node start script or entry file was found">
+    ```text
+    [pxxl] validate -> no Node start script or entry file was found
+    [pxxl] fix      -> add a start script, or one of server.mjs, server.js, index.mjs, index.js, app.mjs, app.js or .output/server/index.mjs
+    ```
 
-    **Plain HTML sites vs. SPAs**
+    Pxxl couldn't tell how to start your server. Add a `start` script to `package.json`, or set the start command in **Settings** or `pxxl.toml`:
 
-    | Site type | How routing works | What you need |
-    |---|---|---|
-    | Plain HTML | The server looks for a real file at the requested path | `blog/index.html`, `dashboard/index.html`, etc. must exist in the build output |
-    | SPA (React, Vue, Svelte, etc.) | The client-side router handles all paths | The server must fall back to `index.html` for every path that is not a static asset |
+    ```toml pxxl.toml
+    [build]
+    startCommand = "node dist/server.js"
+    ```
 
-    **How to fix it**
-
-    - **Plain HTML site:** Make sure your build step generates a real file for each URL. For example, `/blog` requires either `blog.html` or `blog/index.html` in the output directory.
-    - **SPA build:** Confirm the project was detected as the correct framework (for example React Vite) before deployment. Pxxl uses the framework detection to configure the correct fallback behaviour. If the framework was misidentified, update the framework setting and redeploy.
-
-    **Redeploy after changing settings**
-
-    Changing the framework or build output configuration only takes effect on the next deployment. Trigger a redeploy after making any framework or output directory change.
-
-    <Warning>
-      Serving an SPA without a fallback rule means every direct link or browser refresh to a nested path will return 404. Always confirm the correct framework is selected before deploying a client-side router application.
-    </Warning>
+    If your project is a static site (Vite, React, plain HTML), deploy it as a static site instead so no start command is needed.
   </Accordion>
 
+  <Accordion title="Start command requires next, but next is not installed">
+    `next` is only in `devDependencies`, or the start command runs in a folder without it. Move `next` to `dependencies`, or use Next.js standalone output and start the built server.
+  </Accordion>
+
+  <Accordion title="Missing required environment variable in .npmrc">
+    ```text
+    [pxxl] npmrc    -> missing required environment variable: $NPM_TOKEN
+    [pxxl] fix      -> add it in Project > Environment Variables and redeploy, or write ${NPM_TOKEN?} in .npmrc if it is optional
+    ```
+
+    Your `.npmrc` uses a variable the project doesn't have. Add it and redeploy.
+  </Accordion>
+
+  <Accordion title="Private npm registries">
+    ```text
+    package manager reported an authentication or permission error (401/403)
+    ```
+    The token for your private registry is missing, expired, or can't read that package. Check the token in **Environment Variables** and the scope mapping in `.npmrc`.
+
+    ```text
+    a package was not found (404)
+    ```
+    Check the package name, version and registry. A private registry can hide packages your token can't access.
+  </Accordion>
+
+  <Accordion title="Missing index.html or index.php at upload root">
+    A static or PHP upload has no `index.html` (or `index.php`) at its root. Put it at the root, or set **Output directory** to the folder that contains it.
+  </Accordion>
+
+  <Accordion title="Deployment blocked for security">
+    Pxxl found a dependency with a known critical security issue. Update the affected packages, commit the updated `package.json` and lockfile, and redeploy.
+  </Accordion>
+
+  <Accordion title="Build exceeded 30 minute timeout">
+    Builds are cancelled after 30 minutes. Speed them up by caching dependencies (keep your lockfile committed), building only the app you deploy in a monorepo (set **Base directory**), and moving slow steps like asset generation out of the build.
+  </Accordion>
+
+  <Accordion title="The build ran out of memory">
+    Builds have a memory limit that grows with your plan. Signs are `JavaScript heap out of memory` or an exit code of 137. Lower the build's memory use (for example `NODE_OPTIONS=--max-old-space-size=1536`), split the build, or upgrade your plan.
+  </Accordion>
 </AccordionGroup>
+
+### Dockerfile builds
+
+Pxxl builds Dockerfiles in an isolated builder. A few instructions aren't supported there:
+
+| Message | Fix |
+| --- | --- |
+| `Dockerfile SHELL is not supported by the isolated builder` | Remove `SHELL`; run commands with `RUN bash -c "..."` instead. |
+| `Dockerfile ADD URLs are not supported by the isolated builder` | Download in a `RUN` step with `curl` or `wget`. |
+| `Dockerfile RUN after USER <name> is not supported by the isolated builder` | Run setup steps before `USER`, and switch user last. |
+| `Dockerfile RUN --mount=type=<type> is not supported by the isolated builder; only type=cache is` | Use `--mount=type=cache` only; pass secrets as build variables. |
+| `Dockerfile COPY --from=<stage> must reference an earlier build stage` | Define the stage before the `COPY`. |
+| `a COPY step in your Dockerfile has a source that does not exist` | Check the path is relative to the base directory and isn't in `.dockerignore`. |
+| `runtime image has no CMD or ENTRYPOINT` | Add `CMD` to the Dockerfile, or set a start command. |
+
+### Private Docker images
+
+| Message | Fix |
+| --- | --- |
+| `the saved registry login is for <registry>, but <image> is pulled from <host>` | Save a registry login for the host the image is actually pulled from. |
+| `couldn't pull <image> with the saved registry login` | The username or token is wrong or has expired. Update the login. |
+
+## The app doesn't start
+
+After the build, Pxxl starts the new version and waits up to 5 minutes for it to accept connections on the project's **Port**. If it doesn't, the deploy fails with:
+
+```text
+Container health check failed: the application did not respond on its port before the startup timeout.
+```
+
+Below it, **Application port diagnostics** says exactly what went wrong:
+
+| Diagnosis | Fix |
+| --- | --- |
+| `Your app is listening on port X, but this project is set to port N.` | Set the project's **Port** to X, or make your app listen on the `PORT` environment variable. |
+| `Your app is listening on port N, but only on localhost (127.0.0.1), so Pxxl can't reach it.` | Listen on `0.0.0.0`. For example `app.listen(process.env.PORT, "0.0.0.0")`, `uvicorn main:app --host 0.0.0.0`. |
+| `Your app is running but isn't listening on any port yet.` | Check the start command starts the web server. If it's a background worker, run it as a worker service with no route ([multiple services](/deploy/monorepos)). |
+| `Your app ran out of memory while starting and was stopped.` | Reduce startup memory, or raise the project's memory in **Compute & Scaling**. |
+| `Your app exited with code N while starting` | Read **Your app's output before it was stopped** below it. Code 127 means the start command wasn't found; 126 means it isn't executable (`RUN chmod +x` in your Dockerfile). |
+| `Your image declares port X (EXPOSE), but this project is set to port N.` | Make them match. |
+
+<Tip>
+Read the port from the environment and you'll never hit a port mismatch: Pxxl sets `PORT` to the project's port.
+
+```js
+app.listen(process.env.PORT || 3000, "0.0.0.0");
+```
+</Tip>
+
+### Change the port
+
+Change the project's port in **Settings**, or per domain from the project's **Domains** tab: open a domain's menu and choose **Change port**. The CLI does the same:
+
+```bash
+pxxl project update --port 8080
+```
+
+## Rolled back after going live
+
+For 25 seconds after traffic switches, Pxxl watches the new version. If it crashes, traffic goes straight back to the previous version:
+
+```text
+Rolled back: the new container exited (exit code 1) 8s after traffic switched to it.
+```
+
+The first and last 25 lines of the container's log follow the message. Fix the crash and redeploy. Your users kept getting the previous version the whole time.
+
+If the new version never became ready, you'll see:
+
+```text
+The previous deployment was kept active because the new deployment did not become ready in time.
+```
+
+Treat it like [the app doesn't start](#the-app-doesnt-start).
+
+## Pre-deploy command failed
+
+If the project has a **Pre-deploy command** (for example `npm run migrate`) and it exits with an error, the deploy fails and the current version keeps running. Its output is in the deploy log. Fix the command, or the migration it runs, and redeploy.
+
+## Plan limits
+
+| Message | What to do |
+| --- | --- |
+| `Build minutes exhausted for this month. You have used X of your Y monthly build minutes.` | Buy a build-minute pack, upgrade, or wait for the monthly reset. See [Plans](/account/plans#add-ons). |
+| `Build artifact storage limit reached for this month.` | Upgrade, or wait for the reset. |
+| `web service project limit reached. Your plan allows N web service projects.` | Delete or archive a project, or upgrade. |
+| `static site limit reached. Your plan allows N static sites.` | Same. Archived, deleted and pull request preview projects don't count. |
+| `Sub-project limit reached. A project can have at most N services.` | Split the services into two projects. |
+| `This commit is already building. Wait for it to finish.` | Wait, or cancel the running build. |
+
+## Rollbacks
+
+| Message | Cause and fix |
+| --- | --- |
+| `The build artifact for this deployment has expired.` | Free keeps build artifacts for 24 hours, Plus for 30 days, Pro and Enterprise for 60 days. Use **Rebuild same commit** on that deployment instead. |
+| `Rollback is available on Plus, Pro, and Enterprise plans` | Upgrade, or rebuild the older commit. |
+| `A rollback for this project is already running.` | Wait for it to finish. |
+
+Tag releases in Git (`git tag v2.4.1`) so you can always find and rebuild an exact version.
+
+## Static site returns 404 or the homepage
+
+**Static sites** already fall back for page URLs: a request for `/blog` serves `blog/index.html` if it exists, otherwise your root `index.html`. Only paths with a file extension (like `/logo.png`) return **404 File not found** when the file is missing.
+
+- **Plain HTML site shows the homepage on `/about`**: create `about/index.html`, or turn on clean URLs so `/about` serves `about.html`:
+
+  ```toml pxxl.toml
+  version = 1
+
+  [routing]
+  cleanUrls = true
+  ```
+
+- **Missing asset**: check the file is in your **Output directory** after the build and the path's case matches (`Logo.png` isn't `logo.png`).
+
+**Single-page apps served by your own server** (a web service, not a static site) need the fallback turned on:
+
+```toml pxxl.toml
+version = 1
+
+[routing]
+spa = true
+```
+
+The fallback skips `/api/*` and asset paths. See [Routing](/deploy/routing).
+
+## Still stuck
+
+- Check [status.pxxl.app](https://status.pxxl.app) for an incident.
+- Ask the [agent](/ai/agent) to diagnose the failed deployment; it reads the logs for you.
+- Contact support from **Settings > Support** with the deployment ID.

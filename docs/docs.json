@@ -33,6 +33,10 @@
         "href": "https://pxxl.app/dashboard"
       },
       {
+        "label": "Changelog",
+        "href": "/changelog"
+      },
+      {
         "label": "Status",
         "href": "https://status.pxxl.app"
       }
@@ -188,6 +192,8 @@
             "pages": [
               "account/plans",
               "account/wallet",
+              "account/teams",
+              "account/startup-program",
               "account/settings"
             ],
             "icon": "user"

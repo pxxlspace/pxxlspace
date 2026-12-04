@@ -5,7 +5,7 @@ description: "Call Pxxl tools and resources through the Model Context Protocol."
 
 The default endpoint is `https://mcp.pxxl.app/mcp`. The SDK sends JSON-RPC 2.0 requests with your API key and protocol version `2025-06-18`, and returns the inner `result`. To connect an AI client to Pxxl instead, see [MCP](/ai/mcp).
 
-In Node.js, `pxxl.mcp` uses the client's `apiKey`. Pass `mcpApiKey` or `mcpEndpoint` to the `Pxxl` constructor to change either one.
+`pxxl.mcp` needs an MCP connection key, created on the dashboard's **MCP** page. A regular API key is rejected with `invalid MCP API key`. Pass it as `mcpApiKey` (and `mcpEndpoint` to change the endpoint) to the `Pxxl` constructor.
 
 ```mermaid
 sequenceDiagram

@@ -350,7 +350,7 @@ Some routes take the domain's ID (from `domainId` or `/cli/domains`). Others tak
 
 ## DNS records
 
-DNS records can be changed only on domains bought through Pxxl that use Pxxl DNS. Other domains return `403` with `DNS records are read-only for this domain`. Paths take the domain ID.
+DNS records can be changed only on domains bought through Pxxl that use Pxxl DNS. Changes on other domains return `403` with `DNS records are read-only for this domain`; reads return `409` with `DNS is not managed by Pxxl for this domain`. Paths take the domain ID.
 
 <ParamField body="type" type="string" required>
   Record type such as `A`, `AAAA`, `CNAME`, `TXT`, or `MX`.

@@ -96,7 +96,8 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
 | Status | Reason |
 | --- | --- |
 | `400` | No file, more than one file, bad name, port, or domain choice |
-| `402` | Plan does not allow another project |
+| `400` | Plan does not allow another project (`type: project_limit_error`) |
+| `402` | Plan isn't active (`reason: plan_inactive`) |
 | `409` | `Domain is already in use` |
 | `503` | Uploads are busy. Retry shortly. |
 

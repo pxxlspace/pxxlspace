@@ -1,30 +1,48 @@
 ---
 title: "Migrate from Render"
-description: "Move Render web services, workers, and databases, and translate render.yaml."
+description: "Move Render web services, static sites, workers, cron jobs and databases to Pxxl, and translate render.yaml."
 ---
 
-Use the [importer](/migrate/overview#import-from-your-old-host) with a Render API key. It imports a web service with its repo, commands, and service environment variables. Pick the service you want; import each one separately.
-
-Pxxl doesn't read `render.yaml`. Use the mapping below.
-
-## Concepts
+Each Render service becomes a Pxxl project, or a service inside one. The importer reads your services with a Render API key and brings over the repository, commands and service variables. Pxxl doesn't read `render.yaml`, so the blueprint's settings move to [`pxxl.toml`](/reference/pxxl-toml) and project settings.
 
 | Render | Pxxl |
 | --- | --- |
-| Web Service | Web Service project |
-| Static Site | Static App project |
-| Background Worker | A service with no public route |
-| Cron Job | [Cron job](/cron-jobs) calling an HTTP endpoint |
-| Private Service | [Private networking](/networking/private-networking) |
-| Postgres, Redis (Key Value) | [Databases](/databases/overview) |
+| Web Service | Web service project |
+| Static Site | Static site project |
+| Background Worker | A worker service with no public route ([multiple services](/deploy/monorepos)) |
+| Private Service | A service reached over [private networking](/networking/private-networking) |
+| Cron Job | A [cron job](/cron-jobs) calling an endpoint |
+| Postgres, Key Value (Redis) | [Databases](/databases/overview) |
 | Environment Groups | [Vault](/deploy/environment-variables#vault) |
+| Secret Files | Environment variables, or a file your build writes from one |
 | `rootDir` | `[build] baseDirectory` |
 | `buildCommand`, `startCommand` | `[build] buildCommand`, `startCommand` |
-| `healthCheckPath` | Project settings (`pxxl projects update --health-path /healthz`) |
+| `preDeployCommand` | **Pre-deploy command** in project **Settings** |
+| `healthCheckPath` | **Health check** in project **Settings** |
+| `numInstances`, plans | **Compute & Scaling** |
 | Disks | [Volumes](/projects/overview#volumes) |
+| Preview environments | Pull request previews (Plus and up) |
+
+## Move a service
+
+<Steps>
+  <Step title="Create a Render API key">
+    In Render, open [Account Settings > API Keys](https://dashboard.render.com/account/api-keys) and create a key.
+  </Step>
+  <Step title="Import it">
+    In Pxxl, open **Deploy > Import projects**, choose **Render**, paste the key and choose **Fetch projects**. Every service is listed; pick one. See [the importer](/migrate/overview#step-1-bring-over-the-code).
+  </Step>
+  <Step title="Check what came over">
+    The importer fills in the repository, branch, root directory, build and start commands, and the service's own environment variables. Environment Groups and Secret Files aren't imported; add them in Pxxl.
+  </Step>
+  <Step title="Repeat for each service">
+    Import web services and static sites one at a time. For workers, see [Background workers](#background-workers).
+  </Step>
+</Steps>
 
 ## render.yaml to pxxl.toml
 
+<CodeGroup>
 ```yaml render.yaml
 services:
   - type: web
@@ -33,10 +51,12 @@ services:
     rootDir: api
     buildCommand: npm ci && npm run build
     startCommand: node dist/server.js
+    preDeployCommand: npm run migrate
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV
         value: production
+      - fromGroup: shared-settings
 ```
 
 ```toml pxxl.toml
@@ -45,36 +65,82 @@ baseDirectory = "api"
 installCommand = "npm ci"
 buildCommand = "npm run build"
 startCommand = "node dist/server.js"
-port = 10000
+```
+</CodeGroup>
+
+Then set the rest in the project:
+
+| `render.yaml` | Where on Pxxl |
+| --- | --- |
+| `preDeployCommand: npm run migrate` | **Settings > Pre-deploy command**: `npm run migrate` |
+| `healthCheckPath: /healthz` | **Settings > Health check**: turn on HTTP checks, path `/healthz` |
+| `envVars` | `pxxl env add NODE_ENV production` |
+| `fromGroup` | A [Vault](/deploy/environment-variables#vault) group shared by the projects |
+
+The pre-deploy command runs once in a one-off copy of the new version, with its variables, before it goes live. If it fails, the current version keeps running.
+
+### The port
+
+Render sets `PORT=10000`. Pxxl also sets `PORT`, to the project's **Port** setting, so an app that reads `PORT` works unchanged. If you copied `PORT=10000` as a variable, either delete it or set the project's **Port** to `10000` so they match.
+
+## Background workers
+
+On Render, a worker is its own service. On Pxxl, run it as a second service in the same project with no public route:
+
+1. Open the project's settings and turn on [Multiple services](/deploy/monorepos).
+2. Add a service with alias `worker`, its base directory and its start command. Services of type worker get no route.
+3. Deploy. Both services build and release together.
+
+```toml pxxl.toml
+[services.worker]
+startCommand = "node dist/worker.js"
 ```
 
-Then set the health path and variables:
+`[services.*]` blocks change services you've already added in the dashboard; they don't create new ones.
 
-```bash
-pxxl projects update --health-path /healthz
-pxxl env add NODE_ENV production
-```
+## Private services
 
-Render sets `PORT=10000` by default. Pxxl also sets `PORT`, so if your app reads it, nothing changes.
+Turn on [private networking](/networking/private-networking) in both projects. Render's `api:10000` host becomes `http://api.pxxl.internal`; Pxxl routes port 80 to your service's port for you.
 
 ## Cron jobs
 
-A Render cron job runs a command. A Pxxl cron job calls a URL. Add a protected endpoint to your app (for example `POST /jobs/cleanup`) that runs the same code, and schedule it in **Cron Jobs**.
+A Render cron job runs a command in its own container. A Pxxl cron job calls a URL. Add a protected endpoint to your app that runs the same code:
+
+```js
+app.post("/jobs/cleanup", async (req, res) => {
+  if (req.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return res.sendStatus(401);
+  await cleanup();
+  res.sendStatus(204);
+});
+```
+
+```bash
+pxxl cron create --name cleanup --schedule "0 3 * * *" \
+  --url https://api.example.com/jobs/cleanup --method POST \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}'
+```
+
+Schedules use five numeric fields and run in UTC, like Render's. See [Cron jobs](/cron-jobs).
 
 ## Databases
 
-Create the database on Pxxl, then copy the data with the engine's tools:
+Create the database on Pxxl, then copy the data. Use Render's **External Database URL**:
 
 ```bash
-pg_dump "$RENDER_DATABASE_URL" --no-owner --format=custom -f render.dump
-pg_restore --no-owner -d "$PXXL_DATABASE_URL" render.dump
+pg_dump "$RENDER_EXTERNAL_DATABASE_URL" --no-owner --no-acl --format=custom -f render.dump
+pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" render.dump
 ```
 
-Update `DATABASE_URL` in your project and redeploy.
+For Key Value (Redis), most apps only cache there; start empty. Otherwise export the keys you need and load them with `redis-cli`.
+
+Then point `DATABASE_URL` at Pxxl and redeploy. See [Move your data](/migrate/overview#step-4-move-your-data).
 
 ## Checklist
 
-- [ ] Import each service, or connect the repo.
-- [ ] Recreate workers as private services, and cron jobs as HTTP endpoints.
+- [ ] Import each web service and static site.
+- [ ] Recreate Environment Groups in Vault and add Secret Files.
+- [ ] Set the pre-deploy command and HTTP health check.
+- [ ] Add workers as services and private services over private networking.
+- [ ] Turn cron jobs into endpoints plus Pxxl cron jobs.
 - [ ] Move databases and update `DATABASE_URL`.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).

@@ -50,7 +50,7 @@ flowchart LR
 
 ## Plans
 
-API keys work on paid plans. Most modules (projects, deployments, environment variables, domains, cron jobs, CDN, storage, analytics, and usage) return `402` when the key owner has no active paid plan. Databases, teams, servers, and tools accept any valid key, and their own plan limits still apply.
+API keys work on paid plans. Most modules (projects, deployments, environment variables, domains, cron jobs, CDN, storage, analytics, sandboxes, and usage) return `402` when the key owner has no active paid plan. Databases, teams, servers, and tools accept any valid key, and their own plan limits still apply.
 
 ## Rate limits
 
@@ -76,3 +76,15 @@ Dashboard-only features, such as creating API keys, managing MCP connections, an
 <Note>
   MCP uses `https://mcp.pxxl.app/mcp`. Do not append it to the REST API base URL.
 </Note>
+
+## Dashboard-only features
+
+These features work from a signed-in dashboard session only. API keys and the SDKs can't manage them yet:
+
+- [Wildcard domains](/domains/wildcards)
+- [Cloudflare Tunnels](/networking/cloudflare-tunnels) and the [static outbound IP](/networking/static-outbound-ip)
+- [Volumes](/projects/overview#volumes), [Functions](/deploy/functions) settings and [microfrontends](/deploy/microfrontends)
+- [Log drains](/projects/log-drains)
+- [Account webhooks](/account/settings#account-webhooks), [OAuth apps](/reference/oauth) and MCP connections
+- The [startup program](/account/startup-program)
+
