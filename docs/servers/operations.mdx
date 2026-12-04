@@ -5,8 +5,9 @@ description: "A fixed list of maintenance tasks you, the CLI, and the AI agent c
 
 Safe operations are 53 ready-made tasks: 45 that only read, and 8 that change something. Each one is fixed code. Nothing you type is run as a shell command. That's what makes them safe to hand to the [AI agent](/ai/agent).
 
-- Inputs are limited to an app name and a line count (1 to 1000).
-- Each run has a 60 second limit and returns up to 64 KB of output.
+- Inputs are limited to an app name and a line count (1 to 1000, default 100).
+- The server must be online.
+- Each run has a 60 second limit and returns up to 64 KB of output. The API waits up to 45 seconds for the result; send `"wait": false` to return at once.
 - Change operations are recorded in **Events**.
 
 ## Run one
@@ -17,6 +18,8 @@ pxxl servers run system.summary
 pxxl servers run container.logs --app my-api -n 200
 pxxl servers run cleanup.unused_images --change   # change ops need --change
 ```
+
+The CLI asks before a change operation, `stop`, `prune` or `update`. Pass `--yes` in scripts.
 
 ## With the AI agent
 

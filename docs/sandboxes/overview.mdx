@@ -8,11 +8,11 @@ A sandbox is an isolated Linux workspace you can create in seconds, run commands
 Each sandbox has:
 
 - A persistent `/workspace` directory that survives pauses.
-- A public preview URL, `https://<domain>`, for the app listening on `$PORT` (3000) inside the sandbox.
+- A preview URL, `https://sandbox-<name>-<random>.pxxlspace.cv`, for the app listening on `$PORT` (3000) inside the sandbox. Public by default, or [private](#private-previews).
 - Commands, files, and an interactive terminal from the [API](/integrations/api/sandboxes), the [SDKs](/integrations/sdk/sandboxes), the [CLI](/sandboxes/cli), and the dashboard.
 
 <Note>
-  The preview URL is public. Anyone with the link can open the app on `$PORT`. Don't serve secrets from it.
+  A public preview URL can be opened by anyone with the link. Make the preview [private](#private-previews) if the app shows anything that isn't meant for everyone.
 </Note>
 
 ## Pricing
@@ -23,7 +23,7 @@ You pay for the CPU and memory a sandbox has while it runs, **billed per second*
 | --- | --- |
 | vCPU | $0.012 per vCPU-hour |
 | Memory | $0.006 per GB-hour |
-| Disk | 10 GB included. Choose 2, 5, or 10 GB. |
+| Disk | Included. 5 GB by default; choose 2, 5, or 10 GB. |
 | Paused or stopped | $0. `/workspace` is kept. |
 
 | Size | vCPU | Memory | Per hour | 8 hours a day for 30 days |
@@ -33,9 +33,9 @@ You pay for the CPU and memory a sandbox has while it runs, **billed per second*
 | `medium` | 4 | 8 GB | $0.096 | $23.04 |
 | `large` | 8 | 16 GB | $0.192 | $46.08 |
 
-Rates can change. `GET /sandboxes/pricing` and `pxxl sandbox pricing` always return the current ones.
+A sandbox created without a size is `micro`. For a custom size, set CPUs in steps of 0.5 and memory in steps of 512 MB, up to your plan's largest sandbox. Rates can change. `GET /sandboxes/pricing` and `pxxl sandbox pricing` always return the current ones.
 
-Starting a sandbox needs at least **$0.25** in your [wallet](/account/wallet). If the wallet runs low while a sandbox is running, Pxxl pauses it (status `paused_low_balance`) instead of letting the balance go negative. Top up and start it again.
+Starting a sandbox needs at least **$0.25** in your [wallet](/account/wallet). If the wallet can't cover 3 more minutes of a running sandbox, Pxxl pauses it (status `paused_low_balance`) instead of letting the balance go negative. Top up and start it again. A team's sandboxes are paid from the team owner's wallet.
 
 ## Plans and limits
 
@@ -47,11 +47,11 @@ Sandboxes are on Plus, Pro, and Enterprise.
 | Pro | 10 | 25 | 8 vCPU, 16 GB |
 | Enterprise | 50 | 100 | 8 vCPU, 16 GB |
 
-Paused sandboxes count toward the total but not toward the running limit.
+Paused sandboxes count toward the total but not toward the running limit. Sandboxes that are still `creating` count as running.
 
 ## Templates
 
-Every template is Debian 13 with git, curl and build tools. The language templates add the latest release of their runtime.
+Every template is Debian 13 with git, curl and build tools. The language templates add the latest release of their runtime; `node` has the current Node.js LTS.
 
 | Template | What's in it | Version |
 | --- | --- | --- |
@@ -65,6 +65,18 @@ Every template is Debian 13 with git, curl and build tools. The language templat
 Versions are as of Nov 24, 2026; images track the latest upstream release. `GET /sandboxes/pricing` and `pxxl sandbox templates` return the current ones. `nodejs`, `js`, and `typescript` also mean `node`, `py` means `python`, and `golang` means `go`.
 
 Pass `sourceRepository` (`owner/repo`) to clone one of your connected GitHub repositories into `/workspace`.
+
+## Private previews
+
+By default a sandbox's preview URL is public. Make it **private** and the URL only opens through a preview link you generate, which works for 12 hours. The link sets a cookie for that sandbox's preview host, so the person can keep browsing the app after opening it.
+
+```bash
+pxxl sandbox create --name review --template node --private
+pxxl sandbox preview review          # prints a 12-hour link for a private preview
+pxxl sandbox update review --public  # or --private
+```
+
+In code: `previewAccess: "private"` when you create the sandbox, `sandbox.setPreviewAccess("private")` to change it, and `sandbox.previewLink()` for a link. A paused sandbox's preview answers `503` until you start it.
 
 ## Labels
 
@@ -82,7 +94,7 @@ Each sandbox has an egress policy for outbound connections:
 | `deny-all` | Nothing. Outbound connections are blocked and DNS is refused. |
 | `allowlist` | Only the entries in `allow`. |
 
-Allowlist entries are domains (`github.com` matches exactly, `*.npmjs.org` matches any subdomain) or public IPv4 addresses and CIDRs (`140.82.112.0/20`), up to 64. Private and reserved ranges and internal names are refused.
+Allowlist entries are domains (`github.com` matches exactly; `*.npmjs.org` matches any subdomain, but not `npmjs.org` itself) or public IPv4 addresses and CIDRs no wider than `/8` (`140.82.112.0/20`), up to 64. An allowlist needs at least one entry. Private and reserved ranges and internal names are refused.
 
 Set the policy when you create a sandbox, or change it with `PATCH /sandboxes/{id}` while it runs. New connections follow the new policy at once; connections already open are not cut. A sandbox created before network policies picks up a change at its next start.
 
@@ -97,7 +109,7 @@ See [the CLI](/sandboxes/cli#network-policies), [the SDKs](/integrations/sdk/san
 
 A snapshot saves a sandbox's home directory (global installs, dotfiles, caches) and `/workspace`. Memory and running processes aren't kept. Install your tools once, snapshot the sandbox, and start new sandboxes from the snapshot with everything already there. The new sandbox gets the snapshot's template.
 
-Take a snapshot of a running sandbox; saving takes about 5 to 15 seconds. Plus keeps 5 snapshots, Pro 25, and Enterprise 100. A snapshot that sandboxes still use can't be deleted.
+Take a snapshot of a running sandbox; saving takes about 5 to 15 seconds. Snapshots are free, up to 4 GB each. Plus keeps 5 snapshots, Pro 25, and Enterprise 100; failed snapshots don't count. Git credentials (`.git-credentials`) and Pxxl's environment file aren't saved. A snapshot that sandboxes still use can't be deleted.
 
 ```bash
 pxxl sandbox snapshot demo --name deps-installed
@@ -108,7 +120,7 @@ See [the CLI](/sandboxes/cli#snapshots), [the SDKs](/integrations/sdk/sandboxes#
 
 ## Fast starts
 
-Default-size `node`, `python`, and `base` sandboxes start in about 2 seconds: Pxxl keeps warm ones ready. Other templates and custom sizes start in a few seconds more. There's nothing to configure.
+`node`, `python`, and `base` sandboxes at the default size (`micro`, 5 GB disk) start in about 2 seconds: Pxxl keeps warm ones ready. Other templates and custom sizes start in a few seconds more. There's nothing to configure.
 
 ## Lifecycle
 
@@ -132,21 +144,21 @@ stateDiagram-v2
 | `paused` | You stopped it. | No |
 | `paused_idle` | Auto-stop paused it after it was idle. | No |
 | `paused_low_balance` | Your wallet ran low. | No |
-| `failed` | It couldn't start. Check its logs. | No |
+| `failed` | It couldn't start. Check its logs, then start it again. | No |
 
 Older sandboxes may report `stopped` or `paused_insufficient_points`. Treat both as paused.
 
 ### Auto-stop
 
-Every sandbox pauses itself after it's idle for `autoStopMinutes` (default 60, up to 1440). Set it to `0` to never pause on idle. Change it any time with `PATCH /sandboxes/{id}`, `sandbox.setAutoStop(minutes)`, or `pxxl sandbox update <id> --auto-stop <minutes>`.
+Every sandbox pauses itself after it's idle for `autoStopMinutes` (default 60, up to 1440). Activity means API calls and commands; visits to the preview URL don't keep a sandbox awake. Set it to `0` to never pause on idle. Change it any time with `PATCH /sandboxes/{id}`, `sandbox.setAutoStop(minutes)`, or `pxxl sandbox update <id> --auto-stop <minutes>`.
 
 ## Commands and files
 
-- `exec` runs a shell command in `/workspace` (or `workdir`) and returns the exit code and output. A command can run for up to 300 seconds. Ask for `application/x-ndjson` to stream output as it's produced.
+- `exec` runs a shell command in `/workspace` (or `workdir`) and returns the exit code and output. A command runs for up to 60 seconds by default, and up to 300 if you set `timeout`. Ask for `application/x-ndjson` to stream output as it's produced.
 - `exec` with `background` starts a long-running process, such as a dev server, and returns its pid at once.
 - List the processes running in a sandbox, with CPU and memory, and stop one with a signal (`TERM`, `KILL`, `INT`, or `HUP`).
 - Files are up to 2 MB each. List a directory, read a file, or write one. Text goes as is; binary files, such as images or archives, go base64-encoded. The SDKs and the CLI's `upload` and `download` do that for you.
-- The terminal gives you an interactive shell over a WebSocket. It's available when terminals are enabled for your account.
+- The terminal gives you an interactive shell over a WebSocket, from the dashboard or `pxxl sandbox terminal`.
 
 ## Costs at a glance
 

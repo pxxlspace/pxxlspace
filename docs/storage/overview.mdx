@@ -1,38 +1,112 @@
 ---
-title: "Storage and CDN"
-description: "Store files in S3-compatible buckets, or serve public assets from the CDN."
+title: "Storage"
+description: "S3-compatible buckets for uploads, media, backups and public assets, served from Lagos or Europe."
 ---
 
-| Use | For |
+Pxxl Storage gives you buckets that work with any S3 client: the AWS CLI, the AWS SDKs, rclone, Laravel's filesystem, Django Storages and so on. Put user uploads, media, exports and backups in a bucket, keep them private or serve them publicly, and manage everything from the dashboard, the CLI or the S3 API.
+
+Buckets are served from **Lagos** by default, which makes them fast across Nigeria and West Africa, or from **Europe** if your users are there.
+
+| | |
 | --- | --- |
-| **Storage buckets** | User uploads, private files, backups. S3-compatible, with access keys. |
-| **CDN** | Public files you want served fast: images, fonts, downloads. |
+| **Plans** | Plus, Pro and Enterprise |
+| **API** | S3-compatible: SigV4 signing, path-style URLs, multipart uploads, presigned URLs |
+| **Regions** | Lagos (`storage.pxxl.app`, the default) and Europe (`eu.storage.pxxl.app`) |
+| **Features** | Public or private buckets, scoped access keys, versioning, lifecycle rules, bucket policies, CORS |
+| **Largest object** | 5 GB in one upload; larger with multipart |
+
+## Plans and limits
+
+Each month your plan includes this much storage and traffic across all your buckets:
+
+| | Plus | Pro | Enterprise |
+| --- | --- | --- | --- |
+| **Storage** | 10 GB | 50 GB | 100 GB |
+| **Traffic** (downloads and transfer) | 50 GB | 250 GB | 1 TB |
+
+Above that, storage is billed per GB-month and traffic per GB, on a monthly invoice after the month closes. The dashboard shows the rate next to each bucket's usage. There's no limit on how many buckets you create.
 
 ## Create a bucket
 
-Open **Storage** in the sidebar and create a bucket. Buckets are **private** by default. Make one **public** if its files should open without signing in.
+<Tabs>
+  <Tab title="Dashboard">
+    <Steps>
+      <Step title="Open Storage">
+        In the sidebar, open **Storage** and choose **Create Bucket**.
+      </Step>
+      <Step title="Choose access">
+        **Private**: objects are only available through signed requests. **Public**: objects can also be opened by their public URL. You can change this later.
+      </Step>
+      <Step title="Name it and choose where it's served">
+        Give it a name (3 to 120 characters) and pick **Lagos, Nigeria** or **Europe**. Then choose how it's cached: **Standard cache** for files you might replace at the same path, or **Immutable** for files whose names change when their content does (hashed builds, versioned media).
+      </Step>
+      <Step title="Keep versions (optional)">
+        Tick **Keep object versions** to keep every overwritten or deleted object as an older version. See [versioning](/storage/bucket-settings#versioning).
+      </Step>
+    </Steps>
+
+    <Frame>
+      <img src="/images/storage/create-bucket.jpeg" alt="The Create storage bucket form: bucket name, Lagos or Europe, Standard cache or Immutable, and Keep object versions." />
+    </Frame>
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    pxxl storage create uploads --region africa
+    pxxl storage create media --public --region europe --cache-mode immutable --versioning
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--public` | Public bucket. Private by default. |
+    | `--region` | `africa` (Lagos, the default) or `europe`. |
+    | `--cache-mode` | `standard` (default), `immutable` or `short`. |
+    | `--versioning` | Turn on versioning. |
+  </Tab>
+  <Tab title="S3 API">
+    With an [account key](/storage/s3-api#access-keys) you can create buckets from any S3 tool:
+
+    ```bash
+    aws s3 mb s3://invoices --endpoint-url https://storage.pxxl.app/s3
+    ```
+
+    Buckets made this way are private and served from Lagos. Names follow the S3 rules: 3 to 63 lowercase letters, digits, dots and hyphens.
+  </Tab>
+</Tabs>
+
+## Regions
+
+| Region | Endpoint | Best for |
+| --- | --- | --- |
+| **Lagos, Nigeria** (`africa`) | `https://storage.pxxl.app` | Users in Nigeria and West Africa. The default. |
+| **Europe** (`europe`) | `https://eu.storage.pxxl.app` | Users and apps in Europe. |
+
+The region decides which endpoint is recommended for the bucket and where its files are cached close to users. Every endpoint accepts every bucket, so a client pointed at the "wrong" one still works, just slower. You can move a bucket with `PUT /storage/buckets/{id}/settings/region` and `{"region":"europe"}`; objects don't need to be copied.
+
+## Upload and serve files
 
 ```bash
-pxxl storage create uploads
 pxxl storage object-upload <bucket-id> ./logo.png --path brand/logo.png --public
+pxxl storage objects <bucket-id>
+pxxl storage object-download <asset-id> ./logo.png
 ```
 
-## Use any S3 tool
+In a **public** bucket, a public object is reachable at:
 
-Create an access key for the bucket. A key works for one bucket only and is either read-only or read-write. The secret is shown once.
-
-```bash
-pxxl storage key-create <bucket-id> --name app
+```text
+https://storage.pxxl.app/<account-id>/<bucket-id>/brand/logo.png
 ```
 
-Then point any S3 client at the endpoint the key page shows:
+The bucket's **Overview** shows its public URL prefix. Files are served with long cache headers when their content can't change, and for an hour otherwise. In a **private** bucket, share files with [presigned URLs](/storage/s3-api#presigned-urls) instead.
+
+From your app, use any S3 client with an [access key](/storage/s3-api#access-keys):
 
 ```js
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 const s3 = new S3Client({
-  endpoint: process.env.PXXL_S3_ENDPOINT,
+  endpoint: "https://storage.pxxl.app/s3",
   region: "auto",
+  forcePathStyle: true,
   credentials: {
     accessKeyId: process.env.PXXL_S3_ACCESS_KEY_ID,
     secretAccessKey: process.env.PXXL_S3_SECRET_ACCESS_KEY,
@@ -43,22 +117,45 @@ await s3.send(new PutObjectCommand({
   Bucket: process.env.PXXL_S3_BUCKET,
   Key: "invoices/inv_123.pdf",
   Body: pdfBytes,
+  ContentType: "application/pdf",
 }));
 ```
 
-The Pxxl SDK has a built-in client with signed URLs. See [SDK: CDN and storage](/integrations/sdk/cdn-storage).
+[S3 API and keys](/storage/s3-api) has the AWS CLI, Python, Go and Laravel versions.
 
-Never send your Pxxl API key to the S3 endpoint. Use the bucket key.
+## The bucket page
 
-## CDN
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | Name, ID, status, visibility, region, S3 endpoint, public URL, storage, bandwidth, object count and billing. |
+| **Objects** | Browse, upload, download and delete files. |
+| **Monitoring** | Storage, bandwidth, uploads and downloads over 24 hours, 7 or 30 days, content types and recent activity. |
+| **Access Keys** | Create and revoke keys for this bucket, and copy the connection details. |
+| **Settings** | General, visibility, [versioning, CORS, lifecycle and policy](/storage/bucket-settings), limits, and delete. |
+
+## Delete a bucket
+
+Empty it first: a bucket with objects (or, with versioning, older versions) can't be deleted. Then use **Settings > Danger zone**, or `pxxl storage delete <bucket-id>`.
+
+## CDN for single files
+
+For one-off public files that don't need a bucket, such as an image for a site, the CDN is quicker:
 
 ```bash
-pxxl cdn upload ./hero.jpg
+pxxl cdn upload ./hero.jpg          # public URL on cdn.pxxl.app
+pxxl cdn upload ./terms.pdf --private
 pxxl cdn list
 ```
 
-Uploaded files get a public URL you can use in your site. Add `--private` to keep a file private.
+Files go up to 100 MB. See [SDK: CDN and storage](/integrations/sdk/cdn-storage).
 
-## Bring your own bucket
+## Where to go next
 
-Some features write to a bucket you own instead: [log drains](/projects/log-drains) and [database backups](/databases/backups). They accept any S3-compatible provider (AWS S3, Cloudflare R2, MinIO) on a public HTTPS endpoint.
+<CardGroup cols={2}>
+  <Card title="S3 API and keys" icon="key" href="/storage/s3-api">
+    Endpoints, access keys, presigned URLs and code for every language.
+  </Card>
+  <Card title="Bucket settings" icon="sliders" href="/storage/bucket-settings">
+    Versioning, lifecycle rules, policies and CORS.
+  </Card>
+</CardGroup>

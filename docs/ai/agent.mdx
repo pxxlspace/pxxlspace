@@ -1,45 +1,147 @@
 ---
-title: "AI agents"
-description: "Ask an agent to inspect, fix, or deploy, and let it watch your projects."
+title: "Pxxl Agent"
+description: "Ask an AI agent to deploy, debug and operate your projects, databases, domains and servers, and let it watch them for you."
 ---
 
-Pxxl Agents work inside your dashboard. Ask in plain words and the agent reads your projects, logs, domains, databases, and servers, then acts for you.
+The Pxxl Agent is an AI teammate inside your dashboard that does DevOps for you. Ask in plain words, "deploy my repo", "why did the last deploy fail?", "point shop.example.com at the storefront", and it reads your projects, logs, domains, databases and servers, makes a plan, and carries it out. Anything that changes something waits for your approval first.
 
-Agents are on Pro and Enterprise. Open **Agents** in the sidebar.
+It's built for founders and small teams who want to ship without learning every corner of the platform, and for anyone who'd rather ask than click through settings.
 
-## Ask
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Usage** | AI tokens, included with your plan. Top up from your wallet if you run out. |
+| **Changes** | Always shown as an approval card first. Reads happen straight away. |
+| **Agents** | Up to 3, each with its own name, personality and model |
+| **Tasks** | Background watches on your projects, with alerts and optional AI diagnosis |
 
-Type a request in the chat, for example:
+## Start a chat
 
-- "Why did my last deploy of `api` fail?"
+Open **Agents** in the sidebar. Type what you need and press Enter.
+
+<Frame>
+  <img src="/images/ai/agent-composer.jpeg" alt="The agent's message box with a suggested prompt, the workspace picker set to Personal workspace, and the remaining AI tokens." />
+</Frame>
+
+- The picker under the message box chooses the **workspace** the agent works in: your personal account or one of your teams.
+- Type `@` to tag a project, deployment, database, domain, bucket, cron job or team, so the agent knows exactly what you mean.
+- Type `/` for ready-made prompts.
+- The number on the right is the AI tokens you have left.
+- **Stop** ends a run at once, on the server too. You only use tokens for the work done up to that point.
+
+Things to try:
+
+- "Deploy `acme/web` from GitHub and give me the URL."
+- "Why did my last deploy of `api` fail? Fix it if you can."
 - "Show errors from the last hour in `web`."
+- "Create a Postgres database for `api` and add `DATABASE_URL`."
 - "Point `shop.example.com` at the `storefront` project."
 - "My server is slow. What's using the memory?"
+- "Show my bandwidth, traffic and network errors this week."
 
-Type `@` to mention a project, domain, database, or server so the agent knows exactly what you mean. **Stop** ends a run at any time.
+Chats are saved in the side panel. You can rename, fork (continue from a copy) or delete them.
+
+## What the agent can do
+
+The agent works through the same API as the dashboard, with tools grouped by area:
+
+| Area | Examples |
+| --- | --- |
+| **Projects and deployments** | Deploy a repository, redeploy, read build and runtime logs, change settings and environment variables, diagnose failures. |
+| **Repositories** | List your connected GitHub repositories and branches. |
+| **Databases** | Create databases, link them to projects, check usage and health. |
+| **Domains and DNS** | Connect domains, add or change DNS records, check certificates. |
+| **Storage** | Create buckets and keys, list objects. |
+| **Cron jobs** | Create, pause, trigger and read runs. |
+| **Sandboxes** | Create, start, stop and run commands in [sandboxes](/sandboxes/overview). |
+| **Servers** | Health, metrics and [safe operations](/servers/operations) on [your own servers](/servers/overview). |
+| **Usage and teams** | Spend, plan usage, team members. |
+| **Support** | Open or reply to a support ticket for you. |
+
+On your servers, the agent only uses the fixed list of safe operations. It never runs free-form shell commands.
 
 ## Approvals
 
-The agent reads freely, but asks before it changes anything. You see an approval card with what it wants to do, and nothing happens until you approve. Examples: redeploying, editing DNS, restarting an app, cleaning up disk space on a server, or moving a project.
+The agent reads freely, but it asks before it changes anything. When it wants to act, it shows an **approval card** with exactly what it will do. Nothing happens until you approve; **Reject** tells it to stop or try something else. When several actions are queued, you can approve them together.
 
-On [your servers](/servers/overview), the agent uses the fixed list of [safe operations](/servers/operations), never free-form shell commands.
+These always need approval:
 
-## Watches
+- Every action that creates, changes, restarts or deletes something: deploys, redeploys, environment changes, DNS edits, new databases, app restarts, disk clean-ups, moving a project.
+- Creating, starting, stopping or deleting a sandbox.
+- Opening or replying to a support ticket.
 
-Ask an agent to keep an eye on something, and it checks on a schedule (every 5 or 15 minutes) and tells you when:
+When a deploy needs a secret, such as an API key, the agent asks for it in a **secure input**, not in the chat. The value is stored encrypted and never appears in the conversation. It never asks for cron job auth headers in chat either.
 
-- the site goes down,
-- a deploy fails,
-- new errors appear in live logs,
-- visitors pass a number,
-- network use crosses a limit (bandwidth, error rate, or response time).
+A deploy from a repository shows one plan to approve, collects any keys it needs, follows the build, and replies with the live URL or the fix.
 
-The dashboard shows what your agents are watching and anything that needs a look.
+## AI tokens
 
-## Agent profiles
+The agent's usage is counted in AI tokens. Your plan includes an allowance, topped up when the plan starts or renews:
 
-Create more than one agent, each with its own name, avatar, and instructions, for example one for deploys and one for monitoring.
+| Plan | AI tokens included |
+| --- | --- |
+| Plus | about 26.7 million |
+| Pro | about 44.4 million |
+| Enterprise | about 44.4 million |
 
-## Use your own AI client
+The allowance tops your balance *up to* that amount at each renewal; unused tokens don't stack beyond it. One AI token is one input token of the default model. Output tokens and larger models count for more.
 
-To use Claude, Cursor, Codex, or another AI tool with your Pxxl account instead, connect it through [MCP](/ai/mcp).
+When you run out, the agent stops and says so. It never charges your wallet on its own. To keep going, choose **Top up AI tokens** and pay any amount from $1 from your [wallet](/account/wallet).
+
+## Models
+
+Each agent uses one model. The default, and the one we recommend for most work, is **Claude Haiku 5.5**. You can pick others, such as Claude Sonnet 5, GPT-5.4 Mini or Gemini 3.5 Flash, in the agent's settings. Bigger models use tokens faster.
+
+Each message can take up to 12 rounds and 40 tool calls before the agent stops and reports back. Messages can be up to 8,000 characters.
+
+## Agents
+
+You can have up to **3 agents**, for example one for deploys and one for monitoring. Each has:
+
+- A **name** and generated avatar.
+- A **description** of what it's for.
+- A **personality**: how it talks and how much it explains (presets are available).
+- A **model**.
+
+Switch agents with the name at the top left of the chat.
+
+## Tasks: let the agent watch your projects
+
+A task is a background watch on a project. The agent checks it on a schedule and tells you when something needs a look. Open **Tasks** at the top right of the chat and choose **New task**.
+
+<Frame>
+  <img src="/images/ai/agent-new-task.jpeg" alt="The New task form in the Tasks panel: project, when (The site goes down), check every 5 minutes, Diagnose with AI, Email me, and Report in its own chat." />
+</Frame>
+
+| When | What it checks |
+| --- | --- |
+| **The site goes down** | The project's main domain over HTTPS. Alerts after 2 failed checks in a row by default (1 to 10). |
+| **A deploy fails** | Runs as soon as a deployment fails. |
+| **New errors in live logs** | New error lines in the project's runtime logs. |
+| **Visitors pass a number** | Visitors in the last hour, 24 hours, 7 or 30 days. |
+| **Network usage crosses a limit** | Bandwidth (MB), error rate (%) or response time (ms). |
+
+| Option | What it does |
+| --- | --- |
+| **Check** | Every 5 minutes, 15 minutes or hour, for site and log checks. |
+| **Diagnose with AI** | When it fires, the agent investigates and suggests a fix. Uses AI tokens. |
+| **Email me** | Also send the alert by email. |
+| **Report in** | Its own chat, this chat, or a new chat each time. |
+
+The top of the **Tasks** panel shows what's running now and anything **waiting for you**, such as an approval. **All activity** shows the full history.
+
+Limits: 20 running tasks per agent, 300 per account, and at most 6 alerts an hour from one task.
+
+## Use your own AI tool instead
+
+To work with your Pxxl account from Claude, Cursor, Codex or another AI client, connect it through [MCP](/ai/mcp).
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| "Pxxl Agents are available on Plus, Pro and Enterprise plans" | Upgrade from Free. |
+| "You're out of AI tokens" | **Top up AI tokens**, or wait for your plan to renew. |
+| The agent is waiting and nothing happens | It's waiting for your approval. Check the approval card or **Tasks > Waiting for you**. |
+| It worked on the wrong project | Tag the project with `@` so there's no doubt. |
+| A task keeps alerting | It's limited to 6 alerts an hour. Fix the cause, or pause the task. |

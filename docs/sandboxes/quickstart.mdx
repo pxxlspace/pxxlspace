@@ -6,6 +6,8 @@ description: "Create a sandbox, run a command, write a file, and open its previe
 
 You need a Plus, Pro, or Enterprise plan and at least $0.25 in your [wallet](/account/wallet).
 
+Unless you say otherwise, a sandbox is `micro` (1 vCPU, 1 GB) with a 5 GB disk, pauses after 60 idle minutes, and gives each command 60 seconds.
+
 ## Create an API key
 
 In [account settings](/account/settings), create an API key with the scope **`sandbox`** (or `all`) and the permission **`read_write`**. Store it as `PXXL_API_KEY`.
@@ -120,13 +122,15 @@ A `read` key can list and inspect sandboxes but can't create, run commands, or c
 
 ## Serve a preview
 
-Anything listening on `$PORT` (3000) inside the sandbox is served at the sandbox's `previewUrl`. Start your server in the background so `exec` returns:
+Anything listening on `$PORT` (3000) inside the sandbox is served at the sandbox's `previewUrl`, `https://sandbox-<name>-<random>.pxxlspace.cv`. Start your server in the background so `exec` returns:
 
 ```bash
 pxxl sandbox exec demo --background -- 'npm run dev -- --port $PORT'
 pxxl sandbox get demo   # shows the preview URL
 pxxl sandbox ps demo    # the server's pid; pxxl sandbox kill demo <pid> stops it
 ```
+
+The preview is public. To share it only with people you choose, run `pxxl sandbox update demo --private`, then `pxxl sandbox preview demo` for a 12-hour link. See [private previews](/sandboxes/overview#private-previews).
 
 ## Copy files in and out
 

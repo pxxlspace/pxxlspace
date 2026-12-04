@@ -21,7 +21,7 @@ It won't install inside a container. Use a VM or a real server.
 
 ## The install command
 
-Get it from **Servers > Connect Server**, from **Settings > Install command** on an existing server, or with `pxxl servers add <name>`:
+Get it from **Servers > Connect Server**, from **Settings > Agent > Install command** on an existing server, or with `pxxl servers add <name>`:
 
 ```bash
 curl -fsSL https://server.pxxl.app/api/v3/byos/install.sh | sudo bash -s -- --token pxl_link_...
@@ -32,7 +32,16 @@ curl -fsSL https://server.pxxl.app/api/v3/byos/install.sh | sudo bash -s -- --to
 | `--token <token>` | Required. One use, expires in 30 minutes. |
 | `-y`, `--yes` | Don't ask to confirm. Also skipped automatically with no terminal, as in cloud-init. |
 
-The script runs five steps: check requirements, create the linking key, link to your workspace, install `pxxl-agent`, start it.
+Before it changes anything, the script asks Pxxl about the token and shows you a preview: the workspace it will join, the server name, who created the command and when it expires, plus this machine's host, OS, CPU, memory and disk and what it will install. Then it asks you to confirm. If the machine is already linked, it warns that continuing links it again with a fresh key.
+
+After you confirm, it runs five steps: check requirements, create the linking key, link to your workspace, install `pxxl-agent`, and start it.
+
+| Also | Meaning |
+| --- | --- |
+| `--api <url>` or `PXXL_API=<url>` | Talk to another Pxxl API, for example a staging one. |
+| `NO_COLOR=1` | Plain output without colours. |
+
+The script stops if it isn't run as root, if the token doesn't start with `pxl_link_`, or if `podman info` fails after installing Podman.
 
 ## What gets installed
 
@@ -51,7 +60,7 @@ Run these on the server:
 
 | Command | What it does |
 | --- | --- |
-| `sudo pxxl-agent status` | Server ID, agent version, service state, and a live connection check. |
+| `sudo pxxl-agent status` | Server ID, agent version, Pxxl API and tunnel addresses, service state, and a live connection check. |
 | `sudo pxxl-agent check` | Just the connection check. |
 | `sudo pxxl-agent terminal enable` | Allow the dashboard [terminal](/servers/terminal). |
 | `sudo pxxl-agent terminal disable` | Turn it off. Open sessions close within a minute. |
@@ -59,7 +68,7 @@ Run these on the server:
 | `sudo pxxl-agent auto-update enable` | Allow the agent to update itself. |
 | `sudo pxxl-agent auto-update disable` | Block all updates, even from the dashboard. |
 | `sudo pxxl-agent auto-update status` | Are updates on? |
-| `sudo pxxl-agent uninstall` | Remove the agent. Your apps keep running. |
+| `sudo pxxl-agent uninstall` | Remove the agent and `/var/lib/pxxl-agent`. Your apps keep running; list them with `podman ps --filter label=pxxl.byos=true`. |
 | `pxxl-agent version` | Print the version. |
 
 Logs:
@@ -71,18 +80,18 @@ tail -f /var/log/messages | grep pxxl-agent     # OpenRC / Alpine
 
 ## Auto-update
 
-On by default. The agent installs new versions itself within a minute of release. It checks the download's checksum, keeps the old binary as `pxxl-agent.prev`, and restarts. Your apps keep running.
+On by default. The agent installs new versions itself within a minute of release. It checks the download's checksum, keeps the old binary as `pxxl-agent.prev`, and restarts. Your apps keep running. If an update fails, it tries again an hour later.
 
-Turn it off in **Settings > Update automatically**, or on the server with `sudo pxxl-agent auto-update disable`. The server's setting wins. **Update now** in Settings updates on demand.
+Turn it off in **Settings > Agent > Update automatically**, or on the server with `sudo pxxl-agent auto-update disable`. The server's setting wins. **Update now** in Settings updates on demand.
 
 ## Reinstall or move to a new machine
 
-Get a new install command from **Settings > Install command** (or `pxxl servers link`) and run it on the machine. Linking again creates a new key. The old key stops working.
+Get a new install command from **Settings > Agent > Install command** (or `pxxl servers link`) and run it on the machine. Linking again creates a new key. The old key stops working.
 
 ## Remove a server
 
 1. Move or delete any projects on it.
-2. In the dashboard, open **Settings > Remove server** (or run `pxxl servers rm --yes`). The key stops working at once.
+2. In the dashboard, open **Settings > Danger zone > Remove server** (or run `pxxl servers rm`, which asks you to type the name; `--yes` skips that). The key stops working at once.
 3. On the server, run `sudo pxxl-agent uninstall`.
 
 Nothing else on the server is deleted.

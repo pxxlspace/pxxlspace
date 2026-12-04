@@ -1,0 +1,189 @@
+---
+title: "Connect to a database"
+description: "Connection URLs for every engine, how to add them to a project, and code for Node.js, Python, Go, PHP and Prisma."
+---
+
+Every Pxxl database has a host, a port, a username, a password and a database name. Your app combines them into a connection URL. This page shows where to find them, the URL format for each engine, and working code.
+
+## Find the credentials
+
+Open the database and select **Connection**. It lists:
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| **Database URL** | `postgresql://pxxluser_ab12:…@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34` | Hidden until you reveal it. |
+| **Host** | `k3x9q2.pxxldb.pxxl.pro` | The database's ID followed by `.pxxldb.pxxl.pro`. |
+| **Port** | `41873` | A port between 30000 and 60999, unique to this database. |
+| **Username** | `pxxluser_ab12` | Generated when the database is created. |
+| **Password** | `••••••••` | Hidden until you reveal it. |
+
+Revealing a secret needs a recent sign-in. If you signed in more than 10 minutes ago, Pxxl asks you to confirm it's you.
+
+From the CLI:
+
+```bash
+pxxl db get <database-id>
+pxxl db credential <database-id> database-url
+```
+
+<Warning>
+  The port is never the engine's default. A URL with `:5432` or `:3306` won't reach a Pxxl database. Copy the port from the **Connection** tab.
+</Warning>
+
+## URL format by engine
+
+| Engine | URL |
+| --- | --- |
+| PostgreSQL (all images) | `postgresql://USER:PASSWORD@HOST:PORT/DATABASE` |
+| MySQL, MariaDB | `mysql://USER:PASSWORD@HOST:PORT/DATABASE` |
+| MongoDB | `mongodb://USER:PASSWORD@HOST:PORT/DATABASE?authSource=admin` |
+| Redis, KeyDB, DragonflyDB | `redis://default:PASSWORD@HOST:PORT/0` |
+| ClickHouse | `clickhouse://USER:PASSWORD@HOST:PORT/DATABASE` (native protocol) |
+
+<Note>
+  For MySQL and MariaDB, the dashboard's **Database URL** is written in the Go driver's style, `mysql://USER:PASSWORD@tcp(HOST:PORT)/DATABASE`. Most other clients (Node.js, PHP, Prisma, Python) expect the form in the table. Build it from the host, port, username and password fields.
+</Note>
+
+If your password contains characters such as `@`, `/` or `#`, URL-encode them (`@` becomes `%40`).
+
+## Add it to your project
+
+<Steps>
+  <Step title="Add the variable">
+    In your project, open **Environment variables** and add `DATABASE_URL` with the URL as its value. If you create the database from inside the project, **Add DATABASE_URL** does this for you.
+  </Step>
+  <Step title="Redeploy">
+    Running apps only see new variables after a redeploy or restart.
+  </Step>
+  <Step title="Read it in your code">
+    Use `process.env.DATABASE_URL`, `os.environ["DATABASE_URL"]` or your framework's equivalent.
+  </Step>
+</Steps>
+
+Pxxl only ever sets `DATABASE_URL`, whatever the engine. If your code expects `REDIS_URL` or `MONGODB_URI`, add that variable yourself with the same value.
+
+<Warning>
+  Don't use `localhost` or `127.0.0.1`. Inside your app's container, `localhost` is the container itself. Use the host Pxxl shows.
+</Warning>
+
+## Examples
+
+<Tabs>
+  <Tab title="Node.js (pg)">
+    ```js
+    import pg from "pg";
+
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 10, // keep the pool small; every app instance opens its own
+    });
+
+    const { rows } = await pool.query("select now()");
+    console.log(rows[0]);
+    ```
+  </Tab>
+  <Tab title="Prisma">
+    ```prisma
+    datasource db {
+      provider = "postgresql" // or "mysql", "mongodb"
+      url      = env("DATABASE_URL")
+    }
+    ```
+
+    Run migrations during your build or with a [pre-deploy command](/deploy/builds):
+
+    ```bash
+    npx prisma migrate deploy
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import os
+    import psycopg  # pip install "psycopg[binary]"
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        print(conn.execute("select now()").fetchone())
+    ```
+
+    For Django, use `dj-database-url`:
+
+    ```python
+    import dj_database_url
+    DATABASES = {"default": dj_database_url.config(conn_max_age=60)}
+    ```
+  </Tab>
+  <Tab title="Go">
+    ```go
+    import (
+        "context"
+        "os"
+
+        "github.com/jackc/pgx/v5/pgxpool"
+    )
+
+    pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+    ```
+
+    For MySQL with `go-sql-driver/mysql`, drop the `mysql://` prefix from the dashboard URL: `USER:PASSWORD@tcp(HOST:PORT)/DATABASE`.
+  </Tab>
+  <Tab title="PHP / Laravel">
+    ```bash
+    DB_CONNECTION=mysql
+    DB_HOST=k3x9q2.pxxldb.pxxl.pro
+    DB_PORT=41873
+    DB_DATABASE=pxxldb_cd34
+    DB_USERNAME=pxxluser_ab12
+    DB_PASSWORD=your-password
+    ```
+
+    Laravel also reads `DB_URL` if you prefer a single URL.
+  </Tab>
+  <Tab title="Redis">
+    ```js
+    import { createClient } from "redis";
+
+    const redis = createClient({ url: process.env.DATABASE_URL });
+    await redis.connect();
+    await redis.set("hello", "world", { EX: 60 });
+    ```
+  </Tab>
+  <Tab title="MongoDB">
+    ```js
+    import { MongoClient } from "mongodb";
+
+    const client = new MongoClient(process.env.DATABASE_URL);
+    await client.connect();
+    const orders = client.db().collection("orders");
+    ```
+
+    Keep `?authSource=admin` in the URL, or sign-in fails.
+  </Tab>
+</Tabs>
+
+## Connect from your computer
+
+Use any client: `psql`, TablePlus, DBeaver, MongoDB Compass, `redis-cli`.
+
+```bash
+psql "postgresql://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34"
+mysql -h k3x9q2.pxxldb.pxxl.pro -P 41873 -u pxxluser_ab12 -p pxxldb_cd34
+redis-cli -h k3x9q2.pxxldb.pxxl.pro -p 41873 -a PASSWORD
+mongosh "mongodb://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?authSource=admin"
+```
+
+If you've set [allowed IPs](/databases/access#allowed-ips), add your own address first, or the connection is refused.
+
+## Encryption in transit
+
+Connections go through Pxxl's database proxy as plain TCP. The engines don't enforce TLS yet, so treat the password as the main protection: keep it secret, rotate it if it leaks, and restrict access with [allowed IPs](/databases/access#allowed-ips).
+
+## If it doesn't connect
+
+| Symptom | Likely cause |
+| --- | --- |
+| Connection refused or timeout | Wrong port, the database is stopped, or your IP isn't on the allowed list. |
+| Password authentication failed | The password was reset, or special characters in it aren't URL-encoded. |
+| Works locally, fails on Pxxl | The app still has an old `DATABASE_URL`. Redeploy after changing it. |
+| Too many connections | Each app instance opens its own pool. Lower the pool size or scale the database. |
+
+More in [database troubleshooting](/troubleshooting/databases).

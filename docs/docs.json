@@ -104,6 +104,8 @@
             "group": "Databases",
             "pages": [
               "databases/overview",
+              "databases/connect",
+              "databases/access",
               "databases/backups"
             ],
             "icon": "database"
@@ -111,9 +113,18 @@
           {
             "group": "Storage",
             "pages": [
-              "storage/overview"
+              "storage/overview",
+              "storage/s3-api",
+              "storage/bucket-settings"
             ],
             "icon": "box-archive"
+          },
+          {
+            "group": "Vault",
+            "pages": [
+              "vault/overview"
+            ],
+            "icon": "vault"
           },
           {
             "group": "Cron jobs",

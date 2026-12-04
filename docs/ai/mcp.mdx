@@ -1,82 +1,234 @@
 ---
 title: "MCP"
-description: "Connect Claude, Cursor, Codex, or any MCP client to your Pxxl account."
+description: "Connect Claude, Cursor, Codex or any MCP client to your Pxxl account, with access you choose per area and per project."
 ---
 
-The Pxxl MCP server lets an AI client work with your projects, deployments, domains, DNS, databases, storage, and cron jobs. You decide what each connection can see and change.
+The Pxxl MCP server lets the AI tool you already use work with your Pxxl account. Your assistant in Claude, Cursor or Codex can deploy projects, read logs, diagnose a failed build, change DNS, create databases and manage cron jobs, all from the editor or chat where you're working.
 
-MCP is on Plus, Pro, and Enterprise.
+Each connection has its own key and its own permissions, so you decide exactly what each tool can see and change.
 
-## Connect a client
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Endpoint** | `https://mcp.pxxl.app/mcp` (Streamable HTTP) |
+| **Auth** | `Authorization: Bearer pxxl_mcp_…` or `X-Pxxl-MCP-Key: pxxl_mcp_…` |
+| **Access** | None, Read or Update, per area; optionally limited to up to 200 projects |
+| **Safety** | Writes need `confirm: true`. Secret values are never returned. |
+
+## Create a connection
 
 <Steps>
-  <Step title="Create a connection">
-    Open **MCP** in the sidebar and create a connection. Pick your client: Claude Desktop, Cursor, Codex, or another client.
+  <Step title="Open MCP settings">
+    Open **Settings > Developer > MCP** and choose **New MCP Connection**.
   </Step>
-  <Step title="Choose access">
-    For each area, pick **No access**, **Read**, or **Read and write**. You can limit a connection to certain projects (up to 200).
+  <Step title="Pick your client">
+    Choose **Claude Desktop**, **Cursor**, **Codex** or **Other client**. This only sets the connection's name and the instructions you see; the key works in any client.
+
+    <Frame>
+      <img src="/images/ai/mcp-client.jpeg" alt="Step 1 of Create MCP Connection: choose Claude Desktop, Cursor, Codex or Other client." />
+    </Frame>
   </Step>
-  <Step title="Copy the key">
-    The key starts with `pxxl_mcp_`. It's shown once.
+  <Step title="Choose permissions">
+    Start from a preset, then adjust any area:
+
+    - **Read only**: can look at everything, change nothing.
+    - **Deploy**: can ship and configure projects (projects, deployments, environments, repositories, domains, DNS, logs); everything else is read-only.
+    - **Full access**: can read and change everything it's allowed to.
+
+    Under **Projects**, you can pick which projects the connection may touch.
+
+    <Frame>
+      <img src="/images/ai/mcp-permissions.jpeg" alt="Step 2, Permissions: connection name, Read only, Deploy and Full access presets, and None, Read or Update for each area." />
+    </Frame>
   </Step>
-  <Step title="Add it to your client">
-    Paste this into your client's MCP settings:
+  <Step title="Save the key">
+    Copy the key, which starts with `pxxl_mcp_`. **It's shown once.** If you lose it, rotate the key in the connection's settings.
+  </Step>
+</Steps>
+
+## Add it to your client
+
+Replace `pxxl_mcp_YOUR_KEY` with your key.
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http --scope user pxxl https://mcp.pxxl.app/mcp \
+      --header "Authorization: Bearer pxxl_mcp_YOUR_KEY"
+    ```
+
+    Check it with `claude mcp list`, or `/mcp` inside Claude Code.
+  </Tab>
+  <Tab title="Cursor">
+    Add this to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
+
     ```json
     {
       "mcpServers": {
         "pxxl": {
           "url": "https://mcp.pxxl.app/mcp",
-          "headers": { "Authorization": "Bearer pxxl_mcp_..." }
+          "headers": { "Authorization": "Bearer pxxl_mcp_YOUR_KEY" }
         }
       }
     }
     ```
-  </Step>
-</Steps>
 
-The server uses Streamable HTTP at `https://mcp.pxxl.app/mcp`. Send the key as `Authorization: Bearer <key>` or `X-Pxxl-MCP-Key: <key>`.
+    Then open **Cursor Settings > MCP** and check that `pxxl` is on and lists its tools.
+  </Tab>
+  <Tab title="Codex">
+    Add this to `~/.codex/config.toml`:
+
+    ```toml
+    [mcp_servers.pxxl]
+    url = "https://mcp.pxxl.app/mcp"
+    http_headers = { Authorization = "Bearer pxxl_mcp_YOUR_KEY" }
+    ```
+
+    Restart Codex, then run `/mcp` to see the server.
+  </Tab>
+  <Tab title="Claude Desktop">
+    Claude Desktop starts MCP servers as local commands, so use the `mcp-remote` bridge (needs Node.js). Open **Settings > Developer > Edit Config** and add:
+
+    ```json
+    {
+      "mcpServers": {
+        "pxxl": {
+          "command": "npx",
+          "args": [
+            "-y", "mcp-remote", "https://mcp.pxxl.app/mcp",
+            "--header", "Authorization:${PXXL_MCP_AUTH}"
+          ],
+          "env": { "PXXL_MCP_AUTH": "Bearer pxxl_mcp_YOUR_KEY" }
+        }
+      }
+    }
+    ```
+
+    Restart Claude Desktop. The Pxxl tools appear under the tools icon in the message box.
+  </Tab>
+  <Tab title="OpenCode">
+    In `~/.config/opencode/opencode.json`:
+
+    ```json
+    {
+      "mcp": {
+        "pxxl": {
+          "type": "remote",
+          "url": "https://mcp.pxxl.app/mcp",
+          "enabled": true,
+          "headers": { "Authorization": "Bearer pxxl_mcp_YOUR_KEY" }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Other clients">
+    Any client that supports remote MCP servers over Streamable HTTP works:
+
+    | Setting | Value |
+    | --- | --- |
+    | URL | `https://mcp.pxxl.app/mcp` |
+    | Transport | Streamable HTTP (`POST` JSON-RPC, `Content-Type: application/json`) |
+    | Header | `Authorization: Bearer pxxl_mcp_YOUR_KEY` |
+  </Tab>
+</Tabs>
+
+### Set up every coding agent at once
+
+The Pxxl CLI can do all of this for you. It installs the CLI, adds the Pxxl skill, and registers the MCP server in every coding agent it finds (Claude Code, Codex, Cursor and OpenCode):
+
+```bash
+npx @pxxlapp/pxxl setup agent --mcp-key pxxl_mcp_YOUR_KEY
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--mcp-key <key>` | The MCP key to register. You can also set `PXXL_MCP_KEY`. |
+| `--agent <names>` | Only these agents: `claude`, `codex`, `cursor`, `opencode`, comma separated. |
+| `--no-global` | Don't install the CLI globally. |
+| `--dry-run` | Show what would change, change nothing. |
+
+It's safe to run again; other MCP servers in those files are kept.
 
 ## Access areas
 
-Account, projects, deployments, domains, DNS, databases, storage, teams, usage, analytics, metrics, subscriptions, environments, cron, repositories, artifacts, and logs.
+Each connection has a level for every area: **None**, **Read** or **Update**.
 
-Give each connection only what it needs. A deploy assistant might need read access to repositories and logs, and write access to one project.
+| Area | Covers |
+| --- | --- |
+| Account | Your profile and workspace. |
+| Projects | Projects, settings, restarts, diagnosis. Can be limited to chosen projects (up to 200). |
+| Deployments | Deploy history, build logs, redeploys. |
+| Environments | Environment variables (names; values are never returned). |
+| Repositories | Connected GitHub repositories and branches. |
+| Domains, DNS | Domains, records, certificates. |
+| Databases | Databases, their health and usage. |
+| Storage | Buckets and objects. |
+| Cron | Cron jobs and their runs. |
+| Logs, Metrics, Analytics | Runtime logs, resource metrics, traffic. |
+| Teams, Usage, Subscriptions | Members, usage and plan details. |
+| Artifacts | Build artifacts. |
 
-Secrets, environment variable values, API keys, payment details, and passwords are never returned, whatever the access level.
+Give each connection only what it needs. A coding assistant that ships one app might need **Update** on that project, its deployments and environments, and **Read** on logs.
 
-## What the client can do
+Whatever the level, the server never returns secrets: environment variable values, API keys, database passwords, payment details.
 
-There are more than 150 tools. A few useful ones:
+## How clients use it
+
+When a client connects, Pxxl tells it how to behave:
+
+- Start with `workspace_context` for an overview, and `tools_search` to find the right tool.
+- **Writes need `confirm: true`.** Most clients show you the call and ask before sending it.
+- Pass an `idempotency_key` when retrying a write, so it doesn't happen twice.
+- Long deploys run as tasks; the client can follow them at `pxxl://deployments/<id>`.
+
+The tools a client sees depend on the connection's permissions. A few useful ones:
 
 | Tool | What it does |
 | --- | --- |
 | `workspace_context` | Overview of your workspace. A good first call. |
-| `tools_search` | Find the right tool. |
-| `project_diagnose` | Explain why a deploy failed. |
-| `projects_list`, `project_get`, `project_logs` | Read projects and logs. |
+| `tools_search` | Find a tool by what you want to do. |
+| `project_diagnose` | Explain why a deploy failed, with a suggested fix. |
+| `projects_list`, `project_get`, `project_logs` | Read projects and their logs. |
 | `project_redeploy`, `project_restart` | Redeploy or restart. |
 | `deployments_list`, `deployment_logs` | Deployment history and build logs. |
 | `domain_dns_records_upsert` | Add or change DNS records. |
-| `database_*` | Create, query, back up, and inspect databases. |
+| `database_*` | Create and inspect databases. |
 | `cron_job_*` | Manage cron jobs. |
 
-Write tools need `confirm: true`, so your client asks before it changes anything. For the full current list, run:
+Try a key from the terminal with the CLI. `pxxl mcp` sends the key in `PXXL_API_KEY` to the MCP endpoint:
 
 ```bash
+export PXXL_API_KEY=pxxl_mcp_YOUR_KEY
+pxxl mcp ping
 pxxl mcp tools
+pxxl mcp call workspace_context --data '{}'
 ```
 
-## Monitor and manage
+## Monitor and manage connections
 
-Each connection's page shows request volume, success rate, latency, the most used tools, and a request list (no request or response bodies are stored).
+Each connection's page shows request volume, success rate, latency, the most used tools, and a list of requests. Request and response bodies aren't stored.
 
-In **Settings** you can disable the connection, generate a new key (the old one stops working at once), or delete it.
+From its menu you can change permissions, **disable** it, **rotate** the key (the old key stops working at once), or **delete** it.
 
 ## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
-| `401` | The key is wrong, rotated, or disabled. Check the header. |
-| `403` | The connection lacks access to that area or project. Update its permissions, then reconnect the client. |
+| `401` | The key is wrong, rotated or the connection is disabled. Check the header value starts with `Bearer `. |
 | `402` | MCP needs Plus or above. |
-| No tools listed | Reconnect the client so it runs `initialize` and `tools/list` again. |
+| `403` | The connection lacks access to that area or project. Update its permissions, then reconnect the client. |
+| No tools listed | Reconnect or restart the client so it runs `initialize` and `tools/list` again. |
+| `429` | Too many requests. The limit is 600 requests a minute. |
+| The client changed something you didn't expect | Use **Read only**, or limit the connection to chosen projects. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Pxxl Agent" icon="sparkles" href="/ai/agent">
+    The agent built into the dashboard.
+  </Card>
+  <Card title="SDK: MCP" icon="code" href="/integrations/sdk/mcp">
+    Manage MCP connections from code.
+  </Card>
+</CardGroup>

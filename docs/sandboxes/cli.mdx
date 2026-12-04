@@ -18,9 +18,9 @@ pxxl sandbox create --name demo --template node --size small --label team=paymen
 | --- | --- |
 | `--name <name>` | Name. Generated when left out. |
 | `--template <id>` | `base` (Debian 13, the default), `node`, `python`, `go`, `rust`, or `bun`. `pxxl sandbox templates` lists them with their versions. |
-| `--size <size>` | `micro`, `small`, `medium`, or `large`. |
-| `--cpus <n>`, `--memory <mb>` | Custom size instead of `--size`. |
-| `--disk <gb>` | `2`, `5`, or `10` (default). |
+| `--size <size>` | `micro` (default), `small`, `medium`, or `large`. |
+| `--cpus <n>`, `--memory <mb>` | Custom size instead of `--size`. The CLI takes whole CPUs; the API also accepts halves. |
+| `--disk <gb>` | `2`, `5` (default), or `10`. |
 | `--auto-stop <minutes>` | Pause after this many idle minutes. `0` means never. Default 60. |
 | `--env KEY=VALUE` | Environment variable. Repeat for more. |
 | `--repo owner/repo` | Clone a GitHub repository into `/workspace`. |
@@ -28,7 +28,8 @@ pxxl sandbox create --name demo --template node --size small --label team=paymen
 | `--allow <domain\|cidr>` | Allow outbound connections only to this domain or IPv4 CIDR. Repeat for more. See [network policies](#network-policies). |
 | `--no-internet` | Block all outbound connections. |
 | `--snapshot <snapshotId>` | Start from a [snapshot](#snapshots). The template comes from the snapshot. |
-| `--wait` | Wait until the sandbox is running. |
+| `--private` | Make the preview URL [private](/sandboxes/overview#private-previews). |
+| `--wait`, `-w` | Wait until the sandbox is running. |
 
 ## Run commands
 
@@ -82,6 +83,8 @@ Files are up to 2 MB. `upload`, `download`, `write --file`, and piped input copy
 ```bash
 pxxl sandbox stop demo          # pause: $0, /workspace kept
 pxxl sandbox start demo --wait  # resume
+pxxl sandbox update demo --name demo-2
+pxxl sandbox update demo --private   # or --public
 pxxl sandbox update demo --auto-stop 0
 pxxl sandbox update demo --label team=payments --label env=ci   # replaces all labels
 pxxl sandbox update demo --clear-labels
@@ -138,6 +141,7 @@ Default-size `node`, `python`, and `base` sandboxes start in about 2 seconds fro
 
 | Command | What it shows |
 | --- | --- |
+| `pxxl sandbox summary` | What's running, the cost per hour now, this month's spend, and how long your wallet lasts. |
 | `pxxl sandbox list` | Every sandbox with status, size, price, auto-stop, labels, and preview URL, then what's running and this month's spend. `--label key=value` (repeatable) keeps only sandboxes with every label; `--label key` matches any value. |
 | `pxxl sandbox get <sandbox>` | One sandbox in detail, including its network policy. |
 | `pxxl sandbox network <sandbox>` | The outbound network policy. |
@@ -153,7 +157,15 @@ Default-size `node`, `python`, and `base` sandboxes start in about 2 seconds fro
 pxxl sandbox terminal demo
 ```
 
-Opens an interactive shell in the sandbox. Press **Ctrl-]** to disconnect. `--url` prints the one-time WebSocket URL instead, for another client. The terminal is available when terminals are enabled for your account.
+Opens an interactive shell in the sandbox. Press **Ctrl-]** to disconnect. `--url` prints the one-time WebSocket URL instead, for another client.
+
+## Preview links
+
+```bash
+pxxl sandbox preview demo
+```
+
+Prints the preview URL. For a [private preview](/sandboxes/overview#private-previews), it prints a link that works for 12 hours.
 
 ## Use a staging Gateway
 
@@ -162,3 +174,7 @@ Set `PXXL_API_URL` to send the CLI to another Pxxl Gateway. Only `https://` host
 ```bash
 PXXL_API_URL=https://staging-gateway.pxxl.app pxxl sandbox list
 ```
+
+## Aliases and short flags
+
+Most commands have shorter names: `create`/`new`, `exec`/`run`, `ps`/`top`, `read`/`cat`, `write`/`put`, `upload`/`push`, `download`/`pull`, `start`/`resume`, `stop`/`pause`, `delete`/`rm`, `network`/`egress`, `usage`/`cost`, `logs`/`log`, `terminal`/`shell`, `preview`/`open`, `summary`/`status`, `pricing`/`prices`. Short flags: `-e` for `--env`, `-l` for `--label`, `-s` for `--size`, `-w` for `--wait`, `-y` for `--yes`.
