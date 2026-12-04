@@ -1,71 +1,195 @@
 ---
 title: "Cron jobs"
-description: "Call an HTTP endpoint on a schedule."
+description: "Call an HTTP endpoint on a schedule: cleanups, reports, reminders and syncs, without running a scheduler yourself."
 ---
 
-A Pxxl cron job sends an HTTP request to your app on a schedule. Use it for cleanups, reports, cache refreshes, and reminders.
+A Pxxl cron job sends an HTTP request to a URL on a schedule you set. Your app does the work when the request arrives. Pxxl handles the timing, retries nothing silently, and keeps a history of every run.
 
-Cron jobs are on Plus, Pro, and Enterprise plans.
+Use it for anything that should happen on a clock: nightly cleanups, daily reports, subscription reminders, cache refreshes, syncing with another service. Because it calls a URL, it works for any app on Pxxl, or anywhere else on the internet.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Jobs** | Up to 999 per account |
+| **Most frequent** | Every minute |
+| **Timezone** | UTC |
+| **Request** | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, with your headers, no body |
+| **Timeout** | 1 to 30 seconds |
 
 ## Create a job
 
-<Steps>
-  <Step title="Open Cron Jobs">
-    In the dashboard, open **Cron Jobs** and choose **New Cron Job**.
-  </Step>
-  <Step title="Set the request">
-    Enter a name, the method (`GET`, `POST`, `PUT`, `PATCH`, or `DELETE`), the public URL, and a timeout from 1 to 30 seconds. Use **Test URL** to check Pxxl can reach it.
-  </Step>
-  <Step title="Add headers">
-    Add an auth header, such as `Authorization: Bearer <token>`. Headers are stored as secrets.
-  </Step>
-  <Step title="Set the schedule">
-    Enter a cron expression or pick a preset. **Validate** shows the next run time.
-  </Step>
-</Steps>
+<Tabs>
+  <Tab title="Dashboard">
+    <Steps>
+      <Step title="Open Cronjobs">
+        In the sidebar, open **Cronjobs** and choose **Create Cronjob**.
+      </Step>
+      <Step title="Describe the request">
+        Enter a **Job name**, the **Method** and the **Request URL**, and how many seconds to wait for a response (**Timeout**, 1 to 30). **Test URL** checks that Pxxl can reach it.
+
+        <Frame>
+          <img src="/images/cron-jobs/create.jpeg" alt="Step 1 of the Create Cronjob form: job name, method, request URL with a Test URL button, and timeout." />
+        </Frame>
+      </Step>
+      <Step title="Set the schedule and headers">
+        Enter a cron expression or pick a preset; Pxxl shows the next run times. Add headers such as `Authorization: Bearer <token>`. Headers are stored encrypted and never shown again.
+      </Step>
+      <Step title="Create it">
+        The job is active straight away and runs at the next matching minute.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    pxxl cron create --name nightly-report --schedule "0 2 * * *" \
+      --url https://api.example.com/jobs/report --method POST --timeout 20 \
+      --headers '{"Authorization":"Bearer YOUR_CRON_TOKEN"}'
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--name` | Name of the job. |
+    | `--schedule` | Cron expression, in quotes. |
+    | `--url` | Public `http` or `https` URL to call. |
+    | `--method` | `GET` (default), `POST`, `PUT`, `PATCH` or `DELETE`. |
+    | `--timeout` | Seconds to wait, 1 to 30. Default 30. |
+    | `--headers` | A JSON object of headers. Replaces all headers when used with `update`. |
+    | `--project <id>` | Attach the job to a project. |
+    | `--team <id>` | Create it in a team. |
+
+    Leave out a flag and the CLI asks for it.
+  </Tab>
+  <Tab title="API">
+    ```bash
+    curl --request POST https://server.pxxl.app/api/v3/cronjobs \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"name":"nightly-report","schedule":"0 2 * * *","url":"https://api.example.com/jobs/report","method":"POST","timeoutSeconds":20,"headers":{"Authorization":"Bearer YOUR_CRON_TOKEN"}}'
+    ```
+
+    See the [Cron jobs API](/integrations/api/cron-jobs).
+  </Tab>
+</Tabs>
 
 ## Schedule format
 
-Five fields: `minute hour day-of-month month day-of-week`.
+A schedule has five fields, evaluated in **UTC**:
+
+```text
+┌──────── minute (0–59)
+│ ┌────── hour (0–23)
+│ │ ┌──── day of month (1–31)
+│ │ │ ┌── month (1–12)
+│ │ │ │ ┌ day of week (0–6, Sunday is 0)
+* * * * *
+```
+
+Each field takes `*` (any), a number, a list (`1,15`), a range (`1-5`) or a step (`*/10`).
 
 | Schedule | Expression |
 | --- | --- |
+| Every minute | `* * * * *` |
 | Every 5 minutes | `*/5 * * * *` |
-| Every hour | `0 * * * *` |
-| Every day at midnight | `0 0 * * *` |
-| Every Monday at 09:00 | `0 9 * * 1` |
+| Every hour, on the hour | `0 * * * *` |
+| Every day at 02:00 UTC | `0 2 * * *` |
+| Weekdays at 08:00 UTC (09:00 in Lagos) | `0 8 * * 1-5` |
+| Every Monday at 09:00 UTC | `0 9 * * 1` |
+| First day of the month at midnight | `0 0 1 * *` |
+
+Check one before saving:
+
+```bash
+pxxl cron validate-schedule "0 8 * * 1-5"
+```
 
 ## Protect the endpoint
 
-The URL is public, so check a secret header before doing any work:
+The URL is public, so anyone who finds it could call it. Check a secret header before doing any work, and put the token in both the job's headers and your app's environment variables (or the [Vault](/vault/overview)):
 
-```js
-app.post("/jobs/cleanup", (req, res) => {
-  if (req.get("authorization") !== `Bearer ${process.env.CRON_TOKEN}`) {
-    return res.status(401).end();
-  }
-  // do the work, or queue it
-  res.status(200).json({ ok: true });
-});
-```
+<Tabs>
+  <Tab title="Express">
+    ```js
+    app.post("/jobs/report", (req, res) => {
+      if (req.get("authorization") !== `Bearer ${process.env.CRON_TOKEN}`) {
+        return res.status(401).end();
+      }
+      queue.add("daily-report"); // do slow work in the background
+      res.status(202).json({ queued: true });
+    });
+    ```
+  </Tab>
+  <Tab title="Next.js route">
+    ```ts
+    // app/api/jobs/report/route.ts
+    export async function POST(req: Request) {
+      if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_TOKEN}`) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      await sendDailyReport();
+      return Response.json({ ok: true });
+    }
+    ```
+  </Tab>
+  <Tab title="FastAPI">
+    ```python
+    @app.post("/jobs/report")
+    def report(authorization: str = Header("")):
+        if authorization != f"Bearer {os.environ['CRON_TOKEN']}":
+            raise HTTPException(status_code=401)
+        send_daily_report()
+        return {"ok": True}
+    ```
+  </Tab>
+</Tabs>
+
+Every request carries the user agent `Pxxl-CronWorker/1.0`, but don't rely on it alone: anyone can send that header.
 
 ## How runs work
 
-- Pxxl checks for due jobs every 30 seconds.
-- Each run is one HTTP request. A `2xx` response is a success. Anything else, a network error, or a timeout is a failure.
-- Run history keeps the status code and up to 10 KB of the response body.
-- After **3 failures in a row**, Pxxl disables the job. Fix the endpoint, then start the job again.
-- **Trigger** runs the job now. It shows in the same history.
-- URLs must be public `http` or `https`. Private, loopback, and metadata addresses are blocked.
+- Pxxl checks for due jobs every 30 seconds, so a job starts within about 30 seconds of its scheduled minute.
+- Each run is one HTTP request. A `2xx` response is a **success**. Any other status, a network error or a timeout is a **failure**. Failed runs are not retried.
+- Each run records its status code, duration and up to 10 KB of the response body. Return a short message to make history useful.
+- After **3 failures in a row**, Pxxl disables the job and records the last error. Fix the endpoint, then resume it.
+- The URL must be public `http` or `https`. Private, loopback, link-local and cloud metadata addresses are blocked, including hostnames that resolve to them.
 
 <Tip>
-  Keep the handler fast. For long work, queue it and return `200` straight away. Make the handler safe to run twice.
+  Keep the handler fast: you have at most 30 seconds. For longer work, queue it and return `202` straight away. Make the handler safe to run twice, in case you trigger it by hand while a scheduled run is going.
 </Tip>
 
-## From the CLI and SDKs
+## Manage jobs
 
-```bash
-pxxl cron list
-```
+Open a job from **Cronjobs** to see its **Overview** (schedule, next run, success rate, latest runs), its **Runs** tab (full history) and **Settings** (General, Request, Schedule, Headers, Lifecycle, Danger zone).
 
-See [CLI commands](/cli/commands#cron-jobs) for all `pxxl cron` commands, and the [SDK cron guide](/integrations/sdk/cron-jobs) to manage jobs from code.
+| Action | Dashboard | CLI |
+| --- | --- | --- |
+| List | **Cronjobs** | `pxxl cron list` |
+| See a job | Open it | `pxxl cron get <id>` |
+| Change it | **Settings** | `pxxl cron update <id> --schedule "*/15 * * * *"` |
+| Run now | **Run now** | `pxxl cron trigger <id>` |
+| Pause or resume | **Pause** / **Resume** | `pxxl cron stop <id>` / `pxxl cron start <id>` |
+| Run history | **Runs** | `pxxl cron runs <id> --limit 50` |
+| Delete | **Settings > Danger zone** | `pxxl cron delete <id>` |
+
+A job is **Active**, **Paused** (you stopped it) or **Disabled** (stopped after 3 failures). A manual trigger shows up in the same history as scheduled runs.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Job was disabled | Open its **Runs** to see the last error. Fix the endpoint, then **Resume** it. |
+| Runs time out | Your handler takes more than the timeout. Queue the work and return quickly. |
+| `401` or `403` in history | The header in the job doesn't match what your app expects. Update the job's headers; they replace the old set. |
+| "URL not allowed" | The host is private or resolves to a private address. Use your app's public domain. |
+| Runs an hour off | Schedules are in UTC. Lagos is UTC+1, so 09:00 in Lagos is `0 8 * * *`. |
+| "Cron job limit reached" | Delete unused jobs, or check you're on a paid plan. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Cron jobs API" icon="code" href="/integrations/api/cron-jobs">
+    Create and manage jobs over HTTP.
+  </Card>
+  <Card title="SDK: cron jobs" icon="cube" href="/integrations/sdk/cron-jobs">
+    Manage jobs from Node.js, Python, Go or Rust.
+  </Card>
+</CardGroup>

@@ -1,37 +1,118 @@
 ---
 title: "Database backups"
-description: "Daily encrypted backups, manual recovery points, and restores."
+description: "Daily encrypted backups, on-demand backups, your own S3 bucket, downloads and restores."
 ---
 
-Paid plans can back up a database every day and on demand. Backups are encrypted. Your plan sets how long they are kept.
+Pxxl can back up a database every day and whenever you ask. Each backup is a full dump of the database, encrypted and stored in Pxxl storage or in an S3 bucket you own. You can download a backup at any time or restore it into the database.
 
-## Turn on backups
+Turn backups on for anything you'd be upset to lose. They're also the way to copy data out of Pxxl, or into a new database.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Kept for** | 7 days on Plus, 30 days on Pro, 60 days on Enterprise |
+| **Schedule** | About every 24 hours, at most once per day (UTC) |
+| **Where** | Pxxl storage, or your own S3-compatible bucket |
+| **Encryption** | Every backup is encrypted before it's stored |
+
+## What each engine supports
+
+| Engine | Backup | Format inside | Restore from the dashboard |
+| --- | --- | --- | --- |
+| PostgreSQL (all images) | Yes | SQL (`pg_dump`, without owners or privileges) | Yes |
+| MySQL, MariaDB | Yes | SQL (`mysqldump`) | Yes |
+| Redis | Yes | RDB snapshot | Yes |
+| MongoDB | Yes | `mongodump` archive, gzipped | No. Download it and use `mongorestore`. |
+| KeyDB, DragonflyDB | Yes | RDB snapshot | No. Download it and load it yourself. |
+| ClickHouse | No | | |
+
+## Turn on daily backups
+
+<Frame>
+  <img src="/images/databases/backup-tab.jpeg" alt="A database's Backup tab: Daily backups kept 60 days in Pxxl storage, a Customize button and switch, and a list with one completed backup." />
+</Frame>
 
 <Steps>
   <Step title="Open Backup">
-    Open the database and select **Backup**.
+    Open the database and select **Backup**. The **Daily backups** row shows how long backups are kept on your plan and where they go.
   </Step>
-  <Step title="Choose where to store them">
-    **Pxxl-managed storage** keeps them in private Pxxl storage. **Custom S3-compatible storage** writes them to your own bucket.
+  <Step title="Choose where to keep them">
+    Choose **Customize**. Under **Keep backups in**, pick **Pxxl storage** (nothing else to set up) or **Your S3 bucket** (see [below](#keep-backups-in-your-own-bucket)).
   </Step>
-  <Step title="Enable daily backups">
-    Turn on daily backups and save. To back up now, select **Create recovery point**.
+  <Step title="Turn it on">
+    Switch **Daily backups** on and save. The first backup runs within about 15 minutes.
   </Step>
 </Steps>
 
-## Use your own bucket
+You can also turn backups on when you create the database (**Daily encrypted backups**), with `pxxl db create --daily-backups`, or with `dailyBackupsEnabled: true` in the API.
 
-Enter these fields for a custom destination. Pxxl checks the bucket before it saves.
+### When daily backups run
 
-| Field | Example |
+There's no fixed time of day. Every 15 minutes Pxxl looks for databases whose last backup is more than 24 hours old, and queues them. So a database gets one backup a day, at roughly the same time as its first one. Running, starting and creating databases are backed up; stopped ones are skipped until they start.
+
+## Back up now
+
+Choose **Back up now** on the **Backup** tab. Do this before a risky migration, a big import or deleting data. Manual backups follow the same retention as daily ones.
+
+Only one backup can be queued or running per database. If you choose **Back up now** while one is running, you'll be told a backup is already in progress.
+
+## Backup status
+
+| Status | Meaning |
 | --- | --- |
-| **Endpoint** | `https://s3.us-east-1.amazonaws.com` or `https://ACCOUNT_ID.r2.cloudflarestorage.com` |
-| **Bucket** | `my-backups` |
-| **Region** | `us-east-1`, or `auto` for R2 |
-| **Prefix** | `pxxl/orders-db` |
-| **Access key ID / Secret** | A key limited to that bucket and prefix |
+| **Queued** | Waiting for a worker. Backups across Pxxl run in order. |
+| **Running** | The dump is being taken, encrypted and uploaded. |
+| **Completed** | Ready to download or restore. The list shows its size and when it expires. |
+| **Failed** | It couldn't be created or stored. The error says why. |
+| **Expired** | Past its retention. The file has been deleted. |
 
-The endpoint must be public HTTPS. The key needs `s3:ListBucket` and `s3:GetBucketLocation` on the bucket, and `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on the prefix:
+A backup that runs for more than about an hour without progress is put back in the queue.
+
+## Download a backup
+
+Open the **⋮** menu on a completed backup and choose **Download**. Pxxl decrypts it and sends you a `.backup` file with the raw dump, so you can load it anywhere:
+
+```bash
+# PostgreSQL
+psql "$DATABASE_URL" -f orders-2026-12-01.backup
+
+# MySQL / MariaDB
+mysql -h HOST -P PORT -u USER -p DATABASE < orders-2026-12-01.backup
+
+# MongoDB
+mongorestore --uri "$DATABASE_URL" --archive=orders-2026-12-01.backup --gzip
+```
+
+## Restore a backup
+
+Open the **⋮** menu on a **Completed** backup and choose **Restore**. Only one restore can run per database at a time.
+
+How a restore treats the data that's already there depends on the engine:
+
+- **PostgreSQL, MySQL, MariaDB:** the dump is run against the current database. Nothing is dropped first, so tables that already exist with rows can cause errors or duplicates. For a clean restore, restore into a new, empty database, or drop the tables you want replaced first.
+- **Redis:** the current data is wiped and replaced by the backup.
+
+<Warning>
+  Take a fresh backup with **Back up now** before you restore. It's your way back if you picked the wrong point in time.
+</Warning>
+
+## Keep backups in your own bucket
+
+Pick **Your S3 bucket** under **Customize** to write backups to storage you control: AWS S3, Cloudflare R2, [Pxxl Storage](/storage/overview), MinIO or any S3-compatible service.
+
+<Frame>
+  <img src="/images/databases/backup-s3.jpeg" alt="Backup settings with Your S3 bucket selected, showing Endpoint, Bucket, Region and Prefix fields." />
+</Frame>
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| **Endpoint** | `https://s3.us-east-1.amazonaws.com`, `https://ACCOUNT_ID.r2.cloudflarestorage.com` | Required. Must be a public `https://` URL. |
+| **Bucket** | `database-backups` | Required. It must already exist. |
+| **Region** | `us-east-1`, or `auto` for R2 | |
+| **Prefix** | `pxxl/orders-db` | Folder for this database's backups. Defaults to `database-backups`. |
+| **Access key ID** and **Secret access key** | | Both or neither. Stored encrypted. |
+
+Pxxl checks it can reach the bucket before it saves. Give the key only what it needs: list on the bucket, and read, write and delete on the prefix.
 
 ```json
 {
@@ -51,22 +132,35 @@ The endpoint must be public HTTPS. The key needs `s3:ListBucket` and `s3:GetBuck
 }
 ```
 
-Changing the destination later doesn't move old backups. Each backup stays where it was written.
+Backups in your bucket are still encrypted by Pxxl, so download them through the dashboard to get a usable file. Changing the destination later doesn't move old backups; each stays where it was written and expires on schedule.
 
-## Backup status
+## From the API
 
-| Status | Meaning |
+| Method and path | What it does |
 | --- | --- |
-| **Queued** | Accepted, waiting to run. |
-| **Running** | Being exported and written. |
-| **Completed** | Ready to download or restore. |
-| **Failed** | Couldn't be created or stored. Check the error. |
-| **Expired** | Past retention and removed. |
+| `GET /databases/{id}/backup-settings` | Current settings and destination. |
+| `PUT /databases/{id}/backup-settings` | `{"enabled": true, "destination": {"provider": "platform_r2"}}`, or `"provider": "custom_s3"` with `endpoint`, `bucket`, `region`, `prefix`, `accessKeyId`, `secretAccessKey`. |
+| `POST /databases/{id}/backup-records` | Back up now. |
 
-## Restore
-
-Pick a **Completed** backup and choose **Restore**. A restore can replace the current data, so check you picked the right database and point in time. One backup and one restore can run at a time per database.
+See the [Databases API](/integrations/api/databases).
 
 ## If a backup fails
 
-Check the endpoint, the bucket region, the prefix, and the key's permissions. A key that can list the bucket but can't write to the prefix is the most common cause.
+| Error | Fix |
+| --- | --- |
+| Bucket check fails when saving | Check the endpoint is the S3 API URL (not a website URL), the bucket exists, and the region matches. |
+| Access denied while uploading | The key can list the bucket but can't write to the prefix. Fix the policy above. |
+| Backups not supported | The engine is ClickHouse. Export data with ClickHouse's own tools. |
+| Restore not supported | The engine is MongoDB, KeyDB or DragonflyDB. Download the backup and load it yourself. |
+| Restore stops with an error about an existing table | The dump is applied on top of current data. Restore into an empty database. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Databases" icon="database" href="/databases/overview">
+    Engines, plans and the database page.
+  </Card>
+  <Card title="Storage" icon="box-archive" href="/storage/overview">
+    S3-compatible buckets to keep backups in.
+  </Card>
+</CardGroup>

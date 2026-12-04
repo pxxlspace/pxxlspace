@@ -47,8 +47,18 @@ Each server above the included number costs **$2 a month** (₦3,000 in Nigeria)
 From the CLI:
 
 ```bash
-pxxl servers add hetzner-fsn-1
+pxxl servers add hetzner-fsn-1   # prints the install command
+pxxl servers list
+pxxl servers health
 ```
+
+## Failover
+
+**Settings > Failover** has one switch, **Run on Pxxl servers while this server is down**. It's off by default and only matters once projects run on your server:
+
+- If the server is offline for 30 minutes, its projects deploy to Pxxl servers in the nearest region and traffic moves there.
+- Once the server has been back online for 30 minutes in a row, traffic returns to it and the copy on Pxxl servers is removed.
+- Time on Pxxl servers is billed as normal compute. Every step shows in **Events**.
 
 Requirements and what the script installs: [Install the agent](/servers/install).
 
@@ -61,7 +71,7 @@ Requirements and what the script installs: [Install the agent](/servers/install)
 | **Monitoring** | Memory, disk, and project CPU and memory over the last hour, 6 hours, 24 hours, or 7 days. |
 | **Terminal** | A shell on the server or in a project's container. Off until you enable it. |
 | **Events** | Everything that happened, kept 30 days. Filter by warnings or errors. |
-| **Settings** | Name, install command, agent version and updates, alerts, disk clean-up, and removal. |
+| **Settings** | **General** (name, ID), **Agent** (version, **Update automatically**, **Update now**, **Install command**), **Failover**, **Alerts**, **Maintenance** (free up disk space) and **Danger zone** (**Remove server**). |
 
 ## Learn more
 

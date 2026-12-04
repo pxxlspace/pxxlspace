@@ -1,86 +1,161 @@
 ---
 title: "Databases"
-description: "Create a managed database and connect your app to it."
+description: "Run managed PostgreSQL, MySQL, MongoDB, Redis and four more engines next to your apps, with backups, monitoring and access control."
 ---
 
-Pxxl runs managed databases next to your apps. Create one, copy its URL into your project, and redeploy.
+A Pxxl database is a managed database server that Pxxl creates, runs, monitors and backs up for you. You pick an engine, Pxxl gives you a connection URL, and your app connects to it like any other database.
+
+Use one when your app needs a place to keep data and you don't want to run a database server yourself: an API's PostgreSQL, a Redis cache or queue, a MongoDB for documents, or ClickHouse for analytics.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise. Free can't create databases. |
+| **Engines** | PostgreSQL (plain, pgvector or PostGIS), MySQL, MariaDB, MongoDB, Redis, KeyDB, DragonflyDB, ClickHouse |
+| **Connect** | A public host and port, with a username and password |
+| **Backups** | Daily and on demand, encrypted, kept 7 to 60 days by plan |
 
 ## Engines
 
-| Engine | Good for |
-| --- | --- |
-| **PostgreSQL** | Most apps and APIs. |
-| **MySQL** | Existing MySQL apps. |
-| **MariaDB** | MySQL-compatible apps. |
-| **MongoDB** | Document data. |
-| **Redis** | Cache, queues, sessions. |
-| **KeyDB** | Redis-compatible, multi-threaded. |
-| **DragonflyDB** | Redis-compatible cache and queues. |
-| **ClickHouse** | Analytics and large column queries. |
+Every engine is available on every paid plan.
 
-PostgreSQL and MySQL are on the Free plan. The other engines depend on your plan.
+| Engine | API `type` | Version | Good for |
+| --- | --- | --- | --- |
+| **PostgreSQL** | `postgres` | 16 | Most apps and APIs. The safe default. |
+| **PostgreSQL with pgvector** | `postgres` + flavor `pgvector` | 16, pgvector 0.8 | Embeddings and vector search for AI features. |
+| **PostgreSQL with PostGIS** | `postgres` + flavor `postgis` | 16, PostGIS 3.5 | Maps, locations and geospatial queries. |
+| **MySQL** | `mysql` | 8.4 | Apps built for MySQL, such as Laravel or WordPress. |
+| **MariaDB** | `mariadb` | 11.4 | MySQL-compatible apps. |
+| **MongoDB** | `mongodb` | 7 | Document data. |
+| **Redis** | `redis` | 7 | Caches, sessions, queues, rate limits. |
+| **KeyDB** | `keydb` | 6.3 | Redis-compatible, multi-threaded. |
+| **DragonflyDB** | `dragonfly` | 1.27 | Redis-compatible, for large caches and queues. |
+| **ClickHouse** | `clickhouse` | 24.8 | Analytics and large column scans. |
+
+The PostgreSQL image is chosen once, when you create the database. You can't switch a plain database to pgvector or PostGIS later; create a new one and move the data.
+
+## Plans and limits
+
+| | Plus | Pro | Enterprise |
+| --- | --- | --- | --- |
+| **Databases** | 5 | 20 | 25 |
+| **Storage included** (all databases) | 5 GB | 10 GB | 20 GB |
+| **Database transfer a month** | 50 GB | 250 GB | 500 GB |
+| **Backups kept** | 7 days | 30 days | 60 days |
+| **Monitoring, Visualise, Backup tabs** | Yes | Yes | Yes |
+| **Insights** (slow queries, index hints) | No | Yes | Yes |
+
+A new database starts with 1 vCPU and 1 GB of memory. You can scale it in **Settings > Compute** without a restart. Storage, CPU, memory and transfer above what your plan includes are billed monthly at the rates on the [pricing page](https://pxxl.app/pricing). Each database's own storage limit is on its **Overview**.
+
+You can create up to 5 databases an hour.
 
 ## Create a database
 
-<Steps>
-  <Step title="Open Database">
-    In the dashboard, open **Database** and choose **New Database**.
-  </Step>
-  <Step title="Pick an engine and name">
-    Use a name that says what it holds, such as `orders-production`.
-  </Step>
-  <Step title="Turn on backups (optional)">
-    Paid plans can take daily encrypted backups. See [Backups](/databases/backups).
-  </Step>
-  <Step title="Wait until it's running">
-    Connect your app once the status shows healthy or running.
-  </Step>
-</Steps>
+<Tabs>
+  <Tab title="Dashboard">
+    <Steps>
+      <Step title="Open Databases">
+        In the sidebar, open **Databases** and choose **Create Database**.
+      </Step>
+      <Step title="Pick the engine">
+        Choose the engine. For PostgreSQL, pick the **Postgres image**: plain, pgvector or PostGIS.
+      </Step>
+      <Step title="Name it">
+        Use a name that says what it holds, such as `orders-production`. Letters, numbers, spaces, `_` and `-`, up to 100 characters.
+      </Step>
+      <Step title="Turn on daily backups (optional)">
+        **Daily encrypted backups** starts backing up from the first day. You can turn it on later in the **Backup** tab. See [Backups](/databases/backups).
+      </Step>
+      <Step title="Create it">
+        Choose **Create database**. The status moves from creating to **Running**, usually within a minute.
+      </Step>
+    </Steps>
 
-From the CLI:
+    If you create the database from inside a project, the form also shows **Add DATABASE_URL**. Leave it on and Pxxl adds the connection URL to that project's environment variables.
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    pxxl db create --name orders --type postgres --project <project-id> --daily-backups
+    ```
 
-```bash
-pxxl db create
-```
+    | Flag | What it does |
+    | --- | --- |
+    | `-n, --name` | Name. Asked for if you leave it out. |
+    | `-t, --type` | `postgres`, `mysql`, `mariadb`, `mongodb`, `redis`, `keydb`, `dragonfly` or `clickhouse`. Asked for if you leave it out. |
+    | `--description` | A short note, up to 500 characters. |
+    | `--project <id>` | Link the database to a project. |
+    | `--daily-backups` | Turn on daily backups. |
+    | `--team <id>` | Create it in a team. |
 
-See [CLI commands](/cli/commands#databases) for the options.
+    The CLI creates plain PostgreSQL. To get pgvector or PostGIS, use the dashboard or the API's `flavor` field.
+  </Tab>
+  <Tab title="API">
+    ```bash
+    curl --request POST https://server.pxxl.app/api/v3/databases \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"name":"orders","type":"postgres","flavor":"pgvector","projectId":"proj_123","setDatabaseUrlEnv":true,"dailyBackupsEnabled":true}'
+    ```
+
+    See the [Databases API](/integrations/api/databases) for every field.
+  </Tab>
+</Tabs>
 
 ## Connect your app
 
-Open the database and select **Connection**. Copy the **Database URL**, or the host, port, user, and password.
+Open the database and select **Connection**. You'll find the **Database URL**, host, port, username and password. Secrets stay hidden until you reveal them.
 
-Add it to your project as an environment variable, then redeploy:
+Add the URL to your project as an [environment variable](/deploy/environment-variables) named `DATABASE_URL`, then redeploy. It looks like this:
 
 ```bash
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DATABASE
+DATABASE_URL=postgresql://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34
 ```
 
-When you create a database from inside a project, turn on **Add DATABASE_URL** and Pxxl adds the variable for you.
+To keep the URL in one place for several projects, store it in the [Vault](/vault/overview) and set `DATABASE_URL` to `{{vault.DATABASE_URL}}`.
 
-<Warning>
-  Don't use `localhost`. Inside your app's container, `localhost` is the container itself. Use the host Pxxl shows you.
-</Warning>
+Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between 30000 and 60999. It isn't the engine's usual port (5432, 3306, 6379), so always copy the port Pxxl shows.
 
-<Tip>
-  Running apps don't pick up new variables until they restart. Redeploy after you add or change `DATABASE_URL`.
-</Tip>
+[Connect to a database](/databases/connect) has the URL format for every engine and code for Node.js, Python, Go, PHP and Prisma.
 
-## Database page tabs
+## The database page
 
 | Tab | What it does |
 | --- | --- |
-| **Connection** | Shows the URL and credentials. Secrets are hidden until you reveal them. |
-| **Monitoring** | Health, connections, storage, transfer, latency. |
-| **Visualise** | Browse tables, rows, relationships (ERD), and run queries. |
-| **Backup** | Daily and manual backups, download, and restore. |
-| **Settings** | Resources, networking, transfer, start, stop, restart, delete. |
+| **Overview** | Connection activity, the engine, status, database name, username, host, resources and storage limit. |
+| **Connection** | The database URL and credentials, ready to copy. |
+| **Visualise** | A diagram of your tables, columns and keys (ERD). PostgreSQL, MySQL and MariaDB. |
+| **Monitoring** | Connections, network transfer, connection time, latency and errors. On Pro and Enterprise, **Insights** for PostgreSQL, MySQL and MariaDB: slowest queries, queries running now, connections, index candidates, dead rows and largest tables. |
+| **Backup** | Daily backups, **Back up now**, download and restore. |
+| **Settings** | General, Lifecycle (start, stop, restart), Compute (scaling), Networking (host, port, allowed IPs, password reset), Ownership (transfer) and Danger zone (delete). |
 
-## Stop, restart, delete
+## Storage alerts
 
-Open **Settings**. **Stop** pauses the database and your app's connections fail until you start it again. **Delete** is permanent. Take a backup first.
+Pxxl checks each database's disk every 15 minutes and emails you, with a notice in the dashboard, when it reaches **80%**, **95%** and **100%** of its storage limit. Each level is sent once per fill and re-arms when usage drops below 70%. When you get one, clean up old data or scale the database in **Settings > Compute**.
 
-## Next steps
+## Stop, restart and delete
 
-- [Backups](/databases/backups)
-- [Private networking](/networking/private-networking)
-- [Database troubleshooting](/troubleshooting/databases)
+These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `pxxl db stop|start|restart <id>`.
+
+- **Stop** shuts the database down. Your apps' connections fail until you start it again.
+- **Restart** stops and starts it, for example after a change that needs one.
+- **Delete** removes the database and its data volume for good. You'll be asked to type its name. Download a backup first.
+
+<Warning>
+  If your plan drops to Free, running databases are stopped. Your data is kept, and you can start them again after you upgrade.
+</Warning>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Connect to a database" icon="plug" href="/databases/connect">
+    URL formats per engine, and code for common frameworks.
+  </Card>
+  <Card title="Access and security" icon="shield-halved" href="/databases/access">
+    Limit who can connect, reset the password, and SSL.
+  </Card>
+  <Card title="Backups" icon="clock-rotate-left" href="/databases/backups">
+    Daily backups, your own S3 bucket, and restores.
+  </Card>
+  <Card title="Troubleshooting" icon="life-ring" href="/troubleshooting/databases">
+    Connection errors and how to fix them.
+  </Card>
+</CardGroup>
