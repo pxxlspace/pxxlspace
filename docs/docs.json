@@ -59,6 +59,7 @@
             "pages": [
               "domains/overview",
               "domains/dns",
+              "domains/wildcards",
               "domains/proxy"
             ]
           },
