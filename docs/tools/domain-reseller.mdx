@@ -5,7 +5,14 @@ description: "Sell domains to your own users through the API, SDK, or CLI. Pxxl 
 
 The domain reseller lets you buy, renew, transfer, and manage domains for your own customers. Each purchase is charged to your [wallet](/account/wallet) at the wholesale price. What you charge your customer is up to you.
 
-Domain reselling is on the **Pro** and **Enterprise** plans.
+Use it when your product gives each customer a domain: a website builder, a store platform, an agency dashboard, or a SaaS with branded customer sites.
+
+| | |
+| --- | --- |
+| **Plans** | Pro and Enterprise |
+| **Charged to** | Your Pxxl wallet, at wholesale price plus a 2% fee (at most $10 per domain) |
+| **Access** | Reseller keys (`pxxl_rsl_...`), from **Tools > Domain reseller** |
+| **Clients** | REST API, the CLI, and the JavaScript, Python, Go and Rust SDKs |
 
 ## Prices
 
@@ -22,10 +29,27 @@ Promotional prices for normal buyers don't apply to reseller purchases.
 
 ## Set up
 
-1. Open **Tools > Domain reseller** in the dashboard.
-2. Open the **Keys** tab and create a reseller key. It starts with `pxxl_rsl_` and is shown once.
-3. [Top up your wallet](/account/wallet).
-4. Optional: set your markup and defaults in the **Settings** tab.
+<Steps>
+  <Step title="Open the reseller">
+    Open **Tools > New Tool > Domain reseller**. Its tabs are **Overview**, **Domains**, **Prices**, **Keys** and **Settings**.
+  </Step>
+  <Step title="Create a key">
+    In **Keys**, create a reseller key. It starts with `pxxl_rsl_` and is shown once. Leave **Can buy and renew** on for a key that buys; turn it off for a read-only key that can only quote, list prices and read your domains.
+  </Step>
+  <Step title="Top up your wallet">
+    [Top up your wallet](/account/wallet). Purchases fail with `INSUFFICIENT_FUNDS` when it's short.
+  </Step>
+  <Step title="Set your markup (optional)">
+    In **Settings**, set your markup and defaults. See [Your markup](#your-markup).
+  </Step>
+  <Step title="Save the key for the CLI">
+    ```bash
+    pxxl domains reseller login pxxl_rsl_...
+    # or: export PXXL_RESELLER_KEY=pxxl_rsl_...
+    pxxl domains reseller account
+    ```
+  </Step>
+</Steps>
 
 Reseller keys only open the reseller API. A general API key can't buy reseller domains, and a reseller key can't reach your projects. They're kept in **Tools > Domain reseller**, not in **Settings > Developer > API keys**. A key with **Buy and manage** access spends your wallet balance, so keep it on your server.
 
@@ -117,6 +141,13 @@ Set it in **Tools > Domain reseller > Settings**, with `pxxl domains reseller se
 | `defaultNameservers`, `defaultContactId`, `defaultYears` | Used when a purchase leaves them out. |
 | `autoRenew` | Renew resold domains from your wallet when they come due. |
 
+Caps: a markup of at most 1000%, $1,000 fixed, or ₦1,500,000 fixed. From the CLI:
+
+```bash
+pxxl domains reseller settings --markup-percent 20 --markup-ngn 500 --round true \
+  --default-ns ns1.example.net,ns2.example.net --auto-renew true --brand "Acme Sites"
+```
+
 Every quote and price list returns `customerPriceNgn` and `customerPriceUsd`: the wholesale price with your markup. You charge your customer yourself. Pxxl only charges the wholesale price.
 
 Example: with a 20% markup and ₦500 fixed, a `.cv` domain is ₦6,000 to you and ₦7,700 to your customer.
@@ -135,8 +166,11 @@ pxxl domains reseller dns delete example.cv --id <record-id> --zone-id <zone-id>
 pxxl domains reseller nameservers set example.cv ns1.example.net ns2.example.net
 pxxl domains reseller nameservers reset example.cv     # back to Pxxl DNS
 pxxl domains reseller renew example.cv --years 1
-pxxl domains reseller lock example.cv
+pxxl domains reseller dns replace example.cv --type TXT --name @ --value "v=spf1 include:mailer.example ~all"
+pxxl domains reseller nameservers example.cv           # check the live nameservers
+pxxl domains reseller lock example.cv                  # or unlock
 pxxl domains reseller transfer-code example.cv          # move it to another registrar
+pxxl domains reseller charges                          # what you've been charged
 pxxl domains reseller customer example.cv --customer-email new@example.com
 ```
 
@@ -185,7 +219,22 @@ Base URL: `https://server.pxxl.app/api/v3/domain-reseller`. Send the key as `Aut
 | `GET` | `/domains/{domain}/zone-status` | DNS zone status. |
 | `POST` | `/domains/{domain}/registrar-lock` | Lock or unlock (`{"locked": true}`). |
 | `POST` | `/domains/{domain}/transfer-code` | Get the EPP code. |
+| `GET` | `/domains/{domain}/dns-change-logs` | Every DNS change on the domain. |
+| `POST` | `/domains/{domain}/dns-change-logs/{logId}/rollback` | Undo one DNS change. |
 | `GET` | `/charges` | Wallet charges for reseller purchases. |
+
+`Idempotency-Key` works on `POST /domains`, `POST /transfers` and `POST /domains/{domain}/renew`. Keys themselves are created, rotated and deleted only from the dashboard.
+
+From the CLI, `buy` takes the same options as the API, and asks before charging unless you pass `--yes`. Add `--json` to any command for machine-readable output:
+
+```bash
+pxxl domains reseller buy example.com --years 2 --ns ns1.example.net,ns2.example.net \
+  --first-name Ada --last-name Obi --email ada@example.com --phone +2348000000000 \
+  --street "1 Example Road" --city Lagos --state LA --postal-code 100001 --country NG \
+  --customer-ref cust_42 --max-charge 14.00 --yes --json
+```
+
+`--max-charge` is in US dollars.
 
 ```bash
 curl -X POST https://server.pxxl.app/api/v3/domain-reseller/domains \
@@ -206,4 +255,11 @@ curl -X POST https://server.pxxl.app/api/v3/domain-reseller/domains \
 | `409` | `NOT_AVAILABLE` | The domain is taken. |
 | `409` | `PRICE_CHANGED` | The charge is above `maxChargeMinor`. |
 | `409` | `NOT_REGISTERED` | Registration hasn't finished yet. Try again shortly. |
+| `409` | `ALREADY_YOURS` | You already own this domain. |
+| `409` | `ALREADY_ON_PXXL` | The domain is already on Pxxl; it can't be transferred in. |
+| `409` | `domain_processing` | The registry hasn't confirmed the domain yet. Pxxl retries; try again shortly. |
+| `400` | `AUTH_CODE_REQUIRED` | A transfer needs the EPP code. |
+| `400` | `TRANSFER_NOT_SUPPORTED` | This ending, such as `.cv`, can't be transferred in. |
+| `400` | `TRANSFER_FAILED` | The registry refused the transfer. Check the EPP code and the lock. |
 | `502` | `AVAILABILITY_FAILED` | The registrar didn't answer. Nothing was charged. |
+| `503` | `BUSY` | The domain is being bought right now. Try again in a moment. |

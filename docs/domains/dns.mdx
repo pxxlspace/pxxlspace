@@ -1,55 +1,134 @@
 ---
-title: "DNS and nameservers"
-description: "Manage DNS records on Pxxl, or keep your current DNS provider."
+title: "DNS records and nameservers"
+description: "Manage a domain's DNS records on Pxxl, roll back a change, and choose who answers DNS for the domain."
 ---
 
-A domain can use **Pxxl DNS** or **external DNS**.
+DNS tells the internet where a domain's website, email and services live. For domains bought on or transferred to Pxxl, **Pxxl DNS** answers for the domain and you manage every record in the dashboard. For domains connected from another registrar, DNS stays with your provider and you only add the record Pxxl needs (see [Connect a domain](/domains/connect)).
 
-| Setup | What you do |
-| --- | --- |
-| **Pxxl DNS** | Point your nameservers at Pxxl. Manage every record in the **DNS** tab. |
-| **External DNS** | Keep your provider. Add the record Pxxl shows you at that provider. Pxxl can read the live values but can't edit them. |
+| Your domain | Who runs DNS | Where you edit records |
+| --- | --- | --- |
+| Bought on or transferred to Pxxl | Pxxl DNS (default), or nameservers you choose | The domain's **DNS** tab |
+| Connected from another registrar | Your DNS provider | At your provider |
 
-## Switch to Pxxl DNS
+## The DNS tab
 
-<Steps>
-  <Step title="Copy the nameservers">
-    Open the domain, then **Nameservers**. Copy the Pxxl values.
-  </Step>
-  <Step title="Update your registrar">
-    Replace the current nameservers at your registrar with the Pxxl ones.
-  </Step>
-  <Step title="Verify">
-    Wait for the change to spread, then select **Verify Setup**.
-  </Step>
-</Steps>
+Open **Domains**, click the domain, then **DNS**.
 
-Recreate any records you still need (email, verification) in the **DNS** tab before or right after the switch.
+<Frame>
+  <img src="/images/domains/domain-dns-tab.jpeg" alt="A domain's DNS tab listing an A record, a CNAME for www and a TXT record with their TTLs, and the DNS Changelog below with a Rollback button on each change." />
+</Frame>
+
+Each record shows its type, name, value and TTL, with **Edit** and **Delete**.
 
 ## Add a record
 
-Open **DNS**, choose **New Record**, then enter the name, type, value, and TTL.
+<Steps>
+  <Step title="Choose New Record">
+    In the **DNS** tab, choose **New Record**.
+  </Step>
+  <Step title="Fill it in">
+    | Field | What to enter |
+    | --- | --- |
+    | **Type** | `A`, `AAAA`, `CNAME`, `TXT`, `MX` or `NS`. |
+    | **Name** | The label only: `@` for the domain itself, `api` for `api.example.com`. |
+    | **Value** | Where it points, or the text. |
+    | **TTL** | **Auto**, or 60 to 86400 seconds. Default 60. |
+    | **Priority** | `MX` only: 0 to 65535, lower is tried first. Default 10. |
+  </Step>
+  <Step title="Save">
+    The record is live on Pxxl DNS right away. Resolvers that cached the old answer pick it up when its TTL runs out.
+  </Step>
+</Steps>
 
-| Type | Common use |
-| --- | --- |
-| **A** | Point a name at an IPv4 address. |
-| **AAAA** | Point a name at an IPv6 address. |
-| **CNAME** | Point a name at another hostname. |
-| **TXT** | Verification, SPF, DKIM, DMARC. |
-| **MX** | Email. Needs a priority from 0 to 65535. |
-| **NS** | Delegate a subdomain to other nameservers. |
+### Record types
 
-- For a subdomain, enter only the label, such as `api`.
-- Leave TTL on **Auto** unless you need a value. Custom TTL is 60 to 86400 seconds.
-- The DNS changelog keeps every change and lets you roll back.
+| Type | Use it for | Example value |
+| --- | --- | --- |
+| `A` | Point a name at an IPv4 address. | `203.0.113.10` |
+| `AAAA` | Point a name at an IPv6 address. | `2001:db8::10` |
+| `CNAME` | Point a name at another hostname. Not allowed on `@`. | `myapp.example.net` |
+| `TXT` | Verification, SPF, DKIM, DMARC. | `v=spf1 include:_spf.google.com ~all` |
+| `MX` | Where email for the domain is delivered. | `aspmx.l.google.com` |
+| `NS` | Hand a subdomain to other nameservers. | `ns1.other-dns.com` |
 
-## Example: email with Pxxl DNS
+A record that points a name at a Pxxl project is added for you when you connect the domain or create a [subdomain](/domains/buy#subdomains). You only need to add records for other services.
+
+## Examples
+
+### Email with Google Workspace
 
 ```text
-Type  Name  Value                      Priority
-MX    @     mx1.mailprovider.com       10
-MX    @     mx2.mailprovider.com       20
-TXT   @     v=spf1 include:mailprovider.com ~all
+Type  Name               Value                                      Priority
+MX    @                  smtp.google.com                            1
+TXT   @                  v=spf1 include:_spf.google.com ~all
+TXT   google._domainkey  v=DKIM1; k=rsa; p=MIIBIjANBgkq...
+TXT   _dmarc             v=DMARC1; p=none; rua=mailto:dmarc@example.com
 ```
 
-Use the exact values your email provider gives you.
+Use the exact values your email provider gives you; the DKIM key is different for every domain.
+
+### Verify a domain for another service
+
+Services like Google Search Console or Stripe ask you to add a `TXT` record:
+
+```text
+Type  Name  Value
+TXT   @     google-site-verification=abc123...
+```
+
+### Point a subdomain at another host
+
+```text
+Type   Name    Value
+CNAME  docs    mycompany.mintlify.app
+CNAME  status  statuspage.example.net
+```
+
+## DNS changelog and rollback
+
+Every change to a domain's records is saved in the **DNS Changelog** under the records, with the record count before and after. If a change breaks something, choose **Rollback** on it to put the records back as they were before that change. **Refresh** reloads the list.
+
+## Nameservers
+
+Nameservers decide who answers DNS for the domain. Open the domain, then **Nameserver**.
+
+| Setting | What it means |
+| --- | --- |
+| **Pxxl DNS** | Pxxl answers DNS. Edit records in the **DNS** tab. This is the default for domains bought on Pxxl. |
+| **Use custom nameservers** | Another DNS provider answers, such as Cloudflare. Enter at least two nameservers (up to 13 for `.cv`). Records in the Pxxl **DNS** tab stop being used; manage them at that provider. |
+| **Managed at your registrar** | Shown for connected domains. Pxxl doesn't control their nameservers. |
+
+**Switch to Pxxl DNS** moves a domain back from custom nameservers. Pxxl doesn't copy records from your other provider, so recreate the ones you need (email, verification) in the **DNS** tab first.
+
+Nameserver changes can take up to 24–48 hours to reach every resolver, because registries and resolvers cache them.
+
+From the CLI:
+
+```bash
+pxxl domains records <domain-id>                                   # list records
+pxxl domains records add <domain-id> --type A --name @ --value 203.0.113.10
+pxxl domains nameservers <domain-id>                               # check nameservers
+pxxl domains status <domain-id>                                    # DNS, SSL and zone readiness
+```
+
+## Check what the internet sees
+
+```bash
+dig example.com A +short
+dig example.com MX +short
+dig example.com NS +short
+dig _dmarc.example.com TXT +short
+```
+
+If `dig` returns an old value, the previous answer is still cached. Wait for the TTL to expire.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Connect a domain" icon="link" href="/domains/connect">
+    Records for domains on another provider.
+  </Card>
+  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
+    Serve every subdomain from one project.
+  </Card>
+</CardGroup>

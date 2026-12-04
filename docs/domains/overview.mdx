@@ -1,65 +1,108 @@
 ---
 title: "Domains"
-description: "Buy, connect, or transfer a domain and point it at a project."
+description: "Give your project its own domain: connect one you already own, buy one on Pxxl, or transfer a registration in. Pxxl handles HTTPS for you."
 ---
 
-Every project gets a free Pxxl subdomain. Add your own domain when you are ready to go live.
+Every project gets a free Pxxl address when it first deploys. When you're ready to go live, put it on your own domain, such as `example.com` or `app.example.com`. Pxxl routes the domain to your project through its edge and issues and renews the HTTPS certificate for you.
 
-Open **Domains** in the dashboard. You have three options:
+## Three ways to add a domain
 
-| Option | Use it when |
-| --- | --- |
-| **Buy Domain** | You want to register a new domain through Pxxl. |
-| **Add Domain** | You already own the domain somewhere else. |
-| **Transfer Domain** | You want to move the registration to Pxxl. You need the EPP code from your current registrar. |
+Open **Domains** in the dashboard and choose **Add Domain**. A panel asks what you want to do:
 
-## Connect a domain you own
+<Frame>
+  <img src="/images/domains/add-domain-panel.jpeg" alt="The Add Domain panel at step 2, Domain details: a Domain name field, a Wildcard checkbox and a Project picker set to Connect later." />
+</Frame>
 
-<Steps>
-  <Step title="Add the domain">
-    Open **Domains**, choose **Add Domain**, and enter the name, for example `example.com`.
-  </Step>
-  <Step title="Choose a project">
-    Pick the project that should receive the traffic. You can also choose **Connect later**.
-  </Step>
-  <Step title="Add the DNS records">
-    Pxxl shows the records to add. Either add them at your current DNS provider, or switch your nameservers to Pxxl. See [DNS and nameservers](/domains/dns).
-  </Step>
-  <Step title="Verify">
-    Select **Verify Setup**. Pxxl issues the TLS certificate once the records resolve.
-  </Step>
-</Steps>
+| Choice | Use it when | Guide |
+| --- | --- | --- |
+| **Add Domain** | You own the domain at another registrar (Namecheap, GoDaddy, Cloudflare…) and want to keep it there. You add a DNS record there. | [Connect a domain](/domains/connect) |
+| **Buy Domain** | You want a new domain. Pxxl registers it and runs its DNS, so there's nothing to configure. | [Buy a domain](/domains/buy) |
+| **Transfer Domain** | You own a domain elsewhere and want Pxxl to be its registrar, with renewals and DNS in one place. You need its EPP code. | [Transfer a domain](/domains/transfers) |
 
-You can also connect a domain from the CLI:
+You can also add a domain from a project: open the project, then **Networking > Domains > Custom Domain**.
 
-```bash
-pxxl domains connect example.com --project <project-id>
+## How a domain reaches your project
+
+```text
+Visitor ──▶ DNS ──▶ Pxxl edge (HTTPS, edge rules) ──▶ your project
 ```
 
-<Note>
-  DNS changes can take a few minutes to a few hours to spread. If verification fails right away, wait and try again.
-</Note>
+1. **DNS** points the domain at Pxxl, either with a record you add (connected domains) or automatically (domains bought on Pxxl).
+2. **The Pxxl edge** answers on HTTPS, with a certificate it issued for the domain. It applies the project's [edge settings](/networking/edge-settings): HTTPS redirect, access rules, rate limits, headers.
+3. **Your project** receives the request on its port.
 
-## Buy a domain
+Each layer fails in its own way, which helps when something is wrong: a DNS problem means the domain never reaches Pxxl; a routing problem shows a Pxxl error page; a certificate problem shows a browser warning. See [Domain issues](/troubleshooting/domains).
 
-Choose **Buy Domain**, search for a name, and pay from your card or [wallet](/account/wallet). Pxxl registers it, hosts its DNS, and lets you connect it to a project in one step. Domains bought on Pxxl can also have managed subdomains.
+## The Domains page
 
-## Domain page tabs
+The list shows every domain on your account:
 
-| Tab | What it does |
+| Column | Meaning |
 | --- | --- |
-| **DNS** | Add and edit records when Pxxl hosts the zone. |
-| **Nameservers** | Shows who controls the zone and how to switch to Pxxl. |
-| **Routing** | Connects a project, manages subdomains, and controls the edge proxy. |
-| **Monitoring** | Traffic, edge requests, and certificate status. |
-| **Settings** | Connected project, proxy rules, transfer, and removal. |
+| Domain | The name. Click it to open the domain's page. |
+| Status | Where the domain is in its setup. See below. |
+| Added | When it was added, and whether it was **Bought** on Pxxl or **Connected** from elsewhere. |
+| ⋮ | **View details** and **Copy domain ID**. |
 
-## Resync the proxy
+Search with **Search domains...** and filter by **Active**, **Processing** or **Needs attention**. A domain that needs attention shows what's wrong and a **Refresh** button.
 
-After you change the connected project, the app port, or proxy settings, select **Resync Proxy**. It republishes the edge route. It does not rebuild your app.
+### Statuses
 
-## Next steps
+| Status | Meaning |
+| --- | --- |
+| **Live and secure** / **Active** | DNS points at Pxxl and the certificate is issued. |
+| **Processing** | Registration, DNS or the certificate is still being set up. |
+| **Updating delivery** | A change is being published to the edge. |
+| **Needs attention** | Usually DNS doesn't point at Pxxl yet, or the records are wrong. |
+| **TLS needs attention** | The domain reaches Pxxl but its certificate couldn't be issued. See [SSL certificates](/domains/proxy#ssl-certificates). |
 
-- [DNS and nameservers](/domains/dns)
-- [Proxy, SSL and security](/domains/proxy)
-- [Domain troubleshooting](/troubleshooting/domains)
+Transfers have their own statuses. See [Transfer a domain](/domains/transfers#statuses).
+
+## The domain page
+
+Click a domain to open its page:
+
+| Tab | What it's for | Plan |
+| --- | --- | --- |
+| **Overview** | The DNS records Pxxl expects, wildcards under the domain, and details: project, how it was verified, setup progress. | All |
+| **DNS** | Add and edit records, with a changelog you can roll back. Domains on Pxxl DNS only. See [DNS records](/domains/dns). | All |
+| **Nameserver** | Who answers DNS for the domain. See [Nameservers](/domains/dns#nameservers). | All |
+| **Subdomains** | Create a subdomain and connect it to a project in one step. Domains bought on Pxxl. | Plus and above |
+| **Monitoring** | Requests, visitors, bandwidth, latency and blocked requests for the domain. | Plus and above |
+| **Add-ons** | Extra services for the domain, such as WHOIS privacy. | Plus and above |
+| **Settings** | Connected project, HTTPS and WebSockets, headers, access, rate limits, maintenance, registration and transfers. See [Domain settings](/domains/proxy). | Paid plans for edge settings |
+
+## Limits
+
+- Your plan sets how many custom domains your account can connect. Pxxl addresses don't count.
+- One domain routes to one project. A project can have many domains.
+- [Wildcard domains](/domains/wildcards) (`*.example.com`) are on Pro and Enterprise.
+
+## From the CLI
+
+```bash
+pxxl domains list                                  # your domains
+pxxl domains search mystartup                      # check names to buy
+pxxl domains connect example.com --project <project-id>
+pxxl domains verify example.com                    # check DNS now
+pxxl domains status example.com
+```
+
+See [CLI commands](/cli/commands) for every `domains` subcommand.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Connect a domain" icon="link" href="/domains/connect">
+    Point a domain from another registrar at Pxxl.
+  </Card>
+  <Card title="Buy a domain" icon="cart-shopping" href="/domains/buy">
+    Register a new domain in a few clicks.
+  </Card>
+  <Card title="DNS records" icon="list" href="/domains/dns">
+    Manage records on Pxxl DNS.
+  </Card>
+  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
+    Serve every subdomain from one project.
+  </Card>
+</CardGroup>

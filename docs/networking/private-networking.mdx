@@ -3,27 +3,36 @@ title: "Private networking"
 description: "Let your projects call each other over a private .pxxl.internal address, without the public internet."
 ---
 
-Private networking gives each project a private address:
+Private networking gives each project a private address that only your other projects can reach:
 
 ```text
 http://<name>.pxxl.internal
 ```
 
-Your other projects can call it directly. The traffic doesn't leave Pxxl, and the project doesn't need a public domain.
+The traffic doesn't leave Pxxl, the called project doesn't need a public domain, and nobody outside your workspace can reach it. Use it when a frontend calls an API, an API calls an internal service, or a worker calls a service it shouldn't expose to the internet.
+
+| | |
+| --- | --- |
+| **Plans** | All, with limits per plan |
+| **Scope** | Projects in the same workspace and the same environment |
+| **Protocol** | HTTP on port 80 |
+| **Cost** | Included in your plan |
 
 ## Turn it on
 
 <Steps>
   <Step title="Enable it on both projects">
-    Open each project, go to **Networking > Private networking**, and switch it on. Both the caller and the target must have it on.
+    Open each project, go to **Networking > Private networking > Settings**, and switch it on. Both the caller and the target must have it on.
   </Step>
-  <Step title="Redeploy">
-    It takes effect on the next deployment of each project.
+  <Step title="Redeploy both">
+    It takes effect on each project's next deployment, because the private address is set up when the container starts.
   </Step>
   <Step title="Call the address">
-    The section shows the **Private address** and the projects **Reachable from here**.
+    The section shows the project's **Private address** and the projects **Reachable from here**.
   </Step>
 </Steps>
+
+Turning it off also takes effect on the next deployment.
 
 ## Example
 
@@ -35,27 +44,41 @@ const res = await fetch("http://api.pxxl.internal/users");
 const users = await res.json();
 ```
 
-Store the address in a variable so you can change it per environment:
+Keep the address in a variable so it can change per environment:
 
 ```bash
 API_URL=http://api.pxxl.internal
 ```
 
+```js
+const res = await fetch(`${process.env.API_URL}/users`);
+```
+
+Your `api` project can keep its public domain, or take it off the internet with [Public access](/networking/cloudflare-tunnels#public-access) off. Private calls keep working either way.
+
 ## The name
 
-The name comes from the project name: lowercase, with anything other than letters, numbers, and `-` turned into `-`, up to 63 characters. **My API** becomes `my-api.pxxl.internal`.
+The name comes from the project name:
 
-Names must be unique within a workspace and environment. If two projects would get the same name, rename one.
+- lowercased,
+- every run of characters other than `a-z`, `0-9` and `-` becomes one `-`,
+- leading and trailing `-` removed,
+- cut to 63 characters.
+
+**My API** becomes `my-api.pxxl.internal`. A name with no letters or numbers is refused.
+
+Names must be unique within a workspace and environment. If two projects would get the same name, turning it on fails with "already uses X.pxxl.internal. Rename one of them first." Rename one in [Settings > General](/projects/settings#general).
 
 ## Who can reach whom
 
-- Only projects in the **same workspace** (a team, or your personal projects) **and the same environment**, such as production.
+- Only projects in the **same workspace** and the **same environment**. A team's projects form one workspace; your personal projects (not in any team) form another.
 - Never across accounts or teams.
 
 ## What it supports
 
-- **HTTP on port 80** only. Call `http://<name>.pxxl.internal`, without a port. Pxxl sends the request to whatever port the target serves on.
+- **HTTP on port 80** only. Call `http://<name>.pxxl.internal` without a port. Pxxl sends the request to whatever port the target serves on.
 - It isn't a raw TCP network. Connect to [databases](/databases/overview) with their own host and port.
+- No HTTPS is needed: the traffic never leaves Pxxl.
 
 ## Limits
 
@@ -68,12 +91,33 @@ Per calling project:
 | Pro | 12,000 | 250 GB |
 | Enterprise | 60,000 | 1 TB |
 
-Over the limit, calls get `429` with a `Retry-After` header. The **Private networking** section shows requests and transfer per peer.
+- Requests per minute are counted on each server the caller runs on.
+- Transfer counts request and response bytes, per calendar month (UTC).
+- The plan that counts is that of the project's owner (the team owner for a team project).
 
-## When a call fails
+Over a limit, calls get `429` with a `Retry-After` header. **Networking > Private networking > Usage** shows requests and transfer per peer.
 
-The call is refused if:
+## Errors
 
-- the caller has private networking off,
-- the target is off, not running, or not redeployed since you turned it on,
-- no project in the same workspace and environment has that name.
+Pxxl answers refused calls itself, with a body that starts with `pxxl private network:` and says why.
+
+| Status | Meaning | Fix |
+| --- | --- | --- |
+| `400` | Wrong host. | Call `http://<project>.pxxl.internal`. |
+| `403` | The caller has private networking off. | Turn it on and redeploy the caller. |
+| `403` | The target is unavailable, not running, has no route, or there's no project with that name in this workspace and environment. | Check the name, turn it on for the target, and redeploy it. |
+| `429` | Over the rate or transfer limit. | Wait for `Retry-After`, or upgrade. |
+| `502` | The target, or its server, didn't answer. | Check the target's **Live Logs**. |
+
+If a project's server doesn't support private networking yet, the section says so. Your setting is saved and starts working once the server moves over.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">
+    Reach a private app from your Cloudflare account.
+  </Card>
+  <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
+    Every Networking section.
+  </Card>
+</CardGroup>

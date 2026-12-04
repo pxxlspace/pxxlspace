@@ -1,57 +1,142 @@
 ---
 title: "Log drains"
-description: "Send build, deploy, runtime and request logs to your own S3 bucket or HTTPS endpoint."
+description: "Send your projects' app, build, system and request logs to your own HTTPS endpoint or S3-compatible bucket."
 ---
 
-A log drain copies your project's logs to a place you control, for longer retention or your own search tools.
+A log drain copies your projects' logs, as they happen, to a place you control: an S3-compatible bucket for cheap long-term storage, or an HTTPS endpoint such as your own service or a log tool's intake URL. Use one when you need logs for longer than Live Logs keeps them, want to search them in your own tools, or must keep them for compliance.
 
-Open the project, then **Settings > Log Drains**. An account can have up to 3 drains, and each drain can serve several projects.
-
-## Destinations
-
-| Destination | What Pxxl sends |
+| | |
 | --- | --- |
-| **S3-compatible** (S3, R2, MinIO) | Gzipped NDJSON files at `PREFIX/dt=YYYY-MM-DD/<timestamp>.ndjson.gz` |
-| **HTTPS** | `POST` with `Content-Type: application/x-ndjson`, `Content-Encoding: gzip`, and your token as a Bearer header |
+| **Plans** | Pro and Enterprise |
+| **Drains** | Up to 3 per account. One drain can serve many projects. |
+| **Destinations** | HTTPS, or S3-compatible storage (Amazon S3, Cloudflare R2, MinIO, Pxxl [Storage](/storage/overview)) |
+| **Format** | Gzipped NDJSON: one JSON event per line |
 
-Each line is one JSON event. Events can be build output, deployment events, runtime output, or HTTP requests.
+## Log sources
+
+Pick which kinds of logs a drain receives. If you pick none, it gets all four.
+
+| Source | What it contains |
+| --- | --- |
+| `app` | What your running app writes to stdout and stderr. |
+| `build` | Build output from every deployment. |
+| `system` | Platform events about the project and its deployments. |
+| `http` | One event per request through the Pxxl edge. |
 
 ## Create a drain
 
 <Steps>
   <Step title="Prepare the destination">
-    Create a bucket or prefix, or an HTTPS endpoint. The endpoint must be public HTTPS.
+    Create a bucket (and optionally a prefix), or an HTTPS endpoint that accepts `POST`. HTTPS endpoints must be public: private and reserved IP addresses are refused.
   </Step>
-  <Step title="Add the drain">
-    In **Settings > Log Drains**, enter the endpoint, bucket, region, prefix, and keys (or the HTTPS URL and token). Pick the log sources to send.
+  <Step title="Open Log drains">
+    Open any project, then **Settings > Log drains**, and choose **Add drain**.
+  </Step>
+  <Step title="Enter the destination">
+    For **HTTPS**: the URL, an optional token sent as `Authorization: Bearer <token>`, and optional extra headers.
+
+    For **S3**: the endpoint, bucket, region, prefix, access key ID and secret key.
+  </Step>
+  <Step title="Choose sources and projects">
+    Pick the log sources. A new drain is attached to all your projects unless you choose specific ones.
   </Step>
   <Step title="Test it">
-    Use the test button. Pxxl sends a test event right away.
-  </Step>
-  <Step title="Attach it to the project">
-    Enable the drain for the project, then check that new files or requests arrive.
+    Choose **Test**. Pxxl sends a test event right away. The drain needs at least one project for the test to run.
   </Step>
 </Steps>
 
-For S3, the key only needs `s3:PutObject` on the prefix, plus `s3:ListBucket` and `s3:GetBucketLocation` on the bucket.
+## What Pxxl sends
 
-## HTTPS receiver
+### HTTPS
 
-Your endpoint should check the token, accept a gzip body, store it, and return `2xx`:
+Each delivery is one `POST`:
+
+```http
+POST /pxxl-logs HTTP/1.1
+Content-Type: application/x-ndjson
+Content-Encoding: gzip
+Authorization: Bearer <your token>
+User-Agent: Pxxl-Log-Drain/1.0
+```
+
+The body is gzipped NDJSON. Return any `2xx` once you've stored it.
+
+A minimal receiver in Node.js with Express:
 
 ```js
+import express from "express";
 import zlib from "node:zlib";
+
+const app = express();
 
 app.post("/pxxl-logs", express.raw({ type: "*/*", limit: "10mb" }), (req, res) => {
   if (req.get("authorization") !== `Bearer ${process.env.DRAIN_TOKEN}`) {
     return res.status(401).end();
   }
   const lines = zlib.gunzipSync(req.body).toString("utf8").trim().split("\n");
-  for (const line of lines) console.log(JSON.parse(line));
+  for (const line of lines) {
+    const event = JSON.parse(line);
+    console.log(event);
+  }
   res.status(204).end();
 });
+
+app.listen(3000);
 ```
 
-## Failures
+### S3-compatible storage
 
-Pxxl retries failed deliveries with backoff. A drain that keeps failing for a long time is disabled. Fix the credentials or endpoint, then enable it again.
+Pxxl writes one gzipped NDJSON object per batch:
+
+```text
+<prefix>/dt=2026-12-04/1764851234567890123.ndjson.gz
+```
+
+The `dt=YYYY-MM-DD` folder makes the files easy to query by day with Athena, ClickHouse or DuckDB. For example, with DuckDB:
+
+```sql
+SELECT * FROM read_ndjson('s3://my-logs/pxxl/dt=2026-12-04/*.ndjson.gz') LIMIT 20;
+```
+
+The access key only needs to write objects:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::my-logs/pxxl/*" },
+    { "Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"], "Resource": "arn:aws:s3:::my-logs" }
+  ]
+}
+```
+
+## Retries and failures
+
+- Each delivery is tried up to **5 times**, waiting longer each time (2, 4, 8… seconds, at most 64), then dropped.
+- A drain that keeps failing for **24 hours** is set to **disabled** and stops receiving logs.
+- Fix the endpoint or credentials, then edit and save the drain. Saving sets it back to active.
+
+## Manage drains with the API
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/api/v3/log-drains` | List your drains. |
+| `POST` | `/api/v3/log-drains` | Create a drain. |
+| `PUT` | `/api/v3/log-drains/:id` | Change a drain. Also re-enables a disabled one. |
+| `DELETE` | `/api/v3/log-drains/:id` | Delete a drain. |
+| `PUT` | `/api/v3/log-drains/:id/projects` | Choose which projects use it. |
+| `POST` | `/api/v3/log-drains/:id/test` | Send a test event. |
+
+## If logs don't arrive
+
+<AccordionGroup>
+  <Accordion title="The test fails">
+    For HTTPS, check the URL is public and returns `2xx` to a `POST`, and that your token matches. For S3, check the endpoint, region and bucket name, and that the key can `PutObject` under the prefix.
+  </Accordion>
+  <Accordion title="The drain shows disabled">
+    It failed for 24 hours. Fix the destination, then save the drain again.
+  </Accordion>
+  <Accordion title="Some logs are missing">
+    Check the drain's sources and its projects. A project you created after limiting the drain to specific projects isn't attached until you add it.
+  </Accordion>
+</AccordionGroup>

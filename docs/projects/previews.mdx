@@ -1,0 +1,95 @@
+---
+title: "Preview deployments"
+description: "Every pull request gets its own live URL, rebuilt on each push and removed when the pull request closes."
+---
+
+A preview deployment is a separate, temporary copy of your project built from a pull request. Reviewers open a real URL instead of pulling the branch, and your production deployment isn't touched.
+
+Use previews to review a change with a designer or client, to test against a real environment before merging, or to let an AI agent check its own work.
+
+## Requirements
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Source** | A project deployed from GitHub |
+| **Auto-deploy** | On, in [Settings > Deployments](/projects/settings#deployments) |
+| **Open previews** | Up to 5 per project at a time |
+
+There's nothing to switch on. Once these are true, opening a pull request against the project's repository creates a preview.
+
+## How it works
+
+<Steps>
+  <Step title="Open a pull request">
+    Pxxl builds the pull request's latest commit. The preview appears on the project's **Overview** and in **Deployments**.
+  </Step>
+  <Step title="Open the preview URL">
+    Each preview gets its own address: a random 20-character name on the same Pxxl domain as the project's address. Copy it from the preview's card.
+  </Step>
+  <Step title="Push more commits">
+    Every push to the pull request rebuilds its preview. Marking a draft **Ready for review** or reopening a pull request also rebuilds it.
+  </Step>
+  <Step title="Merge or close">
+    When the pull request closes, Pxxl cancels any build in progress, removes the preview's address and stops its containers.
+  </Step>
+</Steps>
+
+You can also close a preview yourself with **Close preview** on its card.
+
+## Pull requests from forks
+
+A pull request from someone who isn't the repository's owner, a member or a collaborator doesn't build on its own. Its preview waits for you: choose **Approve and build** on its card. This happens for every new commit, so code from outside your team never runs without your say.
+
+## Variables in previews
+
+Previews don't use your production secrets unless you choose to.
+
+| **Sync PR previews with project variables** | What previews get |
+| --- | --- |
+| Off (default) | The **preview variables** you set on the **Secrets** tab. |
+| On | The project's own variables. |
+
+Use preview variables to point previews at a staging database or test API keys:
+
+```bash
+DATABASE_URL=postgres://user:pass@staging-db.example.com:5432/app
+STRIPE_SECRET_KEY=sk_test_...
+```
+
+Find the setting in [Settings > Deployments](/projects/settings#deployments).
+
+## Protect previews
+
+Preview URLs are public unless you protect them. Turn on [Password protection](/projects/password-protection) with **Preview only** to put a password in front of every preview address while production stays open.
+
+## Limits
+
+- At most 5 open previews per project. Close old ones, or merge, to free a slot.
+- Preview builds count toward your plan's build minutes and compute like any other build.
+- The same 30-minute build limit applies.
+
+## If a preview doesn't appear
+
+<AccordionGroup>
+  <Accordion title="No preview for my pull request">
+    Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** on. Check that the project doesn't already have 5 open previews.
+  </Accordion>
+  <Accordion title="The preview waits for approval">
+    The pull request comes from outside your team. Choose **Approve and build** on its card.
+  </Accordion>
+  <Accordion title="The preview can't reach the database">
+    Previews use preview variables by default. Add the variables it needs on the **Secrets** tab, or turn on **Sync PR previews with project variables**.
+  </Accordion>
+</AccordionGroup>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Password protection" icon="lock" href="/projects/password-protection">
+    Keep previews private.
+  </Card>
+  <Card title="Environment variables" icon="key" href="/deploy/environment-variables">
+    Project, global and preview variables.
+  </Card>
+</CardGroup>

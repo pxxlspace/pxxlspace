@@ -7,9 +7,12 @@ A Cloudflare Tunnel connects a hostname on your own Cloudflare account to a port
 
 Use it for an admin panel behind Cloudflare Access, an internal API, or any app that should only be reachable through Cloudflare.
 
-<Note>
-Tunnels are on Plus, Pro and Enterprise. Static sites can't use them: there's no server for the tunnel to reach.
-</Note>
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Price** | $2 a month per project with a tunnel, charged per day |
+| **Projects** | Web services, Dockerfile and image projects. Static sites have no server for the tunnel to reach. |
+| **Where** | Project **Networking > Tunnels** |
 
 ## Add a tunnel
 
@@ -64,14 +67,37 @@ Turning it back on brings back exactly the domains it took offline. Domains you 
 
 ## Limits and billing
 
-Per project:
+| Plan | Tunnels per project | Tunnel traffic included per month | Extra traffic |
+| --- | --- | --- | --- |
+| Free | Not available | | |
+| Plus | 1 | 50 GB | $0.05 per GB |
+| Pro | 3 | 150 GB | $0.05 per GB |
+| Enterprise | 10 | 1 TB | $0.03 per GB |
 
-| Plan | Tunnels | Tunnel traffic included per month |
-| --- | --- | --- |
-| Plus | 1 | 50 GB |
-| Pro | 3 | 150 GB |
-| Enterprise | 10 | 1 TB |
-
-A tunnel is billed per project for the days the project has one, on your monthly usage invoice, and paid from your wallet. **Networking > Tunnels** and the **Usage** page show the price, this month's days and traffic, and the cost so far, in your currency. Enterprise contracts can cover the monthly fee.
+- A project with at least one tunnel costs **$2 a month** (₦3,000 in Nigeria), charged per day it has one. Extra tunnels on the same project cost nothing more.
+- Your plan on the last billed day of the month sets the included traffic and the extra-traffic price.
+- **Networking > Tunnels** and the **Usage** page show the price, this month's days and traffic, and the cost so far, in your currency.
+- At the start of each month Pxxl raises one invoice for the month before, paid from your [wallet](/account/wallet). It's due 7 days after it's raised. If it's overdue, tunnels stop running and you can't add new ones until it's paid.
+- Enterprise contracts can cover the monthly fee.
 
 Tunnel traffic doesn't pass the Pxxl edge, so it's counted on Pxxl's servers, in and out. A connector keeping its connections alive uses about 2 GB a month.
+
+## API errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| `400` | | The token isn't a Cloudflare tunnel token, or the port isn't between 1 and 65535. |
+| `402` | `tunnel_limit` | The project already has your plan's number of tunnels. |
+| `402` | `tunnel_unavailable` | Your plan doesn't include tunnels, or a tunnel invoice is overdue. |
+| `422` | | Static sites can't use tunnels. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Private networking" icon="network-wired" href="/networking/private-networking">
+    Let your projects call each other privately.
+  </Card>
+  <Card title="Project networking" icon="shield-halved" href="/networking/edge-settings">
+    Every Networking section.
+  </Card>
+</CardGroup>
