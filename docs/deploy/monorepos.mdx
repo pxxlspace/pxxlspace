@@ -1,7 +1,15 @@
 ---
 title: "Monorepos and multiple services"
-description: "Deploy several apps from one repository: a web app, an API, a worker."
+description: "Deploy several apps from one repository: a web app, an API, a worker, a cron job. Base directories, services, watch paths and limits."
 ---
+
+A monorepo can go on Pxxl in three ways:
+
+| Setup | Use it when | Plan |
+| --- | --- | --- |
+| [One app in a subfolder](#one-app-in-a-subfolder) | You deploy one app from the repo. | All plans |
+| [Several services in one project](#several-apps-in-one-project) | The apps ship together: a web app and its API, an API and its worker. | Plus and up |
+| [Separate projects](#separate-projects-instead) | The apps ship on their own schedules. | All plans |
 
 ## One app in a subfolder
 
@@ -14,15 +22,36 @@ baseDirectory = "apps/web"
 
 Put `pxxl.toml` in the base directory or the repo root.
 
+When the repository root has no app of its own, Pxxl looks in the subfolders and shows **No app at the repository root.** with the apps it found. Pick one to deploy it alone, or choose **Add all as microservices** to deploy them all as services of one project.
+
+<Frame>
+  <img src="/images/deploy/deploy-monorepo-detected.jpeg" alt="The Pxxl deploy form listing the apps found in a monorepo's subfolders, with an Add all as microservices button." />
+</Frame>
+
+### Only deploy when your app changes
+
+By default, every push to the branch deploys. In a monorepo, set **Settings > Build > Watch paths** so a push deploys only when it touches this app or the packages it uses:
+
+```text
+apps/web/**
+packages/**
+```
+
+See [Watch paths](/deploy/builds#watch-paths).
+
 ## Several apps in one project
 
-Turn on **Multiple Services** in **Deploy > Build Configuration**. Each service gets its own folder, commands, port, and route, but they share one project, one repo, and one deploy history.
+Turn on **Multiple Services** under **Additional build settings** when you create the project, or choose **Add all as microservices** when Pxxl detects a monorepo. Each service gets its own folder, commands, port and route, but they share one project, one repository and one deploy history: a push builds and deploys them together.
+
+- **Plus and up.** Free projects have one service.
+- **At most 15 services** per project.
+- Each service has its **own build cache**.
 
 | Setting | Example |
 | --- | --- |
 | **Alias** | `web`, `api`, `worker` |
 | **Base directory** | `apps/api` |
-| **Type** | `web`, `api`, or `worker` |
+| **Type** | `web` (default), `api`, `worker` or `cron` |
 | **Route** | Public or private. Workers usually don't need a route. |
 | **Port** | Each running service needs its own port. |
 | **Install / build / start** | Per-service commands. |
@@ -73,6 +102,19 @@ port = 3001
 | `worker` | `services/worker` | Private | `3001` |
 
 The worker builds and runs with the project but has no public URL.
+
+## Share values between services
+
+A service can read another service's variable with a reference, so you set a value once:
+
+```bash
+# in the web service
+API_TOKEN=${api.API_TOKEN}
+```
+
+The form is `${<service>.<KEY>}`. Pxxl fills it in at deploy time. See [Use another project's value](/deploy/environment-variables#use-another-projects-value).
+
+To call a private service from another one, use [private networking](/networking/private-networking) rather than a public URL.
 
 ## Domains per service
 

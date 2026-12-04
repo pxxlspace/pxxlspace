@@ -1,11 +1,37 @@
 ---
 title: "Redirects, rewrites and headers"
-description: "Common routing recipes for pxxl.toml."
+description: "Redirects, rewrites, headers, SPA fallback and conditions in pxxl.toml, with ready-to-copy recipes."
 ---
 
 Routing rules live in `pxxl.toml`, deploy with your code, and roll back with it. This page has ready-to-copy recipes. Every key and limit is in the [pxxl.toml reference](/reference/pxxl-toml#routing).
 
-All routing needs `version = 1` at the top of the file.
+Rules run at the Pxxl Edge, before a request reaches your app, so they work the same for static sites, web services and [Functions](/deploy/functions). All routing needs `version = 1` at the top of the file.
+
+## How rules are applied
+
+For each request, the edge goes through these steps in order:
+
+1. **Headers** that match are added to the response.
+2. **Redirects**: the first match sends the browser to a new URL.
+3. **Rewrites**: the first match serves another path or proxies another site.
+4. **Clean URLs**, if on.
+5. **SPA fallback**, if on.
+6. **Static files** and your app.
+
+Within each list, more specific (longer) sources match first. A file that exists, such as `/favicon.ico`, wins over a rewrite with parameters. A project can have up to **64 rules** in total.
+
+### Path patterns
+
+| Pattern | Matches |
+| --- | --- |
+| `/login` | Exactly `/login`. |
+| `/:slug` | One segment: `/ada`, not `/ada/posts`. |
+| `/api/:path*` | Zero or more segments: `/api`, `/api/a/b`. |
+| `/api/:path+` | One or more segments. |
+| `/:lang?/about` | An optional segment. |
+| `/:id(\\d+)` | A segment that matches a regex. |
+
+Use the same names in the destination, such as `/:slug` to `/posts/:slug`. The query string is kept unless the destination sets its own. More patterns: [pxxl.toml reference](/reference/pxxl-toml#path-patterns).
 
 ## Single-page app
 
@@ -59,6 +85,18 @@ destination = "https://api.example.com/api/:path*"
 
 The URL in the browser doesn't change. The method, body, cookies, and `Authorization` header are passed on.
 
+Rewrites to another site must use `https://` on port 443. Private addresses, `localhost`, `.internal` and `.local` hosts, and Pxxl's own domains are blocked.
+
+## Serve another path
+
+Rewrite to a path in the same app, for example to put a function behind a friendly URL:
+
+```toml
+[[rewrites]]
+source = "/u/:username"
+destination = "/api/profile?username=:username"
+```
+
 ## Cache static assets
 
 ```toml
@@ -90,6 +128,33 @@ destination = "/api/og?username=:slug"
 has_header = { key = "user-agent", regex = "(?i).*(twitterbot|whatsapp|discordbot).*" }
 ```
 
+Conditions can match a `header`, `cookie`, `host` or `query` value, with `has` (must be present) or `missing` (must be absent), up to 8 per rule. For example, send French speakers who chose French to `/fr`, unless the URL has `?stay`:
+
+```toml
+[[redirects]]
+source = "/"
+destination = "/fr"
+status = 307
+has = [{ type = "cookie", key = "lang", value = "fr" }]
+missing = [{ type = "query", key = "stay" }]
+```
+
+## Redirect one domain to another
+
+Match on the host to move visitors from an old domain, when both domains point at the same project:
+
+```toml
+[[redirects]]
+source = "/:path*"
+destination = "https://example.com/:path*"
+status = 308
+has = [{ type = "host", value = "old-example.com" }]
+```
+
+## Headers you can't set
+
+You can set up to 32 headers per rule, but not `Authorization`, `Cookie`, `Set-Cookie`, `Host`, `Content-Length`, `Connection`, `Upgrade`, `Transfer-Encoding`, `Proxy-*` or `X-Pxxl-*`.
+
 ## Already have vercel.json?
 
 If `pxxl.toml` has no routing, Pxxl reads `rewrites`, `redirects`, `headers`, `cleanUrls`, and `has`/`missing` from `vercel.json`. Don't define routing in both files: the deploy fails. The old `routes` key isn't supported.
@@ -103,4 +168,4 @@ invalid redirect 2: status must be 301, 302, 307, or 308
 invalid redirects: redirect loop detected at /account
 ```
 
-Your current deployment stays live. Fix the file and push again.
+Your current deployment stays live. Fix the file and push again. Because rules deploy with your code, a [rollback](/deploy/rollbacks) also brings back that deployment's rules.

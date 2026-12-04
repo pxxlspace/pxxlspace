@@ -5,8 +5,8 @@ description: "Serve several projects on one domain, each owning its own paths an
 
 Microfrontends let one site be made of several Pxxl projects. The default app
 answers every path, and other projects in the same workspace take over the
-paths you give them. For example, `acme.com/docs` can come from a docs project
-and `acme.com/blog` from a blog server, while `acme.com` itself is your
+paths you give them. For example, `example.com/docs` can come from a docs project
+and `example.com/blog` from a blog server, while `example.com` itself is your
 marketing site.
 
 Each project keeps its own repository, builds, deployments, rollbacks and
@@ -44,7 +44,7 @@ from then on:
 - removing the section, and deploying, ends the group.
 
 Static sites, server apps and Pxxl Functions can all be apps, in any mix.
-Uploads (SpaceDrop and the CLI) work too: put `pxxl.toml` at the root of the
+Uploads (Pxxl Drop and the CLI) work too: put `pxxl.toml` at the root of the
 upload.
 
 ## Apps
@@ -184,7 +184,7 @@ For example:
 ```json microfrontends.json
 {
   "applications": {
-    "acme-web": { "development": { "fallback": "acme.com" } },
+    "acme-web": { "development": { "fallback": "example.com" } },
     "acme-docs": { "routing": [{ "paths": ["/docs", "/docs/:path*"] }] }
   }
 }
@@ -209,7 +209,7 @@ Apps built with `withMicrofrontends` from `@vercel/microfrontends` load their as
 | Pro | 3 | 10 |
 | Enterprise | Unlimited | 20 |
 
-Apps count toward your plan's projects as usual. There is no charge for routing
+A group can have at most 20 apps and 64 paths in total, on any plan. Apps count toward your plan's projects as usual. There is no charge for routing
 requests between apps.
 
 ## Troubleshooting

@@ -1,83 +1,113 @@
 ---
 title: "CLI commands"
-description: "Every pxxl command and its flags."
+description: "Every pxxl command, its flags and examples, grouped by what you're doing."
 ---
 
-Run `pxxl help <area>` for the same information in your terminal. Arguments in `[brackets]` are optional. When a project or resource id is optional and you're in a terminal, the CLI shows a picker.
+This page lists every `pxxl` command. If you're new to the CLI, read the [CLI overview](/cli/overview) first: it covers signing in, linking a folder, and how a command picks its project.
+
+## How to read this page
+
+- `<angle brackets>` are required, `[square brackets]` are optional.
+- A project id is optional on most commands: the CLI uses the project linked in `pxxl.toml`, or shows a picker in a terminal. Pass `--project <id>` to choose another one.
+- Other ids, such as a database or deployment id, are also optional where shown as `[id]`: in a terminal, you pick from a list (the 20 newest, or type a name).
+- Every command that returns data takes `--json`. Destructive commands ask first; pass `--yes` to skip the question in scripts.
+- `pxxl help <area>` or `pxxl <area> --help` prints the same information in your terminal, for example `pxxl help env`.
 
 ## Account
 
 | Command | What it does |
 | --- | --- |
-| `pxxl login --api-key <key>` | Check and save an API key. `-k` works too. |
-| `pxxl logout` | Delete the saved key and team. |
-| `pxxl whoami` | Show the signed-in account. Alias: `pxxl status`. |
-| `pxxl stats` | Platform stats for your account or `--team`. |
-| `pxxl usage` | Usage for your account or `--team`. |
-| `pxxl version` | Print the CLI version. Also `--version`, `-v`. |
+| `pxxl login --api-key <key>` | Check an API key with Pxxl and save it. `-k` is short for `--api-key`. |
+| `pxxl logout` | Delete the saved key and team selection. |
+| `pxxl whoami` | Show the signed-in account, the key's scope, and the selected team. Alias: `pxxl status`. |
+| `pxxl stats` | Projects, deployments and resources for your account. `--team <id>` for a team. |
+| `pxxl usage` | Usage for your account. `--team <id>` for a team. |
+| `pxxl version` | Print the CLI version. Also `--version` and `-v`. |
+| `pxxl setup agent` | Install the CLI globally and add the Pxxl skill to Claude Code, Codex, Cursor and OpenCode. See [Set up your coding agent](/cli/overview#set-up-your-coding-agent). |
+
+## Teams
+
+| Command | What it does |
+| --- | --- |
+| `pxxl team list` | Teams you belong to, with your role. |
+| `pxxl team get [team-id]` | One team's details. |
+| `pxxl team use [team-id]` | Act in this team from now on. Saved with your key. |
+| `pxxl team current` | The selected team. |
+| `pxxl team clear` | Go back to your personal account. |
+
+`team`, `teams`, `spaceship` and `spaceships` are the same command. `PXXL_TEAM_ID` overrides the saved team.
 
 ## Set up a project
 
 | Command | What it does |
 | --- | --- |
 | `pxxl init` | Write `pxxl.toml` and `.pxxlignore` in the current folder. |
-| `pxxl init --new [template]` | Copy a starter template. No template name opens a picker. |
-| `pxxl link [project-id]` | Link this folder to an existing project. Saved in `pxxl.toml`. |
-| `pxxl unlink` | Remove the link from `pxxl.toml`. |
-| `pxxl doctor` | Check auth, internet, git, config files, package manager, build and start commands, env files, and upload size. |
-| `pxxl inspect` | Show the detected framework, package manager, runtime, commands, env files, and upload size. |
+| `pxxl init --new [template]` | Copy a starter template into a new folder. No name opens a picker. |
+| `pxxl link [project]` | Link this folder to an existing project by id or name. Saved in `pxxl.toml`. `--yes` accepts the project named like the folder. |
+| `pxxl unlink` | Remove the link from `pxxl.toml`. Keeps your other settings. |
+| `pxxl doctor` | Check sign-in, the connection to Pxxl, Git, `pxxl.toml`, `.pxxlignore`, package manager, framework, build and start commands, env files and upload size. Each line is `ok`, `warn` or `fail`. |
+| `pxxl inspect` | Show what Pxxl detects locally: framework, package manager, runtime, install, build and start commands, env files and upload size. |
 
-`pxxl init` flags: `--new [template]`, `--name <name>`, `--dir <path>`, `--domain <suffix>`, `--port <n>`, `--deploy`, `--no-deploy`.
+`pxxl init` flags: `--new [template]`, `--name <name>`, `--dir <path>`, `--domain <suffix>`, `--port <n>`, `--deploy` (deploy without asking), `--no-deploy`. `doctor` and `inspect` take `--dir <path>`.
 
 Templates: `astro-npm`, `dockerfile-node`, `express-bun`, `express-npm`, `express-pnpm`, `express-yarn`, `fastify-pnpm`, `go-http`, `hono-bun`, `microservices-node`, `nextjs-pnpm`, `node-typescript-npm`, `php-basic`, `python-django`, `python-fastapi`, `python-flask`, `rust-axum`, `static-cdn-gallery`, `sveltekit-pnpm`, `turbo-monorepo`, `vite-react-bun`, `vite-react-npm`, `vite-react-pnpm`, `vite-react-yarn`, `vue-vite-pnpm`.
 
-Project names are 3 to 63 characters: lowercase letters, numbers, and hyphens.
+Project names are 3 to 63 characters: lowercase letters, numbers and hyphens, not starting or ending with a hyphen.
 
 ## Deploy
 
 | Command | What it does |
 | --- | --- |
 | `pxxl deploy` | Zip this folder, upload it, follow the build, and print the live URL. |
-| `pxxl redeploy <project-id>` | Queue a new build of the project's source. Doesn't follow it. |
-| `pxxl watch` | Follow the current build, or wait for the next one (a git push, dashboard deploy, or redeploy). |
-| `pxxl ls` | This project's deployments. `--limit <n>` (default 20). |
-| `pxxl rollback [deployment-id]` | Make an earlier deployment live again. Alias: `promote`. |
-| `pxxl rebuild [deployment-id]` | Rebuild a deployment. Defaults to the latest. |
-| `pxxl cancel [deployment-id]` | Stop a running build. Defaults to the one in progress. |
-| `pxxl errors [deployment-id]` | Show what failed in a build, grouped, with hints. Defaults to the latest failure. |
+| `pxxl redeploy <project-id>` | Queue a new build of the project's current source (its Git branch, or its last upload). Doesn't follow it. |
+| `pxxl watch` | Follow the build in progress, then keep waiting for new ones (a Git push, a dashboard deploy, a redeploy). Ctrl+C to stop. |
+| `pxxl ls` | This project's deployments, newest first. `--limit <n>` (default 20). |
+| `pxxl rollback [deployment-id]` | Make an earlier deployment live again. Alias: `pxxl promote`. |
+| `pxxl rebuild [deployment-id]` | Build a deployment's source again. Defaults to the latest. |
+| `pxxl cancel [deployment-id]` | Stop a build that's queued or running. Defaults to the one in progress. |
+| `pxxl errors [deployment-id]` | What failed in a build, grouped, with hints. Defaults to the latest failed deployment. |
 
 `pxxl deploy` flags:
 
-| Flag | Meaning |
+| Flag | What it does |
 | --- | --- |
-| `--name <name>` | Project name (first deploy). |
-| `--domain <suffix>` | Pxxl domain suffix, such as `pxxl.pro`. |
+| `--name <name>` | Project name. Needed on the first deploy unless `pxxl.toml` has one. |
+| `--domain <suffix>` | Pxxl domain suffix for a new project, such as `pxxl.pro`. |
 | `--port <n>` | Port your app listens on. |
-| `-m, --message <text>` | Deploy message. |
-| `--dir <path>` | Folder to deploy. |
+| `-m`, `--message <text>` | Deploy message. |
+| `--dir <path>` | Folder to deploy. Default: the current folder. |
 | `--yes` | Don't ask questions. |
 | `--no-wait` | Upload and exit without following the build. |
-| `--quiet` | Follow the build but hide log lines. |
+| `--quiet` | Follow the build but hide its log lines. |
 
-`pxxl redeploy` flags: `--commit <sha>` (or `--sha`), `-m, --message <text>`.
+Uploads leave out the [default ignore list](/get-started/cli#what-gets-uploaded) and anything in `.pxxlignore`, and skip symbolic links. A file that looks like a private key (`*.pem`, `*.key`, `id_rsa`, `service-account`, `credentials.json`) stops the deploy. The limit is 12,000 files and 220 MiB.
+
+`pxxl redeploy` flags: `--commit <sha>` (or `--sha`) to build a specific commit, `-m`, `--message <text>`.
 
 `pxxl watch` flags: `--project <id>`, `--once` (stop after one build), `--quiet`.
 
-Uploads skip files in [`.pxxlignore`](/reference/pxxl-toml#pxxlignore), symlinks, and files that look like private keys (`*.pem`, `*.key`, `id_rsa`, `credentials.json`). The limit is 12,000 files and 220 MiB.
+`pxxl rollback`, `rebuild`, `restart` follow the new deployment like `deploy` does; add `--no-wait` to return straight away. Without an id, `rollback` lists the last good deployments that can still be restored (in a script, it takes the most recent one). See [Rollbacks](/deploy/rollbacks).
+
+```bash
+pxxl ls --limit 5
+pxxl rollback            # pick from the last good deployments
+pxxl errors              # why did the latest build fail?
+pxxl redeploy <project-id> --commit 4f2a9c1
+```
 
 ## Projects
 
 | Command | What it does |
 | --- | --- |
 | `pxxl projects list` | List projects. `--page`, `--limit` (default 10). |
-| `pxxl projects get [id]` | Show one project. |
-| `pxxl projects update` | Change build settings (applied on the next deploy). |
+| `pxxl projects get [id]` | Show one project: status, URL, framework, branch and build settings. Alias: `show`. |
+| `pxxl projects update` | Change build settings. They apply on the next deploy. Alias: `set`. |
 | `pxxl projects auto-deploy on\|off` | Turn deploy-on-push on or off. |
-| `pxxl projects history` | Rollback history. |
-| `pxxl projects usage` | Compute usage. |
-| `pxxl rm --project <id>` | Delete a project. Asks you to type the name unless `--yes`. |
+| `pxxl projects history` | Rollback history: when, from which deployment to which, and who. Alias: `rollbacks`. |
+| `pxxl projects usage` | The project's compute usage. |
+| `pxxl rm [project]` | Delete a project and all its deployments. Asks you to type its name; in a script it needs `--yes`. Alias: `remove`. Unlinks the folder if it was linked. |
 
-`pxxl projects update` flags: `--build-command`, `--start-command`, `--install-command`, `--root` (base directory), `--branch`, `--framework`, `--node-version`, `--health-path`, `--name`, `--port`.
+`pxxl projects update` flags (pass at least one): `--build-command`, `--start-command`, `--install-command`, `--root` (base directory), `--branch` (Git branch to deploy), `--framework`, `--node-version`, `--health-path` (health check path), `--name`, `--port`. `project` and `projects` are the same command.
 
 ```bash
 pxxl projects update --start-command "node dist/server.js" --port 8080
@@ -87,21 +117,26 @@ pxxl projects update --start-command "node dist/server.js" --port 8080
 
 | Command | What it does |
 | --- | --- |
-| `pxxl deployments recent` | Recent deployments. `--project`, `--page`, `--limit`. |
-| `pxxl deployments get [id]` | One deployment. Add `-f` to follow its build log. |
+| `pxxl deployments recent` | Recent deployments across your projects. `--project`, `--page`, `--limit`. Alias: `list`. |
+| `pxxl deployments get [id]` | One deployment: status, commit, timings. Add `-f` to follow its build log. Alias: `show`. |
 
 ## Logs and health
 
 | Command | What it does |
 | --- | --- |
-| `pxxl logs` | Recent runtime logs for the linked project. |
-| `pxxl logs -f` | Follow runtime logs. |
+| `pxxl logs` | The last 100 lines of runtime logs for the linked project. |
+| `pxxl logs -f` | Follow runtime logs. Polls every 2 seconds and prints each line once. Ctrl+C to stop. |
 | `pxxl logs --build -f` | Follow the latest build log live. |
 | `pxxl logs --deployment <id>` | Build log of one deployment. |
-| `pxxl health` | State, URL, health check, and container status. |
-| `pxxl metrics` | CPU and memory. `--range 1h`. |
+| `pxxl health` | Is it up: state, URL, health check, container status and the latest deployments. |
+| `pxxl metrics` | CPU, memory and requests. `--range 1h`. |
 
-`pxxl logs` flags: `--project <id>`, `--deployment <id>`, `-n, --lines <n>` (default 100), `--since 1h`, `-f, --follow`, `--build`.
+`pxxl logs` flags: `--project <id>`, `--deployment <id>`, `-n`, `--lines <n>` (default 100), `--since <window>` such as `30m` or `1h`, `-f`, `--follow`, `--build`. Runtime logs need a running app; for a build that failed, use `pxxl logs --build` or `pxxl errors`.
+
+```bash
+pxxl logs --since 1h --lines 500 > last-hour.log
+pxxl logs --build -f      # watch the build that's running now
+```
 
 ## Run and test
 
@@ -110,11 +145,11 @@ pxxl projects update --start-command "node dist/server.js" --port 8080
 | `pxxl dev` | Run your dev server locally with the project's env vars. |
 | `pxxl dev --tunnel` | Same, and share it on a public URL. |
 | `pxxl curl [path]` | Send a request to your live app. |
-| `pxxl restart` | Restart the running app. |
-| `pxxl pause` / `pxxl resume` | Pause or resume the app. |
-| `pxxl cache purge` | Clear the CDN cache. `--wait` waits until done. |
-| `pxxl open` | Open the project in the dashboard. `--live` opens the site. |
-| `pxxl pull <project-id> [folder]` | Clone or update the project's Git repository. |
+| `pxxl restart` | Restart the app. A paused app resumes; a running one is redeployed from its current version. |
+| `pxxl pause` / `pxxl resume` | Stop the app without deleting it, or start it again. |
+| `pxxl cache purge` | Clear the project's edge cache. `--wait` waits until it's done. |
+| `pxxl open` | Open the linked project in the dashboard. `--live` opens the site, `--deployment` the last deployment, `--url <url>` any URL. |
+| `pxxl pull <project-id> [folder]` | Clone the project's Git repository and branch, or fast-forward an existing clone. Refuses a folder with local changes or another `origin`. Projects deployed by upload have no repository to pull. |
 
 `pxxl dev` picks `npm run dev` (or your package manager), `python manage.py runserver`, or `go run .`. Override with `pxxl dev -- <command>`. Flags: `--port <n>` (default 3000), `--no-env`, `--tunnel`. Your shell's variables win over Pxxl's. The process also gets `PXXL_DEV=1`.
 
@@ -130,15 +165,15 @@ pxxl curl /api/users -X POST -d '{"name":"Ada"}'
 
 | Command | What it does |
 | --- | --- |
-| `pxxl env list [project-id]` | List variable names. |
-| `pxxl env add KEY [value]` | Add or update a variable. Reads the value from stdin or a prompt if you leave it out. `--plain` stores it as non-secret. |
-| `pxxl env get KEY` | Print one value. |
-| `pxxl env rm KEY` | Delete a variable. |
+| `pxxl env list [project-id]` | List variable names. Alias: `ls`. |
+| `pxxl env add KEY [value]` | Add or update a variable. Leave the value out to read it from stdin or a prompt, so it stays out of your shell history. Stored as a secret unless you add `--plain`. Alias: `set`. |
+| `pxxl env get KEY` | Print one value, decrypted. |
+| `pxxl env rm KEY` | Delete a variable. Asks first unless `--yes`. |
 | `pxxl env diff [project-id]` | Compare a local file with Pxxl. `--file` (default `.env`). |
-| `pxxl env push [project-id]` | Upload a local file. `--file` (default `.env`), `--replace` to replace all remote values. |
-| `pxxl env pull [file]` | Write all variables to a file (default `.env.local`) with mode 600. |
+| `pxxl env push [project-id]` | Upload a local file: adds new variables and updates changed ones. `--file` (default `.env`). `--force` (or `--replace`) replaces all remote values with the file's. |
+| `pxxl env pull [file]` | Write every variable, secrets decrypted, to a file (default `.env.local`) with mode `600`. Asks before overwriting unless `--yes`, and warns if the file isn't in `.gitignore`. |
 
-Add `--global` to `list`, `diff`, or `push` for workspace-wide variables. Redeploy after changes.
+Add `--global` to `list`, `diff` or `push` for workspace-wide variables. A running app only reads variables when it starts, so redeploy after changes. `env` and `envs` are the same command.
 
 ```bash
 echo "sk_live_123" | pxxl env add STRIPE_KEY
@@ -150,13 +185,15 @@ pxxl env push --file .env.production
 | Command | What it does |
 | --- | --- |
 | `pxxl domains list` | Your domains. |
+| `pxxl domains get [id]` | One domain's details. |
 | `pxxl domains search <name>` | Check if a domain is available. |
 | `pxxl domains tlds` | Domain prices. |
 | `pxxl domains connect <domain...>` | Add domains to the linked project. |
 | `pxxl domains disconnect [domain]` | Remove a domain from the project. |
 | `pxxl domains check <domain>` | Check DNS and HTTPS from your machine and from Pxxl. |
 | `pxxl domains verify [domain]` | Check the project's DNS records. |
-| `pxxl domains status [id]` | DNS, SSL, and zone readiness. |
+| `pxxl domains status [id]` | DNS, SSL and managed-zone readiness. Alias: `zone`. |
+| `pxxl domains activate [id]` | Check activation and SSL routing. |
 | `pxxl domains resync [domain]` | Republish the proxy route and SSL. |
 | `pxxl domains stats [domain]` | Proxy traffic. `--timeframe 24h\|48h\|72h\|7d\|30d`. |
 | `pxxl domains cert [id]` | Download the public certificate. `--out <file>`. |
@@ -164,6 +201,7 @@ pxxl env push --file .env.production
 | `pxxl domains nameservers verify\|set\|reset [id]` | Manage nameservers. `set --values ns1,ns2`. |
 | `pxxl domains records [list\|add\|update\|delete] [id]` | Manage DNS records. |
 | `pxxl domains purchase --data '<json>'` | Create a domain invoice. |
+| `pxxl domains verify-registration <domain>` | Run the final registration check after a purchase. |
 | `pxxl domains orders` | Domain orders. |
 
 `domains connect` flags: `--project <id>`, `--service <id>` and `--port <n>` to route to one service in a monorepo.
@@ -245,8 +283,9 @@ pxxl cron create --name nightly-report --schedule "0 2 * * *" \
 | `pxxl storage key-create <bucket-id>` | Create a key. `--name`, `--read-only`. |
 | `pxxl storage key-delete <bucket-id> <key-id>` | Delete a key. |
 | `pxxl storage analytics <id>` | Bucket traffic. |
+| `pxxl storage billing` | Storage charges. |
 | `pxxl cdn upload <file>` | Upload a file to the CDN. `--private`. |
-| `pxxl cdn list` / `summary` / `usage` | CDN files and usage. |
+| `pxxl cdn list` / `summary` / `usage` | CDN files and usage. `usage --limit 100`. |
 | `pxxl cdn download <id> <file>` / `delete <id>` | Download or delete. |
 
 Put boolean flags such as `--public` after the file and bucket arguments.
@@ -347,7 +386,10 @@ See [Webhooks](/tools/webhooks).
 | --- | --- |
 | `pxxl billing list` | Invoices. `--status`. |
 | `pxxl billing get <id>` | One invoice. |
+| `pxxl billing payment-link <id>` | A payment link for an invoice. |
 | `pxxl invoices list` | Domain invoices. |
+| `pxxl invoices get <id>` | One invoice. |
+| `pxxl invoices pay <id>` / `cancel <id>` | Start a payment for an invoice, or cancel it. |
 | `pxxl invoices payment-url <id>` | Get a payment link. `--currency`. |
 | `pxxl invoices purchased-domains` | Domains you've bought. |
 | `pxxl customers list\|get\|create\|update\|delete` | Registrant contacts for domains. |
@@ -357,7 +399,10 @@ See [Webhooks](/tools/webhooks).
 ```bash
 pxxl analytics project <project-id> --timeframe 7d
 pxxl analytics domain <domain-id>
+pxxl analytics user-domain www.example.com
 ```
+
+`--timeframe` is `24h` (default), `48h`, `72h`, `7d` or `30d`.
 
 ## MCP
 

@@ -1,35 +1,154 @@
 ---
 title: "Deploy with the CLI"
-description: "Install pxxl, sign in, and deploy a folder from your terminal."
+description: "Install pxxl, sign in, and deploy a folder from your terminal to a live URL."
 ---
+
+This guide deploys a folder on your computer to Pxxl with the `pxxl` CLI. You don't need GitHub or GitLab: the CLI zips the folder, uploads it, and Pxxl builds and runs it the same way it would build a repository. It takes about two minutes.
+
+Use it for side projects and prototypes, for code that isn't in a Git provider, or to ship from a CI job or a coding agent. If your code is on GitHub and you want every push to deploy, follow the [Quickstart](/quickstart) instead.
+
+## Before you start
+
+- A Pxxl account. Sign up at [pxxl.app/signup](https://pxxl.app/signup).
+- **Node.js 18 or newer**, for the CLI itself. Your app can be in any [supported language](/deploy/frameworks).
+- A folder with your app. If you don't have one, the CLI can [make one from a template](#start-from-a-template).
+
+## Deploy a folder
 
 <Steps>
   <Step title="Install the CLI">
     ```bash
     npm install -g @pxxlapp/pxxl
+    pxxl --version
     ```
-    The command is `pxxl`. Check it with `pxxl --version`.
+    Other package managers and upgrades: [Install](/cli/overview#install).
   </Step>
   <Step title="Create an API key">
-    In the dashboard, open **Settings > Developer > API keys** and create a key. Copy it. It's shown once.
+    In the dashboard, open **Settings > Developer > API keys** and choose **New API key**. Name it after this computer, create it, and copy the key. It starts with `pxxl_` and is shown only once.
   </Step>
   <Step title="Sign in">
     ```bash
     pxxl login --api-key pxxl_your_key
     ```
+    The CLI checks the key and saves it to `~/.config/pxxl/config.json`, readable only by you. Run `pxxl whoami` to see which account you're signed in to.
+  </Step>
+  <Step title="Check the folder">
+    From your app's folder, run:
+    ```bash
+    pxxl doctor
+    ```
+    It checks your sign-in, Git, the package manager, build and start commands, env files and upload size, and marks each line `ok`, `warn` or `fail`. A `warn` for a missing `pxxl.toml` is fine on a first deploy. `pxxl inspect` shows only what was detected: framework, package manager, runtime, install, build and start commands.
   </Step>
   <Step title="Deploy">
-    From your project folder:
+    The first deploy needs a project name: 3 to 63 lowercase letters, numbers or hyphens.
     ```bash
-    pxxl deploy
+    pxxl deploy --name my-app
     ```
-    The first time, Pxxl asks for a name and a domain suffix. It uploads the folder, streams the build, and prints the live URL.
+    The CLI picks your first Pxxl domain (it asks if you have a choice of several), uploads the folder and follows the build:
+    ```text
+    Using pxxl.pro (change with --domain)
+    Created Pxxl deploy archive (48213 bytes, sha256 9f2c1a7be03d44e1...)
+    ✓ Deployment started
+      Project ID     cm4abc123...
+      Deployment ID  cm4def456...
+      Live URL       https://my-app.pxxl.pro
+
+    Following cm4def456... (Ctrl+C stops watching; the deployment keeps going)
+    ...build log...
+    ✓ Live  https://my-app.pxxl.pro
+    ```
+    Pressing **Ctrl+C** only stops the CLI from watching. The deployment keeps going; follow it again with `pxxl watch`.
+  </Step>
+  <Step title="Deploy again">
+    After the first deploy, the CLI saves the project in `pxxl.toml`. From now on, ship a new version with:
+    ```bash
+    pxxl deploy -m "Fix the signup form"
+    ```
+    The message shows next to the deployment in the dashboard. Your current version stays live until the new one is ready.
   </Step>
 </Steps>
 
-`pxxl deploy` saves the project id in `pxxl.toml`. Run `pxxl deploy` again to ship a new version.
+## What `pxxl deploy` does
+
+1. **Finds the project.** If `pxxl.toml` in the folder has a `projectId`, it deploys to that project. Otherwise it creates a new project with `--name`.
+2. **Zips the folder.** It reads the files, leaves out what's [ignored](#what-gets-uploaded), and stops if it finds something that looks like a private key.
+3. **Uploads the zip.** Pxxl stores it and queues a build. The CLI prints the project id, deployment id and live URL.
+4. **Builds on Pxxl.** Pxxl detects the framework, runs the install and build commands in an isolated builder, and starts your app. This is the same [build pipeline](/deploy/builds) a Git push goes through, so the result doesn't depend on what's installed on your computer.
+5. **Follows the build** and prints `✓ Live` with the URL, or `✗ Deployment failed` and exits with code `1`.
+6. **Saves the result** in `pxxl.toml`: `projectId`, `deploymentId`, `projectUrl`, `deploymentUrl` and `lastDeployedAt`.
+
+### Flags
+
+| Flag | What it does |
+| --- | --- |
+| `--name <name>` | Project name. Required on the first deploy unless `pxxl.toml` has one. |
+| `--domain <suffix>` | Pxxl domain suffix for a new project, such as `pxxl.pro`. Your app gets `https://<name>.<suffix>`. |
+| `--port <n>` | Port your app listens on, if Pxxl can't detect it. |
+| `-m`, `--message <text>` | Deploy message shown in the dashboard. |
+| `--dir <path>` | Deploy this folder instead of the current one. |
+| `--yes` | Don't ask questions. Takes the first domain on a first deploy. |
+| `--no-wait` | Exit as soon as the upload is accepted. Don't follow the build. |
+| `--quiet` | Follow the build but don't print its log lines. |
+
+## What gets uploaded
+
+The CLI uploads your source, not your build output. Pxxl installs dependencies and builds on its side. These are always left out:
+
+```text .pxxlignore
+.git
+node_modules
+.env
+.env.*
+*.log
+dist
+build
+.next
+.turbo
+.cache
+.config/pxxl
+.pxxlignore
+pxxl-source.zip
+```
+
+To leave out more, add lines to `.pxxlignore` in the folder. It uses `.gitignore` syntax:
+
+```text .pxxlignore
+coverage
+*.mp4
+data/fixtures/
+```
+
+`pxxl init` writes a `.pxxlignore` with the defaults above so you can see them.
+
+<Warning>
+  The CLI rewrites `.pxxlignore` with the default list whenever it updates `pxxl.toml`: on `pxxl init`, `pxxl link`, `pxxl unlink` and after each `pxxl deploy`. Lines you added are lost. Until this is fixed, re-add them before each deploy, or keep large files out of the folder.
+</Warning>
+
+Also:
+
+- **Symbolic links** are skipped.
+- **Files that look like secrets stop the deploy**: names ending in `.pem` or `.key`, or containing `id_rsa`, `service-account` or `credentials.json`. The CLI prints `Refusing to package sensitive file: <path>`. Move the file out of the folder or add it to `.pxxlignore`.
+- **Size limits**: at most **12,000 files** and **220 MiB** of source before compression. Over that, the CLI stops and asks you to add entries to `.pxxlignore`.
+- **`.env` files are never uploaded.** Put your variables on Pxxl with `pxxl env push`, below.
+
+<Tip>
+  To upload an already-built static site as-is (for example a `dist` folder you built locally), deploy that folder directly: `pxxl deploy --dir dist --name my-site`. Inside it, the files aren't under a `dist/` path, so they aren't ignored.
+</Tip>
+
+## Add environment variables
+
+Your local `.env` isn't uploaded. Send its values to Pxxl, then deploy so the app picks them up:
+
+```bash
+pxxl env push            # reads .env, adds or updates each variable
+pxxl deploy
+```
+
+`pxxl env diff` shows what would change first, and `pxxl env add KEY value` sets one variable. Values are stored encrypted. More: [Environment variables](/deploy/environment-variables).
 
 ## Start from a template
+
+`pxxl init --new` copies a ready-to-deploy starter into a new folder, writes `pxxl.toml` and `.pxxlignore`, and offers to deploy it:
 
 ```bash
 pxxl init --new vite-react-pnpm --name my-app
@@ -37,28 +156,87 @@ cd my-app
 pxxl deploy
 ```
 
-Run `pxxl init --new` with no name to pick a template from a list.
+Leave out the template name to pick from a list. Available templates:
 
-## Link an existing project
+| Kind | Templates |
+| --- | --- |
+| Static and frontend | `vite-react-npm`, `vite-react-pnpm`, `vite-react-yarn`, `vite-react-bun`, `vue-vite-pnpm`, `astro-npm`, `static-cdn-gallery` |
+| Full-stack | `nextjs-pnpm`, `sveltekit-pnpm` |
+| Node.js APIs | `express-npm`, `express-pnpm`, `express-yarn`, `express-bun`, `fastify-pnpm`, `hono-bun`, `node-typescript-npm` |
+| Other languages | `go-http`, `python-fastapi`, `python-flask`, `python-django`, `rust-axum`, `php-basic` |
+| Docker and monorepos | `dockerfile-node`, `microservices-node`, `turbo-monorepo` |
 
-If the project already exists on Pxxl (for example, it deploys from GitHub):
+`pxxl init` flags:
+
+| Flag | What it does |
+| --- | --- |
+| `--new [template]` | Copy a template. Without a name, pick from a list. |
+| `--name <name>` | Project name. Defaults to the template or folder name. |
+| `--dir <path>` | Where to write the files. With `--new`, the default is a new folder named after the project. |
+| `--domain <suffix>` | Pxxl domain suffix, such as `pxxl.pro`. |
+| `--port <n>` | Port the app listens on. Default from the template, else `3000`. |
+| `--deploy` | Deploy right away without asking. |
+| `--no-deploy` | Don't deploy and don't ask. |
+
+`pxxl init` without `--new` writes `pxxl.toml` and `.pxxlignore` into the current folder, for an app you already have.
+
+## Link a project that already exists
+
+If the project already exists on Pxxl (for example it deploys from GitHub, or a teammate created it), link the folder instead of creating a new project:
 
 ```bash
 pxxl link
-pxxl logs -f
 ```
 
-`pxxl link` saves the project in `pxxl.toml`, so later commands in this folder use it.
+Pick the project from the list. `pxxl deploy`, `pxxl logs`, `pxxl env` and the other commands in this folder then use it. See [Link a folder to a project](/cli/overview#link-a-folder-to-a-project).
 
-## Useful next commands
+
+## After the deploy
 
 ```bash
-pxxl doctor              # check auth, git, config and build settings
-pxxl env push            # upload your .env file
-pxxl logs -f             # follow runtime logs
-pxxl dev                 # run locally with your Pxxl env vars
-pxxl domains connect example.com
+pxxl open --live         # open the live site
 pxxl open                # open the project in the dashboard
+pxxl logs -f             # follow runtime logs
+pxxl health              # status, URL and health check
+pxxl ls                  # this project's deployments
+pxxl rollback            # make the previous deployment live again
+pxxl domains connect example.com
 ```
 
-See [all CLI commands](/cli/commands).
+## If the deploy fails
+
+Your previous deployment, if there is one, stays live. Then:
+
+```bash
+pxxl errors              # what failed, grouped, with hints
+pxxl logs --build        # the full build log of the latest deployment
+```
+
+The usual causes:
+
+| Symptom | Fix |
+| --- | --- |
+| `Missing name. Add it to pxxl.toml or pass a CLI flag.` | Add `--name my-app` on the first deploy. |
+| The build can't find a file you have locally | It's ignored. Check `.pxxlignore` and the default list above. |
+| The build fails on a missing variable | Run `pxxl env push`, then deploy again. |
+| The app builds but never goes live | It must listen on the `PORT` variable and on `0.0.0.0`. See [Builds and deployments](/deploy/builds#your-app-must-listen-on-port). |
+| Wrong framework or commands detected | Set them in `pxxl.toml` or with `pxxl projects update`. See [Frameworks](/deploy/frameworks#when-detection-needs-help). |
+
+More fixes: [Deployment troubleshooting](/troubleshooting/deployments).
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="CLI overview" icon="terminal" href="/cli/overview">
+    Sign-in, linking, output, CI and global flags.
+  </Card>
+  <Card title="CLI commands" icon="list" href="/cli/commands">
+    Every command and flag.
+  </Card>
+  <Card title="Builds and deployments" icon="hammer" href="/deploy/builds">
+    What happens between upload and live.
+  </Card>
+  <Card title="Add a domain" icon="globe" href="/domains/overview">
+    Put your app on your own domain.
+  </Card>
+</CardGroup>

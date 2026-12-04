@@ -1,11 +1,19 @@
 ---
 title: "Functions"
-description: "Add HTTP handlers to a static site, Vercel-style."
+description: "Add API routes to a static site in JavaScript, TypeScript, Go or Python, Vercel-style. File routing, handlers, caching, limits per plan and errors."
 ---
 
-Functions turn files in a folder, such as `api/`, into HTTP endpoints next to your static frontend. Pxxl builds them with your site and serves both as one deployment. Existing Vercel `api/` handlers usually work without changes.
+Functions turn the files in a folder, `api/` by default, into HTTP endpoints next to your static frontend. Pxxl builds them with your site and serves both from one deployment and one domain, so your frontend calls `/api/...` without CORS. Existing Vercel `api/` handlers in JavaScript, TypeScript, Go and Python usually work without changes.
 
-Functions are on paid plans. They run on your project's compute and are not billed per request.
+Functions are on every plan, Free included. They run on your project's compute and aren't billed per request.
+
+## When to use Functions
+
+| Use Functions when | Use a web service when |
+| --- | --- |
+| You have a static frontend (Vite, React, Vue, Astro, plain HTML) and need a few API routes: a form handler, a webhook, an OG image, a proxy to a third-party API. | You have a full backend: Express, FastAPI, Django, Go `main`, Next.js. Or you need WebSockets, background work, or long requests. |
+
+Functions are for static sites only. A project with a server entry file, a start command, a server framework or a `Dockerfile` can't have them (`FUNCTIONS_SERVER_CONFLICT`).
 
 ## Turn them on
 
@@ -20,7 +28,9 @@ root = "api"      # folder with your handlers (default "api")
 prefix = "/api"   # URL prefix (default "/api")
 ```
 
-Commit `pxxl.toml` and your handler files, then deploy. Having an `api/` folder alone does nothing.
+Commit `pxxl.toml` and your handler files, then deploy. An `api/` folder alone does nothing.
+
+The one exception: a repository with a `vercel.json`, a `go.mod` and only Go or Python files in `api/` gets Functions turned on automatically, so a Vercel Go or Python project deploys as is.
 
 ## File to URL
 
@@ -30,83 +40,191 @@ Each file in `root` becomes a route under `prefix`:
 | --- | --- |
 | `api/index.ts` | `/api` |
 | `api/hello.ts` | `/api/hello` |
+| `api/users/index.go` | `/api/users` |
 | `api/users/[id].ts` | `/api/users/123` |
+| `api/auth/signup.py` | `/api/auth/signup` |
 
-- Extensions: `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`.
-- Files and folders starting with `_` (like `api/_lib`), `*.d.ts`, `*.test.*`, and `*.spec.*` are skipped. Use `_lib` for shared code.
-- Up to 8 folder levels. Your plan sets the number of routes: 25 on Plus, 50 on Pro, 100 on Enterprise.
+- **Extensions:** `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.go` and `.py`.
+- **One language per project.** All your routes must be JavaScript/TypeScript, or all Go, or all Python (`FUNCTIONS_MIXED_LANGUAGES`).
+- **Helpers aren't routes:** files and folders starting with `_` (such as `api/_lib/db.ts`), `*.d.ts`, `*.test.*` and `*.spec.*`, Go `_test.go` files, and Python `test_*.py`, `*_test.py` and `conftest.py`.
+- **Dynamic segments** like `[id]` work in JavaScript and TypeScript only, not yet in Go or Python.
+- Up to 8 folder levels deep.
 
 ## Write a handler
 
-Vercel-style:
+<Tabs>
+  <Tab title="TypeScript">
+    Vercel-style, with a default export:
 
-```ts api/hello.ts
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+    ```ts api/hello.ts
+    import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-export default function handler(req: VercelRequest, res: VercelResponse) {
-  res.status(200).json({ hello: req.query.name ?? "world" });
-}
-```
+    export default function handler(req: VercelRequest, res: VercelResponse) {
+      res.status(200).json({ hello: req.query.name ?? "world" });
+    }
+    ```
 
-Web-standard:
+    Or web-standard, with one export per method:
 
-```ts api/users/[id].ts
-export async function GET(request: Request) {
-  const id = new URL(request.url).pathname.split("/").pop();
-  return Response.json({ id });
-}
-```
+    ```ts api/users/[id].ts
+    export async function GET(request: Request) {
+      const id = new URL(request.url).pathname.split("/").pop();
+      return Response.json({ id });
+    }
+    ```
 
-`req` has `query`, `cookies`, and a parsed JSON `body`. `res` has `status()`, `json()`, `send()`, `redirect()`, `setHeader()`, `getHeader()`, `write()`, and `end()`. Named exports like `GET` and `POST` win over the default export.
+    `req` has `query`, `cookies` and a parsed JSON `body`. `res` has `status()`, `json()`, `send()`, `redirect()`, `setHeader()`, `getHeader()`, `write()` and `end()`. Named exports like `GET` and `POST` win over the default export. Dependencies come from your `package.json`.
+  </Tab>
+  <Tab title="Go">
+    Each file exports exactly one handler, as on Vercel:
 
-Read secrets from `process.env`. Set them in [environment variables](/deploy/environment-variables).
+    ```go api/hello.go
+    package handler
+
+    import (
+        "fmt"
+        "net/http"
+    )
+
+    func Handler(w http.ResponseWriter, r *http.Request) {
+        name := r.URL.Query().Get("name")
+        if name == "" {
+            name = "world"
+        }
+        fmt.Fprintf(w, "hello %s", name)
+    }
+    ```
+
+    - The package can be anything but `main`, such as `handler`.
+    - You need a `go.mod` in the `api/` folder or above it. Pxxl uses the Go version from its `toolchain` or `go` line.
+    - Your routes can import the module's own packages, `internal/` included.
+    - All routes compile into one binary. Timeouts, concurrency and caching work the same as for JavaScript.
+  </Tab>
+  <Tab title="Python">
+    A route file defines one of these, as on Vercel:
+
+    <CodeGroup>
+    ```python api/hello.py
+    from http.server import BaseHTTPRequestHandler
+
+    class handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.end_headers()
+            self.wfile.write(b"hello from python")
+    ```
+
+    ```python api/flask.py
+    from flask import Flask
+    app = Flask(__name__)
+
+    @app.route("/api/flask")
+    def index():
+        return {"framework": "flask"}
+    ```
+
+    ```python api/fast.py
+    from fastapi import FastAPI
+    app = FastAPI()
+
+    @app.get("/api/fast")
+    def index():
+        return {"framework": "fastapi"}
+    ```
+    </CodeGroup>
+
+    - A `class handler(BaseHTTPRequestHandler)`, a WSGI `app` (Flask) or an ASGI `app` (FastAPI, Starlette).
+    - Pxxl installs `requirements.txt` from the `api/` folder, or else from the project root.
+    - `print()` output goes to **Live Logs**.
+  </Tab>
+</Tabs>
+
+Read secrets from the environment (`process.env`, `os.Getenv`, `os.environ`). Set them in [environment variables](/deploy/environment-variables). Each function also gets `PXXL_FUNCTION_TIMEOUT_SECONDS`, `PXXL_FUNCTION_CONCURRENCY`, `PXXL_FUNCTION_MAX_BODY_BYTES` and `PXXL_DEPLOYMENT_ID`.
 
 ## Route a page to a function
 
-A rewrite can send page requests to a function. The browser keeps the original URL.
+A rewrite can send page requests to a function. The browser keeps the original URL:
 
-```toml
+```toml pxxl.toml
 [[rewrites]]
 source = "/:slug"
 destination = "/api/og?username=:slug"
 has_header = { key = "user-agent", regex = "(?i).*(twitterbot|whatsapp|discordbot).*" }
 ```
 
-A rewrite into `/api` must point at a function that exists, or the deploy fails.
+A rewrite into the prefix must point at a function that exists, or the deploy fails (`FUNCTION_REWRITE_TARGET_MISSING`). More in [Redirects, rewrites and headers](/deploy/routing).
 
 ## Cache responses
 
-Send `Cache-Control` with `s-maxage` and Pxxl caches the response (up to 1 hour):
+Send `Cache-Control` with `s-maxage` and Pxxl caches the response at the function's front door, for up to 1 hour:
 
 ```ts
 res.setHeader("Cache-Control", "public, s-maxage=300");
 ```
 
-Private responses, `no-store`, responses that set cookies, errors, and bodies over 1 MiB aren't cached. A new deploy starts with an empty cache.
+- Only `GET` and `HEAD` requests are cached, per path and query string.
+- Not cached: `private` or `no-store` responses, responses that set a cookie, error statuses, and bodies over 1 MB.
+- A new deployment starts with an empty cache.
 
 ## Limits
 
-| | Plus | Pro | Enterprise |
-| --- | --- | --- | --- |
-| Routes | 25 | 50 | 100 |
-| Timeout | 10 s | 30 s | 60 s |
-| Concurrent requests | 10 | 50 | 200 |
-| Requests per minute | 300 | 1,500 | 6,000 |
+| | Free | Plus | Pro | Enterprise |
+| --- | --- | --- | --- | --- |
+| Routes | 10 | 25 | 50 | 100 |
+| Timeout per request | 10 s | 10 s | 30 s | 60 s |
+| Concurrent requests per route | 5 | 10 | 50 | 200 |
+| Requests per minute | 60 | 300 | 1,500 | 6,000 |
+| Request body | 4 MB | 4 MB | 4 MB | 4 MB |
 
-Request bodies are limited to 4 MiB by default. Set lower limits, or per-route limits, in [`[functions]`](/reference/pxxl-toml#functions).
+- On **Free**, a site with Functions uses your one web service slot.
+- When a limit is hit, callers get `413` (body too large), `504` (timed out) or `503` with `Retry-After: 1` (too many requests at once).
+
+You can set lower limits, for all routes or per route, in `pxxl.toml`. Values above your plan's limits are lowered to them. `maxBodyBytes` takes 1,024 to 16,777,216 bytes.
+
+```toml pxxl.toml
+[functions]
+enabled = true
+timeoutSeconds = 5
+concurrency = 5
+rateLimitPerMinute = 120
+maxBodyBytes = 1048576
+
+[[functions.routes]]
+route = "/api/upload"
+timeoutSeconds = 10
+```
+
+Every key: [pxxl.toml reference](/reference/pxxl-toml#functions).
+
+## The Functions tab
+
+The project's **Functions** tab lists your routes with their limits, requests and errors, their logs, and a console to send a test request.
+
+<Frame>
+  <img src="/images/deploy/project-functions.jpeg" alt="The Functions tab of a Pxxl project, listing routes with their requests, errors and limits." />
+</Frame>
+
+Errors inside a handler go to **Live Logs**; callers get a generic error.
 
 ## When the deploy fails
+
+Your current deployment stays live. The build log names the problem:
 
 | Error | Meaning |
 | --- | --- |
 | `FUNCTIONS_NO_HANDLERS` | `root` has no handler files. |
-| `FUNCTIONS_SERVER_CONFLICT` | The project is a server app (Express, Next.js, Dockerfile, multiple services...). Functions are for static sites. |
-| `FUNCTIONS_TYPE_LOCKED` | The project was already deployed as a web service. |
-| `FUNCTIONS_PLAN_REQUIRED` | Functions need a paid plan. |
+| `FUNCTIONS_SERVER_CONFLICT` | The project is a server app (Express, Next.js, a `Dockerfile`, multiple services...). Functions are for static sites. |
+| `FUNCTIONS_TYPE_LOCKED` | The project was already deployed as a web service. Create a new project for the static site. |
+| `FUNCTIONS_MIXED_LANGUAGES` | Routes are in more than one language. |
+| `FUNCTIONS_ROUTE_LIMIT` | More routes than your plan allows. |
+| `FUNCTION_ROUTE_OVERRIDE_MISSING` | A `[[functions.routes]]` entry names a route that doesn't exist. |
 | `FUNCTION_REWRITE_TARGET_MISSING` | A rewrite points at a function that doesn't exist. |
+| `FUNCTIONS_PLAN_REQUIRED` | Your plan doesn't include Functions. |
+| `FUNCTION_DISCOVERY_RETRY` | Pxxl couldn't list the routes this time. Deploy again. |
 
-Your current deployment stays live. Errors inside a handler go to **Live Logs**; callers get a generic error. The **Functions** tab lists your routes and their limits.
+Go builds also fail if a route file is in package `main`, has no handler or more than one, or there's no `go.mod`.
 
 ## Coming from Vercel
 
-Keep your `api/` folder and handlers. Add the `[functions]` block above. Move routing from `vercel.json` to `pxxl.toml`, or keep `vercel.json` for routing only. See [Migrate from Vercel](/migrate/vercel).
+Keep your `api/` folder and handlers. Add the `[functions]` block above (Go and Python projects with a `vercel.json` don't need it). Move routing from `vercel.json` to `pxxl.toml`, or keep `vercel.json` for routing only. See [Migrate from Vercel](/migrate/vercel).

@@ -1,93 +1,321 @@
 ---
 title: "CLI"
-description: "Install the pxxl CLI, sign in, and learn how it finds your project."
+description: "Install the pxxl CLI, sign in, link a folder to a project, and use it in scripts and CI."
 ---
 
-The `pxxl` CLI deploys folders, manages projects, variables, domains, databases, cron jobs, tunnels, webhooks, and servers.
+The `pxxl` CLI deploys and runs your apps from the terminal. It ships a folder, streams the build, follows logs, manages environment variables, domains, databases, cron jobs, storage, sandboxes, tunnels, webhooks and your own servers. Anything you can do in the dashboard for a project, you can script with `pxxl`.
+
+Use the CLI when you want to deploy a local folder without a Git provider, when you live in the terminal, or when a CI job or a coding agent needs to deploy and check on an app. For a guided first deploy, see [Deploy with the CLI](/get-started/cli). For every command and flag, see [CLI commands](/cli/commands).
 
 ## Install
 
-```bash
-npm install -g @pxxlapp/pxxl
-```
+The CLI is the npm package `@pxxlapp/pxxl`. It needs **Node.js 18 or newer**. Install it globally so the `pxxl` command is on your `PATH`:
 
-The same package is also the [JavaScript SDK](/integrations/sdk/overview).
+<Tabs>
+  <Tab title="npm">
+    ```bash
+    npm install -g @pxxlapp/pxxl
+    ```
+  </Tab>
+  <Tab title="pnpm">
+    ```bash
+    pnpm add -g @pxxlapp/pxxl
+    ```
+  </Tab>
+  <Tab title="Yarn">
+    ```bash
+    yarn global add @pxxlapp/pxxl
+    ```
+  </Tab>
+  <Tab title="Bun">
+    ```bash
+    bun add -g @pxxlapp/pxxl
+    ```
+  </Tab>
+  <Tab title="Without installing">
+    Run any command once with `npx`. Nothing is installed globally:
+    ```bash
+    npx -y @pxxlapp/pxxl@latest deploy
+    ```
+  </Tab>
+</Tabs>
+
+Check that it works:
 
 ```bash
 pxxl --version
-pxxl help
-pxxl help deploy     # help for one area
 ```
+
+```text
+0.7.0
+```
+
+`pxxl version` and `pxxl -v` print the same thing. The same package is also the [JavaScript SDK](/integrations/sdk/overview), so `import { Pxxl } from "@pxxlapp/pxxl"` works in any project that has it as a dependency.
+
+<Note>
+  If your shell says `pxxl: command not found` after a global install, your package manager's global bin folder isn't on your `PATH`. Run `npm prefix -g` and add its `bin` folder (on Windows, the folder itself) to `PATH`, then open a new terminal.
+</Note>
+
+### Set up your coding agent
+
+If you use Claude Code, Codex, Cursor or OpenCode, one command installs the CLI and teaches your agents how to deploy on Pxxl:
+
+```bash
+npx -y @pxxlapp/pxxl@latest setup agent
+```
+
+It installs `pxxl` globally and adds the Pxxl skill to every agent it finds on your machine. It's safe to run again.
+
+| Flag | What it does |
+| --- | --- |
+| `--agent <names>` | Only set up these agents, comma separated: `claude`, `codex`, `cursor`, `opencode`. |
+| `--api-key <key>` | Also sign the CLI in, like `pxxl login --api-key`. |
+| `--mcp-key <key>` | Also register the [Pxxl MCP server](/ai/mcp) in each agent. The key is checked first. You can set `PXXL_MCP_KEY` instead. MCP keys are on Plus and above. |
+| `--no-global` | Don't install the CLI globally. |
+| `--dry-run` | Show what would change and change nothing. |
+
+## Upgrade
+
+Run the same install command again to get the latest version:
+
+```bash
+npm install -g @pxxlapp/pxxl@latest
+```
+
+Use the command that matches how you installed it (`pnpm add -g`, `yarn global add`, `bun add -g`). With `npx`, the `@latest` tag always fetches the newest version. What changed in each release is in the [CLI changelog](https://github.com/pxxlspace/pxxlspace/blob/main/CHANGELOG.md).
+
+If a global install fails with `EACCES`, your npm global folder is owned by root. Don't use `sudo`: point npm at a folder you own with `npm config set prefix ~/.npm-global`, add `~/.npm-global/bin` to `PATH`, and install again. A Node version manager such as nvm or fnm avoids this altogether.
 
 ## Sign in
 
-Create an API key in **Settings > Developer > API keys**, then:
+The CLI signs in with an API key. Keys belong to your account and act with your permissions.
+
+<Steps>
+  <Step title="Create an API key">
+    In the dashboard, open **Settings > Developer > API keys** and choose **New API key**. Give it a name you'll recognise later, such as `laptop` or `github-actions`, and create it. Copy the key: it starts with `pxxl_` and is shown only once.
+  </Step>
+  <Step title="Save it">
+    ```bash
+    pxxl login --api-key pxxl_your_key
+    ```
+    `-k` is short for `--api-key`. The CLI checks the key with Pxxl before it saves anything, then prints the account it belongs to:
+    ```text
+    ✓ Saved Pxxl credentials to /Users/you/.config/pxxl/config.json
+    ```
+  </Step>
+  <Step title="Check who you are">
+    ```bash
+    pxxl whoami
+    ```
+    Shows the account, the key's scope, and the selected team, if any. `pxxl status` is the same command.
+  </Step>
+</Steps>
+
+### Where credentials are stored
+
+`pxxl login` writes your key, and the team you pick with `pxxl team use`, to one JSON file that only your user can read (mode `0600`):
+
+| System | Path |
+| --- | --- |
+| macOS and Linux | `~/.config/pxxl/config.json` |
+| Linux with `XDG_CONFIG_HOME` set | `$XDG_CONFIG_HOME/pxxl/config.json` |
+| Windows | `%USERPROFILE%\.config\pxxl\config.json` |
+
+`pxxl logout` deletes the saved key and team. To use a different key for a single command, set `PXXL_API_KEY`: it always wins over the saved key.
+
+<Warning>
+  Treat API keys like passwords. Never commit them, paste them into issues, or put them in `pxxl.toml`. If a key leaks, delete it in **Settings > Developer > API keys** and create a new one.
+</Warning>
+
+## Link a folder to a project
+
+Most commands act on one project. Instead of passing its id every time, link the folder once:
 
 ```bash
-pxxl login --api-key pxxl_your_key
-pxxl whoami
+cd my-app
+pxxl link
 ```
 
-The key is checked, then saved to `~/.config/pxxl/config.json` (readable only by you). `pxxl logout` deletes that file.
-
-In CI, skip `login` and set the key as an environment variable:
+`pxxl link` lists your projects (newest 20, and you can type a name instead of a number). If a project has the same name as the folder, it offers that one first. You can also pass the project directly:
 
 ```bash
-export PXXL_API_KEY=pxxl_your_key
-pxxl deploy --yes --no-wait
+pxxl link my-app          # a project id or name
+pxxl link --yes           # accept the matching project without asking
 ```
+
+The link is saved in `pxxl.toml` in the folder:
+
+```toml pxxl.toml
+projectId = "cm4abc123..."
+name = "my-app"
+projectUrl = "https://my-app.pxxl.pro"
+```
+
+`pxxl deploy` and `pxxl init` write the same keys, plus `deploymentId`, `deploymentUrl` and `lastDeployedAt` after each deploy. The project id isn't a secret, so it's fine to commit `pxxl.toml`: everyone who clones the repo and has access to the project then uses the same one. The same file holds your build and routing settings; see the [pxxl.toml reference](/reference/pxxl-toml).
+
+`pxxl unlink` removes `projectId`, `deploymentId` and `deploymentUrl` and leaves the rest of the file alone.
+
+## Which project a command uses
+
+Commands that act on a project pick it in this order:
+
+1. A project id given as an argument or with `--project <id>`.
+2. `projectId` in `pxxl.toml` in the current folder, or in the folder given with `--dir <path>`.
+3. A picker of your projects, if you're in an interactive terminal.
+
+In a script or CI job (no terminal attached), there's no picker: the command fails with `... is required. Pass a value as a CLI argument or run in an interactive terminal.` Link the folder or pass `--project`.
+
+## Teams
+
+Projects can belong to your personal account or to a team (called a spaceship in the dashboard). Pick the team the CLI acts in:
+
+```bash
+pxxl team list            # teams you belong to, with your role
+pxxl team use <team-id>   # leave the id out to pick from a list
+pxxl team current         # the selected team
+pxxl team clear           # back to your personal account
+```
+
+The selection is saved in the same config file as your key. Set `PXXL_TEAM_ID` to override it for one run, or pass `--team <id>` to commands that list things, such as `pxxl projects list --team <id>`.
+
+## Output
+
+By default the CLI prints tables, colours and spinners for people. Two things change that:
+
+- **`--json`** prints the raw API response instead, on every command that returns data. Pipe it to `jq`:
+  ```bash
+  pxxl projects list --json | jq -r '.projects[].name'
+  ```
+- **No terminal.** When output isn't a terminal (a pipe, a file, a CI log) or `NO_COLOR` is set, colours and spinners are turned off, and questions get their default answer or fail (see [Which project a command uses](#which-project-a-command-uses)).
+
+Piping into `head` or similar is safe: the CLI exits quietly when the reader closes early.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | The command worked. For `pxxl deploy`, `rebuild`, `rollback` and `watch`: the deployment went live. |
+| `1` | Something failed: a bad argument, an API error, or a deployment that failed or was cancelled. The message is on stderr. |
+
+`pxxl dev` exits with your dev server's exit code, and `pxxl sandbox exec` with the command's.
+
+## Global flags
+
+These flags work on most commands. Write them as `--flag value` (with a space).
+
+| Flag | What it does |
+| --- | --- |
+| `--json` | Print raw JSON. |
+| `--project <id>` | Use this project instead of the linked one. |
+| `--dir <path>` | Read `pxxl.toml` from, or deploy, this folder instead of the current one. |
+| `--team <id>` | List or create in this team for one run. |
+| `--yes` | Skip confirmation prompts. Required for destructive commands such as `pxxl rm` in scripts. |
+| `--no-wait` | Start a deployment and exit without following the build. |
+| `--quiet` | Follow a build but hide its log lines. Only the result is printed. |
+| `-h`, `--help` | Help for a command or area, such as `pxxl deploy --help`. Also `pxxl help <area>`. |
 
 ## Environment variables
 
 | Variable | What it does |
 | --- | --- |
-| `PXXL_API_KEY` | API key. Overrides the saved one. |
-| `PXXL_TEAM_ID` | Team (spaceship) to act in. Overrides `pxxl team use`. |
-| `NO_COLOR` | Turns off colour and spinners. |
+| `PXXL_API_KEY` | API key to use. Overrides the key saved by `pxxl login`. |
+| `PXXL_TEAM_ID` | Team to act in. Overrides `pxxl team use`. |
+| `PXXL_MCP_KEY` | MCP key for `pxxl setup agent --mcp-key`. |
+| `PXXL_RESELLER_KEY` | Reseller key (`pxxl_rsl_...`) for `pxxl domains reseller`. See [Domain reseller](/tools/domain-reseller). |
+| `NO_COLOR` | Any value turns off colours and spinners. |
+| `XDG_CONFIG_HOME` | Where the config folder lives. Default `~/.config`. |
 
-## How the CLI finds your project
+## Files the CLI reads and writes
 
-Commands that act on a project look in this order:
-
-1. The `--project <id>` flag (or a project id argument).
-2. `projectId` in `pxxl.toml` in the current folder (or `--dir`).
-3. A picker, if you're in an interactive terminal.
-
-`pxxl deploy`, `pxxl init`, and `pxxl link` write `projectId` to `pxxl.toml`. `pxxl unlink` removes it.
-
-## Teams
-
-Projects can belong to you or to a team (called a spaceship).
-
-```bash
-pxxl team list
-pxxl team use <team-id>
-pxxl team current
-pxxl team clear
-```
-
-Most commands also take `--team <id>` for a single run.
-
-## Common flags
-
-| Flag | Meaning |
+| File | What it's for |
 | --- | --- |
-| `--json` | Print raw JSON. Good for scripts. |
-| `--project <id>` | Use this project instead of the linked one. |
-| `--dir <path>` | Use this folder instead of the current one. |
-| `--team <id>` | Act in this team. |
-| `--yes` | Skip confirmations. |
-| `--no-wait` | Don't follow the build. |
-| `--quiet` | Hide streamed log lines. |
-
-Write flags as `--flag value`. Some commands also accept `--flag=value`, but the space form always works.
-
-## Files the CLI uses
-
-| File | Purpose |
-| --- | --- |
-| `pxxl.toml` | Project settings and the linked `projectId`. See [pxxl.toml](/reference/pxxl-toml). |
-| `.pxxlignore` | Files to leave out of uploads. See [.pxxlignore](/reference/pxxl-toml#pxxlignore). |
+| `pxxl.toml` | The linked `projectId`, plus build, routing and function settings. Written by `init`, `link` and `deploy`. Commit it. |
+| `.pxxlignore` | Files to leave out of `pxxl deploy` uploads, in `.gitignore` syntax. Written by `pxxl init`, and rewritten with the defaults whenever the CLI updates `pxxl.toml`. See [What gets uploaded](/get-started/cli#what-gets-uploaded). |
+| `.env` | Read by `pxxl env push` and `pxxl env diff` (change it with `--file`). Never uploaded by `pxxl deploy`. |
+| `.env.local` | Written by `pxxl env pull`, mode `0600`. |
 | `~/.config/pxxl/config.json` | Your API key and selected team. |
 
-Next: [all commands](/cli/commands).
+## Use the CLI in CI
+
+In CI, don't run `pxxl login`. Store the key as a secret in your CI provider and expose it as `PXXL_API_KEY`. Pass every value a prompt would ask for, and `--yes`:
+
+<Tabs>
+  <Tab title="GitHub Actions">
+    ```yaml .github/workflows/deploy.yml
+    name: Deploy to Pxxl
+    on:
+      push:
+        branches: [main]
+
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: actions/setup-node@v4
+            with:
+              node-version: 22
+          - run: npm install -g @pxxlapp/pxxl
+          - run: pxxl deploy --yes -m "${{ github.event.head_commit.message }}"
+            env:
+              PXXL_API_KEY: ${{ secrets.PXXL_API_KEY }}
+    ```
+  </Tab>
+  <Tab title="GitLab CI">
+    ```yaml .gitlab-ci.yml
+    deploy:
+      image: node:22
+      only: [main]
+      script:
+        - npm install -g @pxxlapp/pxxl
+        - pxxl deploy --yes -m "$CI_COMMIT_TITLE"
+      variables:
+        PXXL_API_KEY: $PXXL_API_KEY
+    ```
+  </Tab>
+  <Tab title="Any shell">
+    ```bash
+    export PXXL_API_KEY=pxxl_your_key
+    npx -y @pxxlapp/pxxl@latest deploy --yes --project <project-id>
+    ```
+  </Tab>
+</Tabs>
+
+A few things to know:
+
+- **Commit `pxxl.toml`** (with `projectId`) so CI deploys to the same project, or pass `--project <id>`. Without either, `pxxl deploy` fails with `Missing name`, or tries to create a new project on every run if you pass `--name`.
+- `pxxl deploy` waits for the build and **exits with `1` if the deployment fails**, so the job fails too. Add `--no-wait` to return as soon as the upload is accepted, or `--quiet` to keep the build log out of the CI output.
+- If your repository is connected to GitHub or GitLab in Pxxl, every push already deploys. You don't need the CLI in CI for that; use it for extra steps such as `pxxl watch --once` (wait for the push's build) or `pxxl env push`.
+- Use a separate API key per CI system, so you can delete one without breaking the others.
+
+## Troubleshooting
+
+| Message | What to do |
+| --- | --- |
+| ``Run `pxxl login --api-key <key>` or set PXXL_API_KEY.`` | You're not signed in. Run `pxxl login`, or set `PXXL_API_KEY` in CI. |
+| `Pxxl request failed with 401` or `Invalid API key` | The key was deleted or mistyped. Create a new one and run `pxxl login` again. |
+| `Could not reach Pxxl Gateway` | Check your internet connection, proxy or VPN. `pxxl doctor` tests the connection. |
+| `Missing name. Add it to pxxl.toml or pass a CLI flag.` | A first deploy needs a project name. Use `pxxl deploy --name my-app`, or run `pxxl init` first. |
+| `Choose project is required...` | No linked project and no terminal for a picker. Run `pxxl link` or pass `--project <id>`. |
+| `Refusing to package sensitive file: ...` | The folder has a file that looks like a private key or credentials. Move it out or add it to `.pxxlignore`. |
+| `Refusing to package more than 12000 files` or `220 MiB` | Add large folders (build output, caches, media) to `.pxxlignore`. |
+| `Unknown command: ...` | Check the spelling with `pxxl help`, or upgrade: the command may be newer than your CLI. |
+
+`pxxl doctor` checks your key, your connection to Pxxl, Git, `pxxl.toml`, `.pxxlignore`, the package manager, build and start commands, env files and upload size in one go. Run it first when something's off.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Deploy with the CLI" icon="rocket" href="/get-started/cli">
+    A first deploy from a local folder, step by step.
+  </Card>
+  <Card title="CLI commands" icon="terminal" href="/cli/commands">
+    Every command and flag.
+  </Card>
+  <Card title="pxxl.toml" icon="file-code" href="/reference/pxxl-toml">
+    Build, routing and function settings in your repo.
+  </Card>
+  <Card title="JavaScript SDK" icon="code" href="/integrations/sdk/overview">
+    The same features from your own code.
+  </Card>
+</CardGroup>

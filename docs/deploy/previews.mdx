@@ -1,0 +1,75 @@
+---
+title: "Preview deployments"
+description: "A live URL for every GitHub pull request, with its own variables, torn down when the pull request closes."
+---
+
+With previews, every pull request on GitHub gets its own deployment with its own URL. Reviewers can click through the change before it's merged, and production doesn't change until you merge.
+
+Previews are on paid plans, for projects deployed from GitHub.
+
+## How it works
+
+<Steps>
+  <Step title="Open a pull request">
+    Open a pull request against the branch your project deploys, such as `main`.
+  </Step>
+  <Step title="Pxxl builds it">
+    Pxxl builds the pull request's latest commit through the same [pipeline](/deploy/builds) as production, starting from the production branch's build cache.
+  </Step>
+  <Step title="Get the URL">
+    The preview goes live at its own random address. On GitHub, the pull request shows the deployment and a **Pxxl** commit status, with a link to the preview.
+  </Step>
+  <Step title="Push more commits">
+    Each new commit on the pull request redeploys the same preview, at the same URL.
+  </Step>
+  <Step title="Merge or close">
+    When the pull request is merged or closed, Pxxl stops the preview, removes its URL and deletes its build cache. A merge then deploys to production like any push.
+  </Step>
+</Steps>
+
+A project's previews show in its **Overview**, and their builds and logs on its **Deployments** tab.
+
+## Turn previews on or off
+
+Previews follow **Settings > Deployments > Auto-deploy**: when a project deploys on push, its pull requests get previews. Turn Auto-deploy off and neither pushes nor pull requests deploy.
+
+A preview starts when a pull request is opened, reopened, marked ready for review, or gets a new commit.
+
+## Variables in previews
+
+A preview doesn't get your production variables by default. A pull request can come from anyone who can push to the repository, and you don't want its code to reach your production database or payment keys.
+
+Instead, previews get the project's **preview variables**. Add them in the **Secrets** tab under **Preview Variables**, with test values such as a staging `DATABASE_URL` or a test API key.
+
+<Frame>
+  <img src="/images/deploy/project-preview-variables.jpeg" alt="The Preview Variables panel in a Pxxl project's Secrets tab." />
+</Frame>
+
+If you trust everyone who opens pull requests and want previews to use the production values, turn on **Settings > Deployments > Sync PR previews with project variables**. More: [Environment variables](/deploy/environment-variables#preview-variables).
+
+## Pull requests from forks
+
+A pull request from a fork, by someone who isn't an owner, member or collaborator on the repository, isn't built straight away. It waits for your approval, and you get a notification: **PR #N preview needs your approval**. In the project's **Overview**, the preview shows **needs approval**. Read the change, then choose **Approve and build**.
+
+Every new commit on a fork's pull request needs approval again. That way, nobody outside your team can run code on your account or read your preview variables without you looking first.
+
+## Protect previews
+
+To keep previews private, turn on password protection in **Settings > Protection** and choose **Preview only**. Visitors to a preview then need the password, while production stays public. Plus and up.
+
+## Limits
+
+- **5 open previews per project.** A sixth pull request's preview is held with **preview limit**. Close a preview or merge a pull request, then choose **Try again** on the held one.
+- **Idle previews close after 30 days.** A preview with no new commits for 30 days is stopped.
+- Preview builds use your plan's build minutes, like any build.
+- Previews are for GitHub projects. GitLab, Pxxl Drop, Docker and CLI projects don't get them.
+
+## Previews from the CLI
+
+Without GitHub, you can get a similar flow by deploying a branch to a second project:
+
+```bash
+pxxl deploy --name my-app-staging
+```
+
+Give it its own variables with `pxxl env push`, and promote by deploying the same code to your main project.

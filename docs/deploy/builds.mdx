@@ -1,70 +1,271 @@
 ---
 title: "Builds and deployments"
-description: "How Pxxl builds your code, the two project types, and what happens when a deploy fails."
+description: "What happens between a push and a live URL: the build pipeline, statuses, health checks, the build cache and the build settings."
 ---
+
+Every deployment goes through the same pipeline, whether it starts from a Git push, a `pxxl deploy`, a Pxxl Drop upload or a redeploy. Pxxl gets your source, builds it in an isolated builder, starts the new version next to the old one, checks it's healthy, and only then moves traffic over. If anything fails along the way, the version that's live stays live.
 
 ## Two project types
 
 | Type | What it is | Needs |
 | --- | --- | --- |
-| **Web Service** | A process that keeps running and answers HTTP requests. APIs, SSR apps, Next.js, Django, Go. | A start command. Listen on `$PORT` and bind to `0.0.0.0`. |
-| **Static App** | Files only. Vite, React, Vue, Astro builds, plain HTML. | An output folder with `index.html`. No server. |
+| **Web service** | A process that keeps running and answers requests: APIs, SSR apps, Next.js, Django, Rails, Go. | A start command. Listen on `$PORT` on `0.0.0.0`. |
+| **Static site** | Files only: Vite, React, Vue, Astro or Angular builds, plain HTML. Served from the Pxxl Edge. | An output folder with an `index.html`. No server. |
 
-Pxxl picks the type from your code. A server framework or a start command means Web Service. HTML or a static framework means Static App. Docker and WordPress sources are always Web Services.
+Pxxl picks the type from your code. A server framework, a start command or a server entry file (`server.js`, `main.go`, `app.py`...) makes a web service. HTML or a static framework makes a static site. Docker, Dockerfile and WordPress sources are always web services. A static site can also have [Functions](/deploy/functions) for its API routes.
 
-## Build settings
+On Free you get 1 web service and 4 static sites. Paid plans count every project together: 100 on Plus, 500 on Pro and 999 on Enterprise.
 
-Pxxl detects these and shows them before you deploy. Change any of them in the form or in [`pxxl.toml`](/reference/pxxl-toml).
-
-<Frame>
-  <img src="/images/deploy-build-configuration.jpeg" alt="Pxxl build configuration screen with project setup, services, Node version and environment variables." />
-</Frame>
-
-| Setting | Example |
-| --- | --- |
-| Base directory | `apps/web` |
-| Package manager | `pnpm` |
-| Runtime version | Node `22` |
-| Install command | `pnpm install --frozen-lockfile` |
-| Build command | `pnpm build` |
-| Start command | `node dist/server.js` |
-| Output directory | `dist` |
-| Port | `3000` |
-| Region | `eu-central` |
-
-## What happens on deploy
+## The pipeline
 
 <Steps>
   <Step title="Source">
-    Pxxl clones the commit, or receives your upload or image.
+    Pxxl clones the commit from GitHub or GitLab, or unpacks your CLI or Pxxl Drop upload, or pulls your Docker image.
   </Step>
   <Step title="Build">
-    It runs the install and build commands in an isolated builder and streams the log.
+    In an isolated builder, Pxxl [detects the framework](/deploy/frameworks), restores the [build cache](#build-cache), and runs your install and build commands, or builds your `Dockerfile`. Every line streams to the build log.
   </Step>
-  <Step title="Publish">
-    A Static App is uploaded to the edge as a new release. A Web Service starts in a container.
+  <Step title="Package and publish">
+    A static site's output folder is uploaded to the Pxxl Edge as a new release. A web service is packaged into an image and stored, so it can be rolled back to later without a rebuild.
   </Step>
-  <Step title="Health check">
-    A Web Service must answer on its port before it gets traffic.
+  <Step title="Pre-deploy command">
+    If you set one, it runs once, before the new version gets traffic. Database migrations go here. See [Pre-deploy command](#pre-deploy-command).
   </Step>
-  <Step title="Live">
-    Traffic moves to the new version. The old one keeps running until then, so there's no downtime.
+  <Step title="Start and health check">
+    The new version starts next to the current one. It must answer its [health check](#health-checks) before it gets any traffic.
+  </Step>
+  <Step title="Switch traffic">
+    Traffic moves to the new version. The previous one stays on standby for 25 seconds; if the new version crashes in that time, traffic goes back to it.
   </Step>
 </Steps>
 
+Visitors never see a half-deployed app: until the switch, the old version answers every request.
+
+<Frame>
+  <img src="/images/deploy/project-build-log.jpeg" alt="A build log in the Pxxl dashboard: setup, build, package and publish stages, then the app answering on its port and traffic switching." />
+</Frame>
+
+## Deployment statuses
+
+The **Deployments** tab lists every deployment with its status:
+
+| Status | Meaning |
+| --- | --- |
+| **Queued** | Waiting for a builder. Builds of one project run one at a time, in order. |
+| **Waiting for CI** | [Wait for CI](#wait-for-ci) is on, and Pxxl is waiting for the commit's GitHub checks. |
+| **Building** | Installing and building. |
+| **Deploying** | The build is done; the new version is starting and being health-checked. |
+| **Live** | Serving traffic. |
+| **Failed** | The build, pre-deploy command or health check failed. The previous version is still live. |
+| **CI failed** / **CI timed out** | A GitHub check failed, or the checks didn't finish within 60 minutes. Nothing was built. |
+| **Cancelled** | Cancelled by you, or stopped by the 30-minute build limit. |
+| **Replaced** | A newer deployment went live before this one finished. |
+
+## Build limits
+
+| | Free | Plus | Pro | Enterprise |
+| --- | --- | --- | --- | --- |
+| Build minutes per month | 300 | 2,000 | 5,000 | 15,000 |
+| Rollback window | none | 30 days | 60 days | 60 days |
+| Blue-green deployments | no | no | yes | yes |
+
+- **A build can run for at most 30 minutes.** After that it's cancelled, and the deployment shows "build exceeded 30 minute timeout".
+- **One build per project at a time.** A push that arrives during a build waits for it.
+
+## Your app must listen on PORT
+
+A web service gets its port in the `PORT` environment variable. Listen on that port, on all interfaces (`0.0.0.0`), not `localhost` or `127.0.0.1`:
+
+<CodeGroup>
+```js Node.js
+const port = process.env.PORT || 3000;
+app.listen(port, "0.0.0.0");
+```
+
+```python Python
+# uvicorn
+uvicorn main:app --host 0.0.0.0 --port $PORT
+# gunicorn
+gunicorn app:app --bind 0.0.0.0:$PORT
+```
+
+```go Go
+port := os.Getenv("PORT")
+if port == "" {
+    port = "3000"
+}
+http.ListenAndServe(":"+port, nil)
+```
+
+```bash Next.js
+next start -H 0.0.0.0 -p $PORT
+```
+</CodeGroup>
+
+The port your app should use is set under **Port** when you create the project, and in **Settings > General** later. An app that listens anywhere else builds fine, but never answers its health check, so it never goes live.
+
+## Health checks
+
+Before a new version of a web service gets traffic, Pxxl checks it's up. Set how in **Settings > Health check**:
+
+- **Port check** (default): the app must accept connections on its port.
+- **HTTP check**: turn on **Check an HTTP endpoint** and set a **Health path** such as `/health`, a **Method** (`GET` or `HEAD`) and the **Expected status** (default `200`). The status must match exactly; redirects aren't followed.
+
+Each probe waits up to 2 seconds. Your app has up to **5 minutes** to answer the first time, which leaves room for slow starts like loading a model or warming a cache. If the process exits instead, the deployment fails at once.
+
+An HTTP check is worth it when your app can be "up" but broken, for example when it can't reach its database. Make the health route check what matters and return an error status when it fails:
+
+```js
+app.get("/health", async (req, res) => {
+  try {
+    await db.query("select 1");
+    res.sendStatus(200);
+  } catch {
+    res.sendStatus(503);
+  }
+});
+```
+
+## Build settings
+
+Most settings are detected. You see them when you create a project, under **Additional build settings**, and can change them later in the project's **Settings**, or keep them in [`pxxl.toml`](/reference/pxxl-toml) in your repo.
+
+<Frame>
+  <img src="/images/deploy/deploy-additional-settings.jpeg" alt="The Additional build settings section of the Pxxl deploy form, with commands, working directory, health check, blue-green deployment and multiple services." />
+</Frame>
+
+| Setting | Example | Where to change it |
+| --- | --- | --- |
+| Install command | `pnpm install --frozen-lockfile` | Settings > Build |
+| Build command | `pnpm build` | Settings > Build |
+| Start command | `node dist/server.js` | Settings > Build |
+| Output directory (static) | `dist` | Settings > Build |
+| Base directory | `apps/web` | Settings > Git |
+| Branch | `main` | Settings > Git |
+| Port | `3000` | Settings > General |
+| Region | Automatic | Settings > General (paid plans) |
+
+A value you set wins over what Pxxl detects. Leave a field empty to keep the detected value.
+
+### Pre-deploy command
+
+**Settings > Build > Pre-deploy command** runs one command, such as `npm run migrate` or `python manage.py migrate`, after the build and before the new version gets traffic. It runs once per deployment, in a one-off container of the new build, with the project's environment variables.
+
+- If it fails, the deployment fails and the current version keeps serving.
+- [Rollbacks](/deploy/rollbacks) don't run it again.
+- Write migrations that the old version can live with for a moment, since it keeps serving while the new one starts.
+
+### Watch paths
+
+In a monorepo, you may not want every push to deploy every project. **Settings > Build > Watch paths** takes one glob per line. A push deploys only if it changes a file that matches:
+
+```text
+apps/web/**
+packages/ui/**
+!**/*.md
+```
+
+`**` matches any number of folders, and a line starting with `!` excludes. A force push always deploys.
+
+### Deploy ignore word
+
+Set a word in **Settings > Build**, such as `[skip pxxl]`. A push whose commit message contains it doesn't deploy. Paid plans.
+
+### Wait for CI
+
+Turn on **Settings > Build > Wait for CI** to deploy a GitHub push only after its checks pass. Pxxl checks the commit's status every 20 seconds:
+
+- All checks pass: the build starts.
+- A check fails: the deployment stops as **CI failed**.
+- Checks still running after 60 minutes: **CI timed out**.
+- A push with no checks at all deploys after 2 minutes.
+
+<Frame>
+  <img src="/images/deploy/settings-build-triggers.jpeg" alt="Project Settings, Build: watch paths, deploy ignore word and the Wait for CI toggle." />
+</Frame>
+
+## Build cache
+
+Pxxl keeps a build cache per project (and per service in a monorepo), so the next build doesn't download and compile everything again. It holds:
+
+- Package manager stores: npm, pnpm, Yarn and Bun, pip and uv, Go modules.
+- Framework caches: `.next/cache`, `.turbo`, `node_modules/.cache`.
+- For Dockerfile builds, the layers of earlier builds and `RUN --mount=type=cache` folders.
+
+The cache is restored before your install command and saved after a successful build. A cache that isn't used for 30 days expires. [Preview deployments](/deploy/previews) start from the production branch's cache, and a preview's cache is deleted when its pull request closes.
+
+If a build behaves oddly after a dependency change, build once without the cache:
+
+- **One build:** choose **Redeploy** in the project header and turn off **Use build cache**.
+- **Clear it for good:** **Settings > Build > Clear build cache**. The next deployment builds from scratch and saves a new cache.
+
+<Frame>
+  <img src="/images/deploy/settings-build.jpeg" alt="Project Settings, Build: build commands, pre-deploy command and the build cache card with its size and a Clear build cache button." />
+</Frame>
+
+## Dockerfile builds
+
+If your base directory has a `Dockerfile` (or `Containerfile`), Pxxl builds it instead of detecting a framework. The base directory is the build context.
+
+```dockerfile
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22-alpine
+WORKDIR /app
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules ./node_modules
+ENV PORT=3000
+CMD ["node", "dist/server.js"]
+```
+
+- **Multi-stage builds** work, including `COPY --from`.
+- **Your environment variables are not build args.** They're set when the container runs, not during `docker build`. An `ARG` only gets the default written in the Dockerfile. If your build needs a value, read it at run time or bake a non-secret default into the Dockerfile.
+- **The port** comes from the project's **Port** setting. Your app must still listen on `$PORT` and `0.0.0.0`.
+- **Base images** are pulled from public registries. To run a private image you already built, use the **Docker image** source with a [registry login](/deploy/sources#docker-image).
+- `RUN --mount=type=cache` mounts are kept between builds.
+
+## Redeploy, rebuild and cancel
+
+| Action | Where | What it does |
+| --- | --- | --- |
+| **Redeploy** | Project header | Builds the latest commit again. Turn off **Use build cache** for a clean build, or pick **Deploy a specific commit**. |
+| **Rebuild same commit** | Deployments tab, row menu | Builds that deployment's commit again. |
+| **Rollback** | Deployments tab, row menu | Makes an earlier build live again, without building. See [Rollbacks](/deploy/rollbacks). |
+| **Cancel deployment** | Deployments tab, row menu | Stops a queued or running build. The live version doesn't change. |
+
+<Frame>
+  <img src="/images/deploy/project-deployments-menu.jpeg" alt="The row menu of a deployment in the Deployments tab: View logs, View repo, Rebuild same commit, Rollback, Cancel deployment and Copy deployment ID." />
+</Frame>
+
+From the CLI: `pxxl redeploy`, `pxxl rollback` and `pxxl cancel`. See [CLI commands](/cli/commands#deploy).
+
+## Automatic deploys
+
+With a GitHub or GitLab project, every push to the deploy branch starts a deployment. Pushes to other branches don't touch production; on GitHub, pull requests get a [preview deployment](/deploy/previews).
+
+To stop deploying on push for a while, turn off **Settings > Deployments > Auto-deploy**, or choose **Pause Auto Deployments** in the project header menu. Your app keeps running; you can still deploy by hand.
+
+Pxxl also reports back to GitHub: each deployment shows as a GitHub Deployment on the repository, and the commit gets a status named **Pxxl**.
+
+## Notifications and webhooks
+
+- **Notifications:** in **Settings > Account > Notifications**, choose browser or email alerts for started deployments, successful builds, successful deployments and failed deployments.
+- **Webhooks:** in **Settings > Developer > Webhooks**, get signed HTTP calls for events like `deployment.created` and `deployment.status_changed`. See [Webhooks](/tools/webhooks).
+
 ## When a deploy fails
 
-Your current version stays online. Open the failed deployment and read the first error in the log. The usual causes:
+Your current version stays online. Open the failed deployment, or run `pxxl errors`, and read the first error in the log.
 
-- A missing environment variable.
-- The wrong base directory.
-- The wrong package manager (check your lockfile).
-- A build command that fails.
-- A start command that exits right away.
-- The app listens on a different port, or on `127.0.0.1` instead of `0.0.0.0`.
+| Where it failed | Usual causes |
+| --- | --- |
+| Install | A missing or out-of-date lockfile, the wrong package manager, the wrong base directory, a private package without a token. |
+| Build | A missing environment variable, a type or lint error, the build running out of memory. |
+| Pre-deploy | The migration failed or couldn't reach the database. |
+| Health check | The app listens on the wrong port or on `127.0.0.1`, crashes on start, or the health path returns the wrong status. |
 
-Fix it, push again or choose **Redeploy**. More fixes: [Deployment troubleshooting](/troubleshooting/deployments).
-
-## Ignore files
-
-Add a `.pxxlignore` file to keep files out of CLI uploads. It works like `.gitignore`. See [.pxxlignore](/reference/pxxl-toml#pxxlignore).
+Fix it, then push again or choose **Redeploy**. More fixes: [Deployment troubleshooting](/troubleshooting/deployments).

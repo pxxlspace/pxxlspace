@@ -1,9 +1,15 @@
 ---
 title: "Environment variables"
-description: "Add secrets and config to your app without putting them in your code."
+description: "Add secrets and config to your app: project, global and preview variables, secret files, the Vault, references, history and the variables Pxxl sets."
 ---
 
-Environment variables hold API keys, database URLs, and settings. Pxxl gives them to your build and to your running app.
+Environment variables hold API keys, database URLs and settings. Pxxl stores them encrypted and gives them to your build and to your running app, so they never have to be in your code.
+
+You manage them in the project's **Secrets** tab, from the [CLI](#from-the-cli) or in the deploy form when you create a project, where you can paste your `.env` or import the keys from a `.env.example`.
+
+<Frame>
+  <img src="/images/deploy/project-secrets.jpeg" alt="The Secrets tab of a Pxxl project, with Bulk Edit, Preview Variables, History and New Variable buttons above the list of variables." />
+</Frame>
 
 ## Add a variable
 
@@ -19,18 +25,43 @@ Environment variables hold API keys, database URLs, and settings. Pxxl gives the
   </Step>
 </Steps>
 
-Use **Bulk Edit** to paste a whole `.env` file. **History** shows past changes.
+Use **Bulk Edit** to paste a whole `.env` file, one `KEY=value` per line.
 
-## Scopes
+## Kinds of variables
 
-| Scope | Use it for |
-| --- | --- |
-| **Project** | Values only this project needs. Most variables. |
-| **Global** | Values shared by several projects in your workspace. |
+| Kind | Where | Who gets it |
+| --- | --- | --- |
+| **Project variables** | Secrets tab | This project's builds and running app. Most variables. |
+| **Global variables** | Shared across the workspace | Every project that uses them. Good for values several apps share. |
+| **Preview variables** | Secrets > **Preview Variables** | [Preview deployments](/deploy/previews) of pull requests only. |
+| **Secret files** | Secrets tab, **Secret files** | Mounted as a file into the running service, for keys and certificates. |
+| **Vault secrets** | Workspace **Vault** (Plus and up) | Any project that references them with `{{vault.KEY}}`. |
+
+## Preview variables
+
+[Preview deployments](/deploy/previews) don't get your production variables. Pull requests can come from anyone with access to the repository, and a preview shouldn't be able to write to your production database or charge real cards.
+
+Instead, a preview gets the project's **preview variables**: open **Secrets > Preview Variables** and add test values there, such as a staging `DATABASE_URL` or a test Stripe key.
+
+<Frame>
+  <img src="/images/deploy/project-preview-variables.jpeg" alt="The Preview Variables panel in a Pxxl project's Secrets tab." />
+</Frame>
+
+If you do want previews to use the production variables, turn on **Settings > Deployments > Sync PR previews with project variables**. Variables set on the preview itself still win.
+
+## Secret files
+
+Some tools want a file, not a variable: a TLS certificate, a service-account JSON, an SSH key. In the **Secrets** tab, add a **Secret file** with a **File name**, a **Mount path** and the **File content**. Pxxl mounts it into the running service at that path and it's never in your repository or your image.
+
+Point your app at the path, for example `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/service-account.json`.
+
+## History and rollback
+
+Every change to a project's variables is recorded. Choose **History** in the **Secrets** tab to see earlier versions and when they changed. On Plus and up, you can roll the variables back to an earlier version in one step. Like any change, it takes effect on the next deployment.
 
 ## Vault
 
-The workspace **Vault** stores a secret once for all your projects (paid plans). Open **Vault** in the sidebar and add a secret. Then reference it in any project variable:
+The workspace **Vault** stores a secret once for all your projects (Plus and up). Open **Vault** in the sidebar and add a secret. Then reference it in any project variable:
 
 ```bash
 STRIPE_KEY={{vault.STRIPE_KEY}}
@@ -81,7 +112,7 @@ See [CLI commands](/cli/commands#environment-variables) for every `pxxl env` com
 | **Running app** | Yes. |
 | **Dockerfile build** | No. Variables reach the running container only. Don't rely on them in `RUN` steps. |
 | **Static sites** | At build time only. There's no server at runtime. |
-| **Pull request previews** | The main project's variables (or its preview variables), then the preview's own on top. |
+| **Pull request previews** | The project's preview variables, or its project variables if sync is on, then the preview's own on top. |
 
 ## Which value wins
 
@@ -176,6 +207,6 @@ PUBLIC_URL=https://example.com
 
 ## Good habits
 
-- Never commit `.env` files. Add them to `.gitignore` and `.pxxlignore`.
+- Never commit `.env` files. Add them to `.gitignore`. The CLI never uploads them, and the dashboard warns you if a repository has one committed.
 - Frontend frameworks put some variables into browser code (for example `VITE_*`, `NEXT_PUBLIC_*`). Only use those prefixes for values that are safe to show the public.
 - Don't put secrets in `pxxl.toml`. It's committed with your code.
