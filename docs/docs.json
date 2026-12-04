@@ -82,7 +82,6 @@
             "pages": [
               "projects/overview",
               "projects/deployments",
-              "projects/previews",
               "projects/settings",
               "projects/observability",
               "projects/scaling",
@@ -530,6 +529,10 @@
     {
       "source": "/dashboard/:slug*",
       "destination": "/projects/overview"
+    },
+    {
+      "source": "/projects/previews",
+      "destination": "/deploy/previews"
     }
   ],
   "fonts": {
