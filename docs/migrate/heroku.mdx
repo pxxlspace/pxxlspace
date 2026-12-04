@@ -1,33 +1,55 @@
 ---
 title: "Migrate from Heroku"
-description: "Move a Heroku app: Procfile, config vars, add-ons, and Scheduler."
+description: "Move a Heroku app to Pxxl: Procfile processes, release phase, config vars, Postgres and Redis add-ons, and Scheduler."
 ---
 
-There's no Heroku importer. Connect your GitHub repo in **Deploy** and copy your config vars.
+A Heroku app maps cleanly onto a Pxxl project. Your `web` process becomes the project's start command, `release` becomes the pre-deploy command, workers become services with no public route, and add-ons become Pxxl databases. There's no Heroku importer: you connect the same GitHub repository and copy your config vars with the CLI.
 
-Pxxl doesn't read `Procfile` or `app.json`. Use the mapping below.
-
-## Concepts
+Pxxl doesn't read `Procfile` or `app.json`. It detects your language and framework from the code, the same way buildpacks do.
 
 | Heroku | Pxxl |
 | --- | --- |
-| App | Project |
-| `web:` process in Procfile | `[build] startCommand` |
-| `worker:` process | A second service with no public route |
-| `release:` process | Part of your build or start command |
-| Buildpacks | Detected automatically |
-| Config vars | Secrets |
-| Heroku Postgres, Redis | [Databases](/databases/overview) |
-| Scheduler | [Cron jobs](/cron-jobs) |
-| Dynos | **Compute & Scaling** (CPU, memory, replicas) |
-| Review apps | Pull request previews |
-| Pipelines | Environments |
+| App | [Project](/projects/overview) |
+| `web:` in Procfile | `[build] startCommand` |
+| `worker:` and other processes | A worker service with no public route ([multiple services](/deploy/monorepos)) |
+| `release:` in Procfile | **Pre-deploy command** in project **Settings** |
+| Buildpacks | Detected automatically; versions in `[build]` |
+| Aptfile / apt buildpack | `[packages]` in `pxxl.toml` |
+| Config vars | [Environment variables](/deploy/environment-variables) |
+| Heroku Postgres, Heroku Key-Value Store | [Databases](/databases/overview) (Postgres 16, Redis) |
+| Heroku Scheduler | [Cron jobs](/cron-jobs) calling an endpoint |
+| Dynos and dyno types | **Compute & Scaling** (CPU, memory, replicas) |
+| Review apps | Pull request previews (Plus and up) |
+| Pipelines, staging app | Environments, or a second project |
+| `heroku logs --tail` | `pxxl logs --follow` |
+| `heroku run bash` | The project terminal (Plus and up) |
+
+## Move the app
+
+<Steps>
+  <Step title="Connect the repository">
+    In Pxxl, open **Deploy > GitHub** and pick the repository and branch Heroku deployed. If you deployed with `git push heroku`, push the code to GitHub first.
+  </Step>
+  <Step title="Set the start command and port">
+    Copy your `web:` command into **Start command** (or `pxxl.toml`, below). Heroku apps already listen on `$PORT`, which Pxxl sets too.
+  </Step>
+  <Step title="Copy config vars">
+    Export them and push them to the new project (see [Copy config vars](#copy-config-vars)).
+  </Step>
+  <Step title="Set the pre-deploy command">
+    If your Procfile has a `release:` line, put that command in **Settings > Pre-deploy command**.
+  </Step>
+  <Step title="Deploy and test">
+    Deploy, then follow along with `pxxl logs --follow --build`.
+  </Step>
+</Steps>
 
 ## Procfile to pxxl.toml
 
+<CodeGroup>
 ```text Procfile
-web: gunicorn app:app --bind 0.0.0.0:$PORT
-worker: python worker.py
+web: gunicorn app:app --bind 0.0.0.0:$PORT --workers 3
+worker: celery -A tasks worker --loglevel=info
 release: python manage.py migrate
 ```
 
@@ -35,42 +57,115 @@ release: python manage.py migrate
 [build]
 language = "python"
 pythonVersion = "3.12"
-startCommand = "python manage.py migrate && gunicorn app:app --bind 0.0.0.0:$PORT"
+startCommand = "gunicorn app:app --bind 0.0.0.0:$PORT --workers 3"
 ```
+</CodeGroup>
 
-For the worker, turn on [Multiple Services](/deploy/monorepos), add a `worker` service with no route, and set its start command:
+| Procfile line | On Pxxl |
+| --- | --- |
+| `web:` | `startCommand` |
+| `release:` | **Settings > Pre-deploy command**: `python manage.py migrate` |
+| `worker:` | A `worker` service ([below](#workers)) |
 
-```toml
+The pre-deploy command runs once in a one-off copy of the new version, with its variables and private network, before it receives traffic. If it exits with an error, the deploy fails and the current version keeps running. Rollbacks skip it. It can run for up to 10 minutes.
+
+### Language versions
+
+Heroku reads `runtime.txt`, `.python-version` or `engines` in `package.json`. On Pxxl, set the version in `pxxl.toml`:
+
+| Language | Key | Supported |
+| --- | --- | --- |
+| Node.js | `nodeVersion` | 22, 24, 26 (default 26) |
+| Python | `pythonVersion` | 3.11, 3.12, 3.13 (default 3.12) |
+| Ruby | `runtimeVersion` | 3.3, 3.4 (default 3.3) |
+| PHP | `runtimeVersion` | 8.3, 8.4, 8.5 (default 8.4) |
+| Go | `goVersion` | 1.22 to 1.26 |
+| Java | `runtimeVersion` | 17, 21, 25 (default 21) |
+
+See [`pxxl.toml`](/reference/pxxl-toml) for every key.
+
+## Workers
+
+1. In the project's settings, turn on [Multiple services](/deploy/monorepos).
+2. Add a service with alias `worker` and type worker. Workers get no public route and don't need a port.
+3. Set its start command, in the dashboard or in `pxxl.toml`:
+
+```toml pxxl.toml
 [services.worker]
-startCommand = "python worker.py"
+startCommand = "celery -A tasks worker --loglevel=info"
 ```
+
+`[services.*]` blocks change services you've already added; they don't create new ones.
 
 ## Copy config vars
 
 ```bash
 heroku config --shell -a my-app > .env.heroku
+```
+
+Open `.env.heroku` and delete values that belong to Heroku add-ons or Heroku itself: `DATABASE_URL`, `REDIS_URL`, `HEROKU_*`, and add-on keys you won't keep. Then:
+
+```bash
+pxxl link my-app
 pxxl env push --file .env.heroku
 rm .env.heroku
 ```
 
-Remove Heroku-only values such as `DATABASE_URL` from old add-ons before you push, then add the new Pxxl database URL.
+Each variable is stored as a secret. Multiline values (such as private keys) need adding one at a time with `pxxl env add NAME < file.pem`.
 
-## Database
+## Postgres
 
-```bash
-heroku pg:backups:capture -a my-app
-curl -o heroku.dump "$(heroku pg:backups:url -a my-app)"
-pg_restore --no-owner -d "$PXXL_DATABASE_URL" heroku.dump
-```
+<Steps>
+  <Step title="Create the database on Pxxl">
+    ```bash
+    pxxl db create --name app-db --type postgres --project <project-id>
+    pxxl db get <database-id>
+    ```
+  </Step>
+  <Step title="Take a Heroku backup">
+    Put the app in maintenance mode first so nothing changes during the copy.
+
+    ```bash
+    heroku maintenance:on -a my-app
+    heroku pg:backups:capture -a my-app
+    curl -o heroku.dump "$(heroku pg:backups:url -a my-app)"
+    ```
+  </Step>
+  <Step title="Restore it on Pxxl">
+    ```bash
+    pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" heroku.dump
+    ```
+  </Step>
+  <Step title="Point the app at it">
+    Link the database to the project in the dashboard, or set `DATABASE_URL` to the Pxxl URL, and redeploy.
+  </Step>
+</Steps>
+
+Heroku Postgres requires SSL and many apps force it with `sslmode=require` or `ssl: { rejectUnauthorized: false }`. Check your connection code works with the Pxxl URL as given.
+
+## Redis
+
+Create a Redis database on Pxxl and set `REDIS_URL`. If you only use Redis for caching, sessions or queues that can drain, start empty. Otherwise export the keys you need and load them with `redis-cli`.
 
 ## Scheduler
 
-Heroku Scheduler runs commands. Pxxl cron jobs call URLs. Add a protected endpoint that runs the task and schedule it in **Cron Jobs**.
+Heroku Scheduler runs a command in a one-off dyno. Pxxl cron jobs call a URL. Add a protected endpoint that runs the task, then schedule it:
+
+```bash
+pxxl cron create --name daily-digest --schedule "0 7 * * *" \
+  --url https://myapp.pxxl.pro/jobs/daily-digest --method POST \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}'
+```
+
+Schedules use five numeric fields and run in UTC. Heroku's **Daily at 7:00 AM** is `0 7 * * *`; **Every 10 minutes** is `*/10 * * * *`. Cron jobs are on Plus and up.
 
 ## Checklist
 
 - [ ] Connect the repo and set the start command.
 - [ ] Push config vars with `pxxl env push`.
-- [ ] Move the database and update `DATABASE_URL`.
-- [ ] Recreate workers and scheduled jobs.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Set the pre-deploy command from `release:`.
+- [ ] Add workers as services.
+- [ ] Move Postgres and Redis, and update their URLs.
+- [ ] Recreate Scheduler jobs as cron jobs.
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).
+- [ ] Turn off maintenance mode on Heroku only if you need to roll back; otherwise scale its dynos to zero.

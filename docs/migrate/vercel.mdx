@@ -1,33 +1,90 @@
 ---
 title: "Migrate from Vercel"
-description: "Move a Vercel project, its vercel.json, and its api/ functions to Pxxl."
+description: "Move a Vercel project to Pxxl: settings, environment variables, vercel.json routing, api/ functions, cron and domains."
 ---
 
-Use the [importer](/migrate/overview#import-from-your-old-host) with a Vercel token to bring over the repo, commands, and decrypted environment variables (Production, Preview, Development).
-
-## Concepts
+Pxxl runs the same kinds of apps Vercel does: static frontends, Next.js and other SSR frameworks, and `api/` serverless functions. Most Vercel projects move with the importer and no code changes, because Pxxl reads your `vercel.json` routing as it is.
 
 | Vercel | Pxxl |
 | --- | --- |
-| Project | Project |
+| Project | [Project](/projects/overview) |
 | Framework preset | Detected automatically, or `[build] framework` |
-| Build & Output settings | `[build]` in `pxxl.toml` |
-| `vercel.json` rewrites, redirects, headers | Read as-is, or move to `pxxl.toml` |
-| `api/` serverless functions | [Functions](/deploy/functions) with `[functions] enabled = true` |
-| Environment variables | Secrets |
-| Preview deployments | Pull request previews |
-| Cron (`crons` in vercel.json) | [Cron jobs](/cron-jobs) in the dashboard |
-| Edge config, KV, Postgres | [Databases](/databases/overview) (Redis, Postgres) |
-| Microfrontends (`microfrontends.json`) | [Microfrontends](/deploy/microfrontends#coming-from-vercel) in the default app's `pxxl.toml` |
+| Build & Output settings | `[build]` in `pxxl.toml`, or project **Settings** |
+| Root directory | `[build] baseDirectory` |
+| `vercel.json` rewrites, redirects, headers, `cleanUrls` | Read as-is, or moved to `pxxl.toml` |
+| `api/` serverless functions | [Functions](/deploy/functions) |
+| Next.js | A web service running `next start` |
+| Environment variables (Production, Preview, Development) | [Environment variables](/deploy/environment-variables) |
+| Preview deployments | Pull request previews (Plus and up) |
+| Cron Jobs (`crons` in `vercel.json`) | [Cron jobs](/cron-jobs) |
+| Vercel Postgres, KV, Blob | [Databases](/databases/overview) (Postgres, Redis) and [Storage](/storage/overview) |
+| Microfrontends (`microfrontends.json`) | [Microfrontends](/deploy/microfrontends#coming-from-vercel) |
+| Team | [Team (spaceship)](/account/teams) |
+
+## Move the project
+
+<Steps>
+  <Step title="Create a Vercel token">
+    In Vercel, open [Account Settings > Tokens](https://vercel.com/account/tokens), create a token with a short expiry, and choose the scope (personal account or team) that owns the project.
+  </Step>
+  <Step title="Import it">
+    In Pxxl, open **Deploy > Import projects**, choose **Vercel**, paste the token and choose **Fetch projects**. Pick the project. See [the importer](/migrate/overview#step-1-bring-over-the-code).
+  </Step>
+  <Step title="Check what came over">
+    The importer fills in the repository, production branch, framework, root directory, install, build and output settings, and your variables with their decrypted values.
+
+    Vercel doesn't share a start command. For a Next.js or other server app, check the start command (see [Next.js](#nextjs) below).
+  </Step>
+  <Step title="Add what's missing">
+    Variables marked **Sensitive** in Vercel can't be read by any token. Add them by hand on the confirm step, or later:
+
+    ```bash
+    pxxl env add STRIPE_SECRET_KEY sk_live_xxx
+    ```
+  </Step>
+  <Step title="Create and test">
+    Choose **Create Pxxl project**. When the deploy is green, open the Pxxl URL and test the app.
+  </Step>
+</Steps>
+
+### Without the importer
+
+Connect the repository in **Deploy > GitHub**, then pull your Vercel variables and push them to Pxxl:
+
+```bash
+vercel env pull .env.vercel --environment=production
+pxxl link my-app
+pxxl env push --file .env.vercel
+rm .env.vercel
+```
+
+Remove `VERCEL_*` variables from the file first; they only make sense on Vercel.
 
 ## vercel.json
 
-Pxxl reads these keys from `vercel.json` when `pxxl.toml` has no routing: `rewrites`, `redirects`, `headers`, `cleanUrls`, and `has`/`missing` conditions. A catch-all rewrite to `/index.html` becomes SPA mode.
+Pxxl reads routing from `vercel.json` in your base directory or repository root on every deploy. You don't need to change it.
 
-Not read: `routes` (the legacy format), `builds`, `functions`, `crons`, `regions`, and build settings. Don't define routing in both files.
+| Key | Read by Pxxl |
+| --- | --- |
+| `rewrites` (with `has` / `missing`) | Yes |
+| `redirects` (with `statusCode` or `permanent`, `has` / `missing`) | Yes. `permanent: true` is a 308, `false` a 307 |
+| `headers` (with `has` / `missing`) | Yes |
+| `cleanUrls` | Yes |
+| A catch-all rewrite to `/index.html` | Yes, becomes single-page app mode |
+| `outputDirectory` | Only to find static files next to Functions |
+| `routes` (legacy), `builds`, `functions`, `crons`, `regions`, `trailingSlash`, `buildCommand`, `installCommand`, `framework` | No |
 
-### The same config in pxxl.toml
+Rules in `vercel.json` keep their order. The file can be up to 64 KiB.
 
+<Warning>
+Define routing in one file only. If both `pxxl.toml` and `vercel.json` have routing rules, the deploy fails with `ROUTING_SOURCE_CONFLICT: pxxl.toml and vercel.json both define routing; keep routing in one file`. A `pxxl.toml` with only `[build]` or `[functions]` is fine next to `vercel.json`.
+</Warning>
+
+### Moving it to pxxl.toml
+
+When you're ready to leave `vercel.json` behind, this is the same config in [`pxxl.toml`](/reference/pxxl-toml):
+
+<CodeGroup>
 ```json vercel.json
 {
   "buildCommand": "pnpm build",
@@ -55,6 +112,7 @@ outputDirectory = "dist"
 
 [routing]
 spa = true
+cleanUrls = true
 
 [[rewrites]]
 source = "/api/:path*"
@@ -70,33 +128,88 @@ source = "/assets/:path*"
 [headers.headers]
 Cache-Control = "public, max-age=31536000, immutable"
 ```
+</CodeGroup>
 
-`permanent: true` becomes `status = 308`; `false` becomes `307`.
+Then delete `vercel.json` in the same commit. Regex groups like `(.*)` with `$1` become named segments like `:path*`.
 
 ## api/ functions
 
-Keep your `api/` folder. `@vercel/node` handlers and Web `Request`/`Response` handlers both work. Add:
+Keep your `api/` folder. Pxxl runs `@vercel/node`-style `(req, res)` handlers and Web `Request`/`Response` handlers:
 
-```toml
+```ts api/hello.ts
+export async function GET(request: Request) {
+  const name = new URL(request.url).searchParams.get("name") ?? "world";
+  return Response.json({ message: `Hello ${name}` });
+}
+```
+
+For JavaScript and TypeScript functions, turn them on in `pxxl.toml`:
+
+```toml pxxl.toml
 [functions]
 enabled = true
 ```
 
-Functions are for static frontends (Vite, React, plain HTML). A Next.js app runs as a web service instead, so its API routes keep working with no changes.
+Go and Python functions in `api/` are turned on automatically when the repository has a `vercel.json` and a `go.mod` or `requirements.txt`.
+
+Functions are for static frontends (Vite, React, plain HTML). On Free they use your one web-service slot. Limits per plan are in [Functions](/deploy/functions).
 
 ## Next.js
 
-Pxxl runs Next.js as a web service with `next start`. Check that your start script binds to `$PORT`:
+Pxxl runs Next.js as a web service: it builds with `next build` and starts with your `start` script. Make sure it listens on `$PORT`:
 
 ```json package.json
-{ "scripts": { "start": "next start -p ${PORT:-3000}" } }
+{
+  "scripts": {
+    "build": "next build",
+    "start": "next start -p ${PORT:-3000}"
+  }
+}
 ```
+
+API routes, server actions, middleware and ISR keep working because the whole app runs as one Node server. Image optimization runs in your app too, so `next/image` works without a separate service.
+
+Vercel-only features such as Edge Config, Vercel Analytics and `@vercel/og` on the Edge runtime need replacing or running on the Node runtime.
+
+## Cron jobs
+
+Vercel cron calls a path in your app on a schedule. Pxxl cron jobs do the same: they call a URL.
+
+```json vercel.json
+{ "crons": [{ "path": "/api/cleanup", "schedule": "0 3 * * *" }] }
+```
+
+```bash
+pxxl cron create \
+  --name cleanup \
+  --schedule "0 3 * * *" \
+  --url https://myapp.pxxl.pro/api/cleanup \
+  --method GET \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}' \
+  --project <project-id>
+```
+
+Schedules run in UTC, like on Vercel. Check the secret in your handler instead of Vercel's `CRON_SECRET` header. Cron jobs are on Plus and up. See [Cron jobs](/cron-jobs).
+
+## Storage and databases
+
+| Vercel | Pxxl |
+| --- | --- |
+| Vercel Postgres (Neon) | Postgres 16. Move with `pg_dump` / `pg_restore` ([recipe](/migrate/overview#step-4-move-your-data)). |
+| Vercel KV (Upstash Redis) | Redis. Export your keys and load them with `redis-cli`. |
+| Vercel Blob | [Storage](/storage/overview) buckets with an S3-compatible API (Pro and up). |
+
+## Domains
+
+Add the domain to the Pxxl project, then change its records: an `A` record for the apex to `193.181.208.160`, and a `CNAME` for subdomains to the target the dashboard shows. If the domain uses Vercel's nameservers, first move DNS to your registrar or to Pxxl DNS. See [Switch DNS last](/migrate/overview#step-5-switch-dns-last).
 
 ## Checklist
 
-- [ ] Import the project or connect the repo.
-- [ ] Add any env vars the import couldn't read.
-- [ ] Add `[functions]` if you use `api/` with a static frontend.
-- [ ] Recreate Vercel cron jobs in **Cron Jobs**.
-- [ ] Move `microfrontends.json` to a [`[microfrontends]` section](/deploy/microfrontends#coming-from-vercel) if you use microfrontends.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Import the project, or connect the repo and push variables.
+- [ ] Add **Sensitive** variables by hand; remove `VERCEL_*` ones.
+- [ ] Check the start command for server apps.
+- [ ] Add `[functions] enabled = true` for JavaScript `api/` functions.
+- [ ] Recreate `crons` as Pxxl cron jobs.
+- [ ] Move Postgres, KV and Blob data.
+- [ ] Move `microfrontends.json` to [`[microfrontends]`](/deploy/microfrontends#coming-from-vercel) if you use it.
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).

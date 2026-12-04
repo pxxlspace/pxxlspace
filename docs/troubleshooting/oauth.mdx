@@ -1,74 +1,131 @@
 ---
-title: "Fix OAuth Callback, Redirect URI, and Code Exchange Errors"
-sidebarTitle: "OAuth Issues"
-description: "Resolve OAuth callback failures, bad verification code errors, and redirect URI mismatches when building OAuth integrations on Pxxl."
+title: "OAuth and GitHub issues"
+description: "Fix Sign in with Pxxl errors in your app, and GitHub sign-in, app installation and repository access problems."
 ---
 
-OAuth errors on Pxxl almost always come down to two root causes: a mismatch between the redirect URI your app sends and the one registered on the OAuth application, or an authorization code that was exchanged incorrectly. Both problems are easy to introduce and easy to fix once you know exactly what to compare. Use the accordions below to identify the specific error you are seeing and apply the right fix.
+This page covers two things: errors your own app gets when it uses **Sign in with Pxxl** (Pxxl as an OAuth provider), and problems connecting **GitHub** to your Pxxl account.
 
-<AccordionGroup>
+## Sign in with Pxxl
 
-  <Accordion title="OAuth callback fails or returns to the wrong URL">
-    If the OAuth flow completes on the provider side but the user lands on the wrong page — or the callback request fails with a redirect URI error — every part of the redirect URI must match the registered value exactly.
+Pxxl follows the OAuth 2.0 authorization code flow. The rules that cause most errors:
 
-    **Check each of these in order:**
+| Rule | Value |
+| --- | --- |
+| Authorization page | `https://app.pxxl.app/auth/oauth/authorize` |
+| Token endpoint | `POST https://server.pxxl.app/api/v3/auth/oauth/token` |
+| Grant types | `authorization_code` only. There are no refresh tokens. |
+| Code lifetime | 10 minutes, single use |
+| Access token lifetime | 1 hour |
+| Redirect URIs | Exact string match. Up to 20 per app. `https://` only, except `localhost`, `127.0.0.1` and `[::1]`. |
+| Public clients (no secret) | Must use PKCE with `S256` |
+| Confidential clients | Send the secret with Basic auth **or** in the body, not both |
+| Scopes | `profile`, `email`, `github`, `key`. Space- or comma-separated. |
 
-    - **`redirect_uri` in the authorization URL** — the value your app appends to the authorization request URL must be present and correctly encoded.
-    - **Callback URL stored on the OAuth app** — the value registered in your Pxxl OAuth application settings must be identical to what your app sends at runtime.
-    - **Redirect URI allowlist** — the provider will reject any `redirect_uri` that is not on the approved list for the OAuth application.
-    - **HTTPS** — the callback URL must use `https://` in production. Many OAuth providers refuse plaintext HTTP callback URLs.
-    - **Trailing slash** — `https://example.com/callback` and `https://example.com/callback/` are treated as different URLs by most OAuth providers. Check both the registered value and the sent value for a trailing slash mismatch.
+The full guide is in [OAuth](/reference/oauth).
 
-    <Note>
-      For the full OAuth integration setup guide — including how to register callback URLs and configure scopes — see the [OAuth Integrations](/integrations/oauth) documentation.
-    </Note>
-  </Accordion>
+### Errors on the consent page
 
-  <Accordion title="Bad verification code error">
-    A `bad_verification_code` or equivalent error during token exchange means the authorization code your backend sent to the token endpoint was expired, already used, or mismatched with the original authorization request.
+These stop on Pxxl's page instead of returning to your app, so the user never reaches your callback.
 
-    **What causes it**
+| Page | `error` | Cause | Fix |
+| --- | --- | --- | --- |
+| **App not found** | `invalid_client` | The `client_id` is wrong, or the app is turned off. | Check the client ID; turn the app on. |
+| **Redirect not allowed** | `invalid_redirect_uri` | The `redirect_uri` isn't registered exactly as sent. | Register the exact URI (see below). |
+| **Permissions not allowed** | `invalid_scope` | `unknown scope "x"`, or `scope "x" is not enabled for this application`. | Request only scopes the app has enabled. |
+| **This sign-in link is broken** | `invalid_request` | A required parameter is missing or malformed. | See the messages below. |
+| **Your session ended** | — | The user's Pxxl session expired. | They sign in again and retry from your app. |
 
-    Authorization codes are short-lived (typically 60 seconds or less) and single-use. The code becomes invalid as soon as any of these happen:
+`invalid_request` messages:
 
-    - It expires before your backend exchanges it.
-    - It has already been used once — even if the exchange returned an error the first time.
-    - The user refreshed the callback page, causing the browser to re-submit a code that was already consumed.
-    - The `redirect_uri` sent to the token endpoint does not match the one sent during the original authorization request.
+- `client_id and redirect_uri are required`
+- `This app must use PKCE: send code_challenge with code_challenge_method=S256.`
+- `code_challenge_method must be S256`
+- `code_challenge must be the base64url SHA-256 of the code_verifier`
+- `state is too long` (keep `state` under 1,024 characters)
 
-    **What NOT to do**
+### Redirect URI must match exactly
 
-    - **Do not exchange the code from browser JavaScript.** Client-side code is visible to anyone who inspects the page. Always exchange authorization codes from your backend server.
-    - **Do not retry the same code after a failed exchange.** Once a code has been submitted — even unsuccessfully — treat it as consumed and restart the authorization flow.
-    - **Do not reuse a code after a page refresh.** If the callback URL is re-visited or the page is refreshed, the code in the URL is stale. Redirect the user back to the authorization endpoint to get a new one.
-    - **Do not use a different `redirect_uri` during token exchange.** The `redirect_uri` parameter in your token request must be identical to the one used in the original authorization URL, even though no actual redirect happens at this stage.
-  </Accordion>
+| Part | Different URIs |
+| --- | --- |
+| Scheme | `http://` vs `https://` |
+| Host | `app.example.com` vs `example.com` |
+| Port | `localhost:3000` vs `localhost:5173` |
+| Path | `/auth/callback` vs `/auth/callback/` |
+| Query | `/callback` vs `/callback?source=pxxl` |
 
-  <Accordion title="Authorization redirects back with invalid_redirect_uri">
-    An `invalid_redirect_uri` error means the provider rejected the `redirect_uri` your app sent because it does not exactly match any URI registered on the OAuth application.
+Copy the exact `redirect_uri` from the authorize URL your app builds, add it to the app's redirect URIs, and save. Rules when you save:
 
-    OAuth providers perform a strict string comparison — no pattern matching, no wildcard support. Every character must match:
+| Message | Fix |
+| --- | --- |
+| `redirect URI must use https (http is only allowed for localhost, 127.0.0.1 and [::1])` | Use `https://` in production. |
+| `redirect URI must not contain a fragment (#)` | Remove the `#…` part. |
+| `redirect URI must be an absolute URL` | Include the scheme and host. |
+| `an application can register at most 20 redirect URIs` | Remove ones you don't use. |
 
-    | Component | Example | What to check |
-    |---|---|---|
-    | Protocol | `https://` vs `http://` | Production must use `https://` |
-    | Domain | `app.example.com` vs `example.com` | Subdomains are distinct; both must be registered separately if used |
-    | Path | `/auth/callback` vs `/auth/callback/` | Trailing slashes matter — register and send the exact same value |
-    | Query string | `/callback?source=pxxl` | Query parameters in the registered URI must match exactly |
+### Errors from the token endpoint
 
-    **To fix it:**
+The token endpoint answers with JSON like:
 
-    1. Copy the exact `redirect_uri` your app sends at runtime (check your server logs or the authorization URL in the browser).
-    2. Open your OAuth application settings in the Pxxl dashboard.
-    3. Add the exact URI to the allowed redirect URIs list.
-    4. Save the change and retry the authorization flow.
-  </Accordion>
+```json
+{ "error": "invalid_grant", "error_description": "the authorization code has expired" }
+```
 
-</AccordionGroup>
+| `error` | `error_description` | Fix |
+| --- | --- | --- |
+| `invalid_grant` | `the authorization code is invalid` / `has already been used` / `has expired` | Codes work once, for 10 minutes. Exchange it straight away, never retry with the same code, and start the flow again after a page refresh. |
+| `invalid_grant` | `redirect_uri does not match the authorization request` | Send the same `redirect_uri` you used on the authorize URL. |
+| `invalid_grant` | `code_verifier does not match the code_challenge` | Send the verifier you generated for this sign-in, not a new one. |
+| `invalid_grant` | `public clients must use PKCE` | Add `code_challenge` to the authorize URL and `code_verifier` to the token request. |
+| `invalid_client` | `client authentication failed` (401) | Wrong secret, or a confidential app sent no secret. |
+| `invalid_request` | `use one client authentication method, not both` | Send the secret in the `Authorization` header or the body, not both. |
+| `invalid_request` | `client_id, code and redirect_uri are required` | Include all three. |
+| `unsupported_grant_type` | `only the authorization_code grant is supported` | There's no `refresh_token` grant. When the token expires, send the user through the flow again. |
+| — | `Rate limit exceeded. Please try again later.` (429) | The token endpoint allows 20 requests a minute. Cache tokens instead of exchanging repeatedly. |
 
-<Warning>
-  **Security reminders for OAuth integrations:**
-  - Always exchange authorization codes from your backend server, never from client-side JavaScript. The client secret and the code exchange must stay on the server.
-  - Use `https://` for all callback URLs in production. Plain HTTP exposes the authorization code in transit.
-  - Validate the `state` parameter on every callback to prevent cross-site request forgery (CSRF) attacks. Generate a random value before redirecting to the authorization endpoint, store it in the session, and verify it matches on the callback.
-</Warning>
+If the user clicks **Deny**, your callback receives `error=access_denied`.
+
+### Do this every time
+
+- Exchange the code from your **server**, never from browser JavaScript. The client secret must stay on the server.
+- Generate a random `state`, store it in the session and check it on the callback.
+- Use PKCE even if your app has a secret.
+
+## GitHub sign-in and access
+
+### Signing in with GitHub
+
+| Message | Fix |
+| --- | --- |
+| `No verified email found in GitHub account` | Verify an email address in GitHub's settings, then sign in again. |
+| `GitHub could not complete authentication. Please try again.` | Start again from the Pxxl sign-in page. |
+| `The GitHub session is invalid or expired. Please try again.` / `Invalid or expired OAuth transaction` | The sign-in took longer than 10 minutes, or was opened in another browser. Start again. |
+| `Device verification required. Please check your email for the verification code.` | Enter the code from your email to approve this device. |
+| `This GitHub account is connected to another Pxxl account.` | Sign in to that account and disconnect GitHub there first. |
+
+### Installing the GitHub app
+
+| Message | Fix |
+| --- | --- |
+| `Waiting for GitHub to confirm the installation.` | Wait a few seconds and retry. |
+| `The GitHub account X is already the GitHub sign-in of a different Pxxl account` | Deploy from that Pxxl account, or have it invite you to a [spaceship](/account/teams) and share the GitHub access there. |
+| `Pxxl's GitHub App on X is already connected to a different Pxxl account.` | Share it through a spaceship from that account. |
+| `Pxxl was already installed on X, so Pxxl can't confirm it's yours from this Pxxl account.` | Connect your GitHub sign-in in **Settings > Security > Connected accounts**, then try again. |
+| `No GitHub App installations found. Please install the GitHub App first.` | Install the Pxxl app on your GitHub account or organization from **Deploy > GitHub**. |
+
+### A repository is missing or can't be deployed
+
+```text
+repository not accessible through a connected GitHub App
+```
+
+The Pxxl app is installed but can't see that repository. On GitHub, open **Settings > Applications > Installed GitHub Apps > Pxxl > Configure**, add the repository under **Repository access**, and try again. For an organization's repository, install the app on that organization (an owner may need to approve it).
+
+| Message | Fix |
+| --- | --- |
+| `branch 'x' not found` | Check the branch name; it's case-sensitive. |
+| `no connected GitHub account: connect GitHub, or ask the spaceship owner to share its GitHub access` | Connect GitHub, or have the spaceship owner share access in **Team**. |
+| `Only the owner or an admin can manage GitHub access for this spaceship` | Ask the owner or an admin. |
+
+## Still stuck
+
+Contact support from **Settings > Support** with the time of the attempt and your app's `client_id` (never the secret).

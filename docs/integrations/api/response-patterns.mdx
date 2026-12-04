@@ -71,7 +71,9 @@ Queued work returns `201` or `202`. Deploys, redeploys, rollbacks, and rebuilds 
 
 ## Idempotent creation
 
-Database, storage bucket, storage access key, and cron job creation accept an `Idempotency-Key` header of 8 to 180 characters. Retrying with the same key and body does not create a duplicate. Reusing a key with a different body returns `409` with code `idempotency_key_reused`.
+Database, storage bucket, storage access key, and cron job creation accept an `Idempotency-Key` header of 8 to 180 characters. Retrying with the same key and body does not create a duplicate. Reusing a key with a different body returns `409` with code `idempotency_key_reused`. A retry while the first request is still running returns `409` with code `creation_in_progress` and `Retry-After: 2`.
+
+Bucket, cron job and domain reseller retries return the original response. Database and storage access key retries return `200` with `{ "success": true, "idempotentReplay": true, "resourceId": "..." }` instead, so an access key's secret is not shown again: store it from the first response.
 
 ```bash
 curl --request POST https://server.pxxl.app/api/v3/storage/buckets \
@@ -109,7 +111,7 @@ Errors use the HTTP status code and a JSON body with a `message`. Some add a `co
 | --- | --- |
 | `400` | Invalid parameters or body |
 | `401` | Missing or invalid API key |
-| `402` | Paid plan required, or a plan limit was reached |
+| `402` | Paid plan required (API keys), plan inactive, or a tool or server limit |
 | `403` | Missing scope, write permission, team access, or plan access |
 | `404` | Resource not found in your account or team |
 | `409` | Conflicts with the current state, such as a name in use or an action already running |

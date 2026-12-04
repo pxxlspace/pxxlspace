@@ -129,4 +129,4 @@ curl --request POST \
 
 ## Credentials
 
-Connection passwords are not returned to API keys. `GET /databases/{databaseId}/credentials/{field}` accepts only a recent signed-in dashboard session and returns `403` for API keys. Copy credentials from the dashboard, or set `setDatabaseUrlEnv` when you create the database so your project gets the URL directly.
+Connection passwords are not returned to API keys. `GET /databases/{databaseId}/credentials/{field}` accepts only a recent signed-in dashboard session and returns `401` (`Invalid or expired token`) for API keys. Copy credentials from the dashboard, or set `setDatabaseUrlEnv` when you create the database so your project gets the URL directly.

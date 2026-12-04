@@ -1,188 +1,152 @@
 ---
-title: "Fix Domain 404, 503, DNS Records and SSL Issues on Pxxl"
-sidebarTitle: "Domain Issues"
-description: "Resolve domain 404 and 503 errors, fix DNS record problems, renew SSL certificates, and connect custom domains to projects on Pxxl."
+title: "Domain issues"
+description: "Fix custom domains that show an error page, DNS that won't verify, certificates that don't issue, and domains claimed by another account."
 ---
 
-Domains on Pxxl go through three layers before traffic reaches your app: DNS resolution, edge proxy routing, and SSL certificate coverage. A problem at any one layer produces a different symptom — a 404 means the proxy has no route for the hostname, a 503 means the route exists but the upstream is unhealthy, and a certificate warning means the proxy has not yet issued or refreshed the cert. Use the accordions below to find the symptom that matches your situation and follow the fix steps.
+A custom domain goes through three checks before visitors reach your app: **DNS** must point at Pxxl, the domain must be **connected to a deployed project**, and Pxxl must **issue a certificate** for it. Each problem shows up differently, so start with what you see.
 
-<AccordionGroup>
+| What you see | Most likely cause | Jump to |
+| --- | --- | --- |
+| Browser can't find the site | DNS isn't set or hasn't spread yet | [DNS doesn't verify](#dns-doesnt-verify) |
+| Pxxl page **Domain not connected** | DNS is right, but no project serves the name | [Domain not connected](#domain-not-connected-404) |
+| Pxxl page **Deployment unavailable** or **App connection failed** | The app behind the domain isn't running or is on the wrong port | [503 and 502 pages](#503-and-502-pages) |
+| Certificate warning in the browser | The certificate isn't issued yet | [HTTPS doesn't work](#https-doesnt-work) |
+| An error when you add the domain | The domain is used elsewhere or your plan doesn't allow it | [Errors when adding a domain](#errors-when-adding-a-domain) |
 
-  <Accordion title="Domain shows 404">
-    A 404 means DNS is pointing to Pxxl, but the edge proxy has no application route registered for that hostname.
+Check everything at once from your terminal:
 
-    **Fix steps**
+```bash
+pxxl domains check example.com
+```
 
-    <Steps>
-      <Step title="Connect the domain to a project">
-        Open **Dashboard > Projects**, select your project, go to the **Domains** tab, and confirm the domain appears there. If it does not, click **Add Domain** and attach it.
-      </Step>
-      <Step title="Resync the proxy">
-        Open [Domains](/domains/overview), select the domain, and click **Resync Proxy**. This tells the edge to re-read the route and create a certificate request for the hostname.
-      </Step>
-      <Step title="Confirm the deployment is active">
-        Check that the latest deployment finished successfully. A healthy upstream must exist before the proxy can return a response.
-      </Step>
-      <Step title="Wait for DNS and proxy setup to finish">
-        If the domain was just created or just attached to a project, give the system a short moment to complete DNS and proxy setup, then refresh the page.
-      </Step>
-    </Steps>
-  </Accordion>
+It reports DNS, ownership, certificate and routing for the domain.
 
-  <Accordion title="Domain shows 503">
-    A 503 means the proxy has a route for the hostname, but the upstream app is not healthy or the registered port does not match the port your app actually listens on.
+## The records Pxxl expects
 
-    **Before you change anything, check:**
+| Name | Type | Value | When |
+| --- | --- | --- | --- |
+| `@` (`example.com`) | `A` | `193.181.208.160` | Apex domains |
+| `app` (`app.example.com`) | `CNAME` | `<id>.dns.pxxl.app`, as shown in the dashboard | Subdomains |
+| `_pxxl-challenge` | `TXT` | `pxxl-verify=…`, as shown in the dashboard | Only when Pxxl asks you to prove ownership |
 
-    - The latest deployment finished successfully.
-    - The project port in **Settings** matches the port your app listens on.
-    - The app reads the `PORT` environment variable when one is provided.
-    - The domain is attached to the current project.
-    - The proxy route was resynced after the last port or domain change.
+The exact values for your domain are on its **DNS & verification** panel (open the domain's menu in the project's **Domains** tab). Copy them from there. Most DNS providers want only the part before your domain in the name field, for example `app` rather than `app.example.com`.
 
-    **Fix steps**
+If your domain uses Pxxl DNS, the records are added for you. See [DNS](/domains/dns).
 
-    <Steps>
-      <Step title="Open the project">
-        Go to **Dashboard > Projects** and select the affected project.
-      </Step>
-      <Step title="Check the port in Settings">
-        Open the **Settings** tab and confirm the port value matches the port your app binds to at runtime.
-      </Step>
-      <Step title="Correct the port if needed">
-        Update the port to match your app's listener. The proxy can only route to the port Pxxl registered for the container; if the values differ, the route exists but traffic never reaches the app.
-      </Step>
-      <Step title="Resync the proxy">
-        Open [Domains](/domains/overview), select the domain, and click **Resync Proxy** so the edge picks up the updated upstream target. Redeploy only if the app image itself needs a changed port or config value.
-      </Step>
-    </Steps>
-  </Accordion>
+## Domain statuses
 
-  <Accordion title="DNS records are wrong or not resolving">
-    For domains managed by Pxxl, DNS records are handled automatically from the domain page. For external domains, configure the records at your registrar or DNS provider.
+The project's **Domains** tab shows a status for each domain:
 
-    **Required records**
+| Status | Meaning |
+| --- | --- |
+| **DNS pending** | Pxxl is waiting for the records above. |
+| **Verify ownership** | Add the `_pxxl-challenge` TXT record. |
+| **Pending deployment** | DNS is fine; the project needs a successful deploy. |
+| **Going live** | The route and certificate are being set up. Usually under a minute. |
+| **Active** | Serving over HTTPS. |
+| **Routing error** | The route couldn't be published. Redeploy, then contact support if it stays. |
+| **Disabled** | You turned the domain off. |
+| **Suspended** | The domain or project was suspended. |
 
-    | Goal | Record type | Name | Value |
-    |---|---|---|---|
-    | Root domain | A | `@` | `193.181.212.65` |
-    | Subdomain | A | `app` or your subdomain label | `193.181.212.65` |
-    | Wildcard subdomains | A | `*` | `193.181.212.65` |
+## DNS doesn't verify
 
-    **Avoiding conflicts**
+<Steps>
+  <Step title="Look up what the world sees">
+    ```bash
+    dig +short example.com A
+    dig +short app.example.com CNAME
+    ```
 
-    Remove any existing A records for the same host before adding the Pxxl records. If `@` already points to another server, replace it with `193.181.212.65`. Duplicate A records for the same hostname cause unpredictable routing.
+    The apex should return `193.181.208.160`; a subdomain should return the `….dns.pxxl.app` target.
+  </Step>
+  <Step title="Remove conflicting records">
+    Delete other `A`, `AAAA` or `CNAME` records on the same name, including your old host's. An `AAAA` record pointing elsewhere sends IPv6 visitors to the old host.
+  </Step>
+  <Step title="Turn off proxying">
+    On Cloudflare, set the record to **DNS only** (grey cloud). A proxied record answers with Cloudflare's addresses, so Pxxl sees `<domain> points to <ips>, not to Pxxl` and can't issue a certificate.
+  </Step>
+  <Step title="Check again">
+    Choose **Check DNS** on the domain page. Changes usually show within minutes, but can take up to a few hours if the old TTL was long.
+  </Step>
+</Steps>
 
-    **Propagation**
+### Prove you own the domain
 
-    DNS changes can take a few minutes to propagate globally. If the record looks correct but SSL still fails immediately after you made the change, wait a few minutes and then click **Resync Proxy** again on the domain page.
+You'll see this when the name already pointed at Pxxl from another account, or someone else's account holds the parent domain:
 
-    <Note>
-      For subdomains, enter only the subdomain label in the DNS provider UI. Use `api` to create `api.example.com` — not `api.example.com`.
-    </Note>
-  </Accordion>
+```text
+Prove you own example.com: add a TXT record named _pxxl-challenge.example.com with the value pxxl-verify=…, then verify again.
+Pxxl will not route this domain or issue its certificate until the record is found.
+```
 
-  <Accordion title="SSL certificate is missing or wrong">
-    If your domain loads but the browser reports a missing, expired, or mismatched SSL certificate, you need to ask Pxxl to resync the proxy certificate for that domain.
+Add the TXT record exactly as shown, then verify again. The card shows **Not found yet** until the record is visible, then **Verified**. You can remove the record afterwards.
 
-    **When to use Resync Proxy**
+## Domain not connected (404)
 
-    - You just pointed a domain to Pxxl.
-    - You recently connected a domain to a project.
-    - The site loads over HTTP, but HTTPS shows the wrong certificate.
-    - You bought a domain on Pxxl and DNS records are correct, but the SSL tab still shows missing coverage.
-    - You changed the project connected to a domain.
-    - You changed proxy SSL settings such as **Force HTTPS**, `www` redirect behaviour, or WebSocket support.
+```text
+Domain not connected
+No project is serving example.com on Pxxl yet.
+```
 
-    **Fix steps**
+DNS reaches Pxxl, but no project is attached to this name. Open the project, add the domain in its **Domains** tab (or run `pxxl domains connect example.com --project <id>`), and make sure the project has a successful deployment.
 
-    <Steps>
-      <Step title="Open the domain">
-        Go to [Domains](/domains/overview) and select the affected domain.
-      </Step>
-      <Step title="Click Resync Proxy">
-        Click **Resync Proxy** in the domain actions area. Pxxl refreshes the proxy route and requests a dedicated certificate via SNI. You do not need to redeploy your project to refresh SSL.
-      </Step>
-      <Step title="Check the SSL tab">
-        Open the **SSL** tab and click **Renew / Resync** if you want to verify certificate stage and expiry directly.
-      </Step>
-      <Step title="Test the domain">
-        Wait briefly, then reload the domain over `https://`.
-      </Step>
-    </Steps>
+If you see **No app on this server** instead, the route exists but the app isn't where Pxxl expected. Redeploy the project; contact support if it continues.
 
-    **Expected SSL state after a successful resync**
+## 503 and 502 pages
 
-    | Field | Expected value |
-    |---|---|
-    | Coverage | Covered |
-    | TLS | Enabled |
-    | Browser | No certificate warning |
-    | URL | `https://yourdomain.com` loads successfully |
-  </Accordion>
+| Page | Meaning | Fix |
+| --- | --- | --- |
+| **Deployment unavailable** (503) | No healthy copy of the app is running. | Open the latest deployment. If it failed, fix it and redeploy. |
+| **Starting up** / **Restarting** (503) | The app is starting or restarting. | Wait a few seconds. If it lasts, check the app's logs for a crash loop. |
+| **Deployment suspended** (503) | The app isn't accepting traffic. | Restore it from the project, or pay any overdue invoice. |
+| **Monthly bandwidth reached** (503) | Your workspace used its bandwidth for the month. | Pay the bandwidth top-up or upgrade. See [Plans](/account/plans#bandwidth). |
+| **Down for maintenance** (503) | Maintenance mode is on for the domain. | Turn it off in the domain's **Settings > Reliability**. |
+| **App connection failed** / **App refused the connection** (502) | The app is up but not listening on the configured port, or only on `localhost`. | Make the app listen on `0.0.0.0` and the project's port. See [Deployment issues](/troubleshooting/deployments#the-app-doesnt-start). |
+| **Connection was reset** (502) | The app closed the connection before finishing its response. | Check the app's logs for crashes during that request. |
+| **App timed out** (504) | The app took too long to answer. | Speed up the endpoint, or move slow work to a background job. |
 
-  <Accordion title="Connect a domain to a project">
-    Purchasing a domain and deploying a project are separate actions. A domain only receives traffic after it is attached to a project.
+Requests to `/api/*` paths get the same errors as JSON, for example `{"error":"upstream_connection_failed","status":502,"retryAfter":5}`.
 
-    **From the project**
+## HTTPS doesn't work
 
-    <Steps>
-      <Step title="Open the project">
-        Go to **Dashboard > Projects** and select your project.
-      </Step>
-      <Step title="Open the Domains tab">
-        Click the **Domains** tab inside the project.
-      </Step>
-      <Step title="Add the domain">
-        Click **Add Domain**, then choose an existing Pxxl domain or enter an external domain.
-      </Step>
-      <Step title="Save and resync">
-        Save the connection, then click **Resync Proxy** on the domain if the route needs refreshing.
-      </Step>
-    </Steps>
+Pxxl issues certificates automatically once DNS points at it and the domain is routed. To check or retry, open the domain's menu in the project's **Domains** tab and choose **Refresh SSL**. You'll get one of these:
 
-    **From the domain**
+| Result | What to do |
+| --- | --- |
+| **SSL is active** | Nothing. Clear your browser cache if it still warns. |
+| **Certificate requested** | Issuance has started. Check again in a few minutes. |
+| **DNS is not pointed at Pxxl** | `example.com does not resolve yet` or `points to <ips>, not to Pxxl (193.181.208.160)`. Fix the records, then refresh again. |
+| **Domain is not routed yet** | The edge has no route for the domain. Redeploy the project, then refresh. |
+| `SSL for example.com was refreshed recently. Try again in N minutes.` | You can refresh once every 5 minutes per name. |
+| `This domain is disabled. Enable it before refreshing SSL.` | Enable the domain first. |
 
-    <Steps>
-      <Step title="Open the domain">
-        Go to [Domains](/domains/overview) and select the domain.
-      </Step>
-      <Step title="Open Settings or Subdomains">
-        Click the **Settings** or **Subdomains** tab.
-      </Step>
-      <Step title="Pick the project">
-        Select the project that should receive traffic for this domain.
-      </Step>
-      <Step title="Save and resync">
-        Save the connection, then click **Resync Proxy**.
-      </Step>
-    </Steps>
+If your domain has **CAA** records, they must allow Pxxl's certificate authorities: Let's Encrypt (`letsencrypt.org`) and ZeroSSL (`sectigo.com`). Without a CAA record, any authority is allowed.
 
-    <Note>
-      For subdomains, enter only the subdomain label when the UI asks for it. Use `api` for `api.example.com`.
-    </Note>
-  </Accordion>
+For wildcard domains, the **Certificate** tab lists each check and what it's waiting for. See [Wildcard domains](/domains/wildcards).
 
-  <Accordion title="After buying a domain on Pxxl">
-    After payment is confirmed, Pxxl starts the registration and DNS setup flow. Once the domain appears in your dashboard, complete these steps to make it live.
+## Errors when adding a domain
 
-    <Steps>
-      <Step title="Open the domain detail page">
-        Go to [Domains](/domains/overview) and click the new domain.
-      </Step>
-      <Step title="Confirm DNS is managed by Pxxl">
-        Check that the DNS management indicator shows Pxxl is in control of the nameservers. If registration is still pending, wait for the domain task to finish before expecting DNS or SSL to work.
-      </Step>
-      <Step title="Connect the domain to a project">
-        Attach the domain to the project you want to serve traffic. See the "Connect a domain to a project" section above if you need detailed steps.
-      </Step>
-      <Step title="Click Resync Proxy">
-        Click **Resync Proxy** on the domain detail page to push the route to the edge.
-      </Step>
-      <Step title="Check SSL coverage">
-        Open the **SSL** tab and confirm the coverage shows **Covered**. If it does not, click **Renew / Resync** and wait a moment.
-      </Step>
-    </Steps>
-  </Accordion>
+| Message | Fix |
+| --- | --- |
+| `This domain is already connected to another Pxxl account. Remove it from that account first, or contact support if you own it.` | Remove it from the other account. If you can't, contact support; you may be asked to add the ownership TXT record. |
+| `This domain is already connected to another project` | Disconnect it from the other project in your account first. |
+| `Your current plan does not include custom domains.` | Upgrade. See [Plans](/account/plans). |
+| `Your current plan allows up to N custom domains. You already have X.` | Remove a domain or upgrade. |
+| `This Pxxl alias is already connected to another project` | Choose a different `*.pxxl.pro` name. |
+| `This domain is blocked from being used on Pxxl` | The domain can't be used. Contact support if you think this is wrong. |
+| `Wildcard domains are available on Pro and Enterprise plans.` | Upgrade to Pro. |
+| `Domain changed while it was being verified. Please try again.` | Retry. |
+| `This domain has been flagged and all management actions are locked.` | Contact support. |
 
-</AccordionGroup>
+## Buying a domain
+
+| Message | Meaning |
+| --- | --- |
+| `Maximum 1 free domain per invoice` | Only one free domain can be in an order. |
+| `Domain <name> is promotional and requires at least one add-on to proceed.` | Add an add-on to the order, or choose another domain. |
+| `Duration must be at least N year(s)` | That extension needs a longer registration. |
+| `We couldn't reach the registrar. Try again in a minute.` | A temporary registrar problem. Retry shortly. |
+
+## Still stuck
+
+Run `pxxl domains check example.com` and send its output with the domain name to support from **Settings > Support**.

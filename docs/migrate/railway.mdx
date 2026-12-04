@@ -1,38 +1,60 @@
 ---
 title: "Migrate from Railway"
-description: "Move Railway services, variables, and databases, and translate railway.json."
+description: "Move Railway services, variables, private networking, volumes and databases to Pxxl, and translate railway.json."
 ---
 
-Use the [importer](/migrate/overview#import-from-your-old-host) with a Railway account token. It imports a service with its repo, commands, and variables. Railway projects often hold several services; import the ones you need.
-
-Pxxl doesn't read `railway.json`, `railway.toml`, or `nixpacks.toml`. Use the mapping below.
-
-## Concepts
+A Railway project is a canvas of services. On Pxxl, each app service becomes a project (or a service inside one with [multiple services](/deploy/monorepos)), and each database becomes a [Pxxl database](/databases/overview). The importer reads services with a Railway account token. Pxxl doesn't read `railway.json`, `railway.toml` or `nixpacks.toml`, so their settings move to [`pxxl.toml`](/reference/pxxl-toml) and project settings.
 
 | Railway | Pxxl |
 | --- | --- |
-| Project with services | One project per service, or one project with [multiple services](/deploy/monorepos) |
-| Service | Project or service |
-| Variables, shared variables | Secrets, [Vault](/deploy/environment-variables#vault) |
-| Reference variables `${{Postgres.DATABASE_URL}}` | Pick another service's value in **Secrets**, or paste the Pxxl database URL |
+| Project with several services | One project per service, or one project with [multiple services](/deploy/monorepos) |
+| Service from a repo | [Project](/projects/overview) |
+| Service from an image | A **Docker image** project |
+| Variables, shared variables | [Environment variables](/deploy/environment-variables), [Vault](/deploy/environment-variables#vault) |
+| Reference variables `${{Postgres.DATABASE_URL}}` | [Use another project's value](/deploy/environment-variables#use-another-projects-value), or the Pxxl database URL |
 | Private networking `*.railway.internal` | `*.pxxl.internal` ([private networking](/networking/private-networking)) |
-| Plugins / database templates | [Databases](/databases/overview) |
+| Postgres, MySQL, Redis, MongoDB | [Databases](/databases/overview) |
 | Volumes | [Volumes](/projects/overview#volumes) |
-| Cron schedule | [Cron jobs](/cron-jobs) |
-| Environments | Environments |
+| Cron schedule on a service | [Cron jobs](/cron-jobs) calling an endpoint |
+| `preDeployCommand` | **Pre-deploy command** in project **Settings** |
+| `healthcheckPath` | **Health check** in project **Settings** |
+| Replicas | **Compute & Scaling** |
+| Environments | Environments / separate projects per branch |
+| PR environments | Pull request previews (Plus and up) |
+
+## Move a service
+
+<Steps>
+  <Step title="Create a Railway token">
+    In Railway, open [Account Settings > Tokens](https://railway.app/account/tokens) and create an account token. Project tokens can't list your projects.
+  </Step>
+  <Step title="Import it">
+    In Pxxl, open **Deploy > Import projects**, choose **Railway**, paste the token and choose **Fetch projects**. Each service is listed separately. See [the importer](/migrate/overview#step-1-bring-over-the-code).
+  </Step>
+  <Step title="Check what came over">
+    The importer fills in the repository, branch, root directory, build and start commands, and the service's variables from the project's **primary environment**. Variables from other environments, and Railway's own `RAILWAY_*` variables, should be handled by hand.
+  </Step>
+  <Step title="Replace references">
+    Any value that used `${{ ... }}` references another Railway service. Replace it with the Pxxl equivalent (a database URL, a `.pxxl.internal` host) before you deploy.
+  </Step>
+</Steps>
 
 ## railway.json to pxxl.toml
 
+<CodeGroup>
 ```json railway.json
 {
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "pnpm build"
+    "buildCommand": "pnpm build",
+    "nixpacksPlan": { "phases": { "setup": { "aptPkgs": ["ffmpeg"] } } }
   },
   "deploy": {
     "startCommand": "node dist/index.js",
+    "preDeployCommand": ["pnpm db:migrate"],
     "healthcheckPath": "/health",
-    "numReplicas": 2
+    "numReplicas": 2,
+    "cronSchedule": null
   }
 }
 ```
@@ -42,30 +64,66 @@ Pxxl doesn't read `railway.json`, `railway.toml`, or `nixpacks.toml`. Use the ma
 packageManager = "pnpm"
 buildCommand = "pnpm build"
 startCommand = "node dist/index.js"
+
+[packages]
+runtime = ["ffmpeg"]
 ```
+</CodeGroup>
 
-Set the rest in the dashboard or CLI:
+Then set the rest in the project's **Settings**:
 
-```bash
-pxxl projects update --health-path /health
-```
+| `railway.json` | Where on Pxxl |
+| --- | --- |
+| `preDeployCommand` | **Pre-deploy command**: `pnpm db:migrate`. Runs once before the new version goes live; if it fails, the current version keeps running. |
+| `healthcheckPath` | **Health check**: turn on HTTP checks with path `/health` |
+| `numReplicas` | **Compute & Scaling** |
+| `builder: "DOCKERFILE"` | Nothing to do. A `Dockerfile` in the base directory is built automatically. |
 
-Replicas are in **Compute & Scaling**.
+`[packages]` replaces Nixpacks' `aptPkgs` and `nixPkgs` for system packages.
 
 ## Private networking
 
-Railway's `api.railway.internal:8080` becomes `http://api.pxxl.internal` on Pxxl. Turn on private networking in both projects and redeploy. Pxxl uses HTTP on port 80 and routes to the right port for you.
+Railway's `api.railway.internal:8080` becomes `http://api.pxxl.internal` on Pxxl, where `api` is the project's name. Turn on [private networking](/networking/private-networking) in both projects and redeploy. Pxxl serves HTTP on port 80 and routes to your app's port, so drop the port from the URL.
+
+```bash
+# Railway
+API_URL=http://api.railway.internal:8080
+# Pxxl
+API_URL=http://api.pxxl.internal
+```
 
 ## Databases
 
+Create each database on Pxxl, then copy the data using Railway's public connection URL (in the database's **Connect** tab):
+
 ```bash
-pg_dump "$RAILWAY_DATABASE_URL" --no-owner --format=custom -f railway.dump
-pg_restore --no-owner -d "$PXXL_DATABASE_URL" railway.dump
+pg_dump "$RAILWAY_DATABASE_PUBLIC_URL" --no-owner --no-acl --format=custom -f railway.dump
+pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" railway.dump
 ```
+
+For MySQL, MongoDB and Redis, see [Move your data](/migrate/overview#step-4-move-your-data). Then replace `${{Postgres.DATABASE_URL}}` with the Pxxl URL, or link the database to the project so Pxxl sets `DATABASE_URL` for you.
+
+## Volumes
+
+Create a volume on the Pxxl project with the same mount path. Pxxl has no upload endpoint for volumes, so copy files in from your app: for example, download them from Railway into object storage, then have the app pull them into the mount path on first start. Plus and up can also use the project terminal.
+
+## Cron services
+
+A Railway service with a cron schedule starts, runs and exits. On Pxxl, expose the job as a protected endpoint in your app and call it from a [cron job](/cron-jobs):
+
+```bash
+pxxl cron create --name sync --schedule "*/15 * * * *" \
+  --url https://api.example.com/jobs/sync --method POST \
+  --headers '{"Authorization":"Bearer <your-cron-secret>"}'
+```
+
+Schedules run in UTC.
 
 ## Checklist
 
-- [ ] Import or connect each service.
-- [ ] Replace reference variables and `*.railway.internal` hosts.
+- [ ] Import or connect each app service.
+- [ ] Replace `${{ ... }}` references and `*.railway.internal` hosts.
+- [ ] Set pre-deploy commands, health checks and replicas.
 - [ ] Move databases and volumes.
-- [ ] Test the Pxxl URL, then [move your domain](/migrate/overview#switch-dns-last).
+- [ ] Turn cron services into endpoints plus cron jobs.
+- [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).

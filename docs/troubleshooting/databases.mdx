@@ -1,53 +1,123 @@
 ---
-title: "Troubleshoot Database Visibility and Connection Issues"
-sidebarTitle: "Database Issues"
-description: "Fix database visibility problems in Pxxl projects by attaching databases as sub-services and configuring connection environment variables."
+title: "Database issues"
+description: "Fix apps that can't connect to a Pxxl database, access lists, passwords, SSL, limits, and backup or restore errors."
 ---
 
-Creating a database and deploying a project are separate actions on Pxxl. Simply provisioning a database does not make it visible or reachable inside a project — you must explicitly attach the database as a sub-service and pass its connection URL into the project's environment variables. Once those two steps are complete and the project is redeployed, your runtime container will have access to the database at startup.
+Pxxl databases are separate from your projects: you create one, then give your app its connection URL. Most problems come from the app not having the URL, the access list blocking a client, or a password that changed. This page goes through each, with the messages you'll see.
 
-<AccordionGroup>
+## Your app can't connect
 
-  <Accordion title="Database not visible inside a project">
-    If you created a database but cannot select it from a project, or your application cannot connect at runtime, follow these steps to attach and expose it correctly.
+<Steps>
+  <Step title="Check the database is running">
+    Open **Databases** and select the database. Its status should be running. A stopped database refuses every connection; start it from the database page or with `pxxl db start <id>`.
+  </Step>
+  <Step title="Check the app has the URL">
+    The app needs the connection URL in an environment variable, usually `DATABASE_URL`. Linking the database to the project sets it for you; otherwise copy the URL from the database's **Connection** tab into the project's **Environment Variables**:
 
-    <Steps>
-      <Step title="Confirm the database is active">
-        Open [Database](/database/overview) and check that the database status shows active. A database that is still provisioning or in an error state cannot accept connections.
-      </Step>
-      <Step title="Open the project overview or architecture view">
-        Navigate to the project you want to connect the database to.
-      </Step>
-      <Step title="Add the database as a sub-service">
-        In the project overview or architecture view, add the existing database as a sub-service. This registers the database as a dependency of the project and makes the connection details available.
-      </Step>
-      <Step title="Add the database URL to environment variables">
-        In the project **Environment** settings, add the connection string as an environment variable — typically named `DATABASE_URL`. Copy the value from the database detail page.
-      </Step>
-      <Step title="Redeploy the project">
-        Trigger a new deployment so the running container starts with the updated environment. Environment variable changes do not take effect in already-running containers.
-      </Step>
-    </Steps>
-  </Accordion>
+    ```bash
+    pxxl db get <database-id>      # shows the Database URL, host, port and user
+    pxxl env add DATABASE_URL 'postgresql://…'
+    ```
+  </Step>
+  <Step title="Redeploy">
+    Variables only reach the app on the next deploy. Redeploy after adding or changing `DATABASE_URL`.
+  </Step>
+  <Step title="Check the access list">
+    If the database has an IP allowlist, only listed addresses (and, if allowed, apps on Pxxl) can connect. See [Access list](#access-list).
+  </Step>
+</Steps>
 
-  <Accordion title="Container checklist">
-    Use this checklist to verify everything is configured correctly before investigating further.
+### Connection errors from your client
 
-    | Check | What to confirm |
-    |---|---|
-    | Runtime envs saved | `DATABASE_URL` (or your chosen variable name) appears in the project environment settings and has the correct value |
-    | App reads `DATABASE_URL` | Your application code reads the connection string from the environment variable at startup, not from a hardcoded string |
-    | Database is active | The database status in [Database](/database/overview) shows active, not provisioning or errored |
-    | Project was redeployed | A deployment ran *after* the environment variable was added — changes only apply to new deployments |
-    | Migrations are safe | Schema migrations run as part of a controlled startup step or a separate job, not automatically on every container restart |
+| Error in your app | Likely cause | Fix |
+| --- | --- | --- |
+| `ECONNREFUSED`, `connection refused` | Database stopped, or the app connects to `localhost` | Start the database. Use the host from the connection URL, never `localhost`. |
+| Timeout | Your IP isn't on the access list | Add it, or empty the list. |
+| `password authentication failed`, `Access denied for user` | The password was reset, or the URL is old | Copy the current URL and redeploy. |
+| `too many clients`, `remaining connection slots are reserved`, `pool exhausted` | The app opens more connections than the database allows | Lower your pool size (for example `max: 10`), close connections you don't need, and don't create a new pool per request. With several replicas, divide the pool between them. |
+| `SSL required`, `insecure transport` | SSL enforcement is on | Turn on TLS in your client. See [SSL](#ssl). |
+| `getaddrinfo ENOTFOUND` | A typo in the host, or the database was deleted | Copy the host again from the database page. |
 
-    <Note>
-      If your application runs migrations automatically on startup, make sure they are idempotent. Running migrations on every restart in a multi-instance deployment can cause race conditions.
-    </Note>
-  </Accordion>
+### MySQL and MariaDB URLs
 
-</AccordionGroup>
+Pxxl shows MySQL URLs in the Go driver's format: `mysql://user:pass@tcp(host:3306)/db`. Many libraries and the `mysql` command can't read the `tcp(...)` part. Use the separate **Host**, **Port**, **User**, **Password** and **Database** values instead:
 
-<Tip>
-  For the complete database setup flow, including provisioning, connection string formats, and backups, see the [Database documentation](/database/overview).
-</Tip>
+```bash
+mysql -h <host> -P 3306 -u <user> -p <database>
+```
+
+## Access list
+
+Every database is reachable from the internet by default and protected by its password. The **Allowed IPs** card in the database's **Settings > Networking** limits who can connect:
+
+| Setting | Effect |
+| --- | --- |
+| Empty list | Anyone with the password can connect. |
+| IPs or CIDR ranges | Only those addresses can connect. |
+| **Allow apps on Pxxl** (on by default) | Your Pxxl projects can connect while the list is on. They share Pxxl's server addresses with other customers, so the password still protects the database. |
+
+Messages when you save:
+
+| Message | Fix |
+| --- | --- |
+| `"<x>" is not an IP address or CIDR range` | Use a form like `203.0.113.7` or `203.0.113.0/24`. |
+| `at most 100 addresses are allowed` | Combine addresses into ranges. |
+| `0.0.0.0/0 allows everyone; leave the list empty instead` | Empty the list to allow everyone. |
+| `The allowlist could not be applied right now, so nothing changed.` | Try again in a minute. |
+| `Only the listed addresses can connect to this database. It applies when the database starts.` | Saved; the database is stopped, so it applies on start. |
+
+The card shows your current IP, so you can add the machine you're on.
+
+## Passwords
+
+Reset a password in **Settings > Networking > Reset password** (at least 12 characters). After a reset:
+
+1. Update `DATABASE_URL` in every project that uses the database.
+2. Redeploy those projects.
+
+Databases created before password resets existed show "This database was created before password resets were available, so its password can't be changed here yet." Contact support to rotate it.
+
+## SSL
+
+MySQL databases can reject unencrypted connections: turn on SSL enforcement in **Settings > Networking**. The change applies live. Other engines show "Managed SSL enforcement is not available for this database engine yet." and accept both.
+
+## Limits and plan messages
+
+| Message | Fix |
+| --- | --- |
+| `Managed databases require an active paid plan. Upgrade to Plus or higher to create a database.` | Upgrade to Plus. |
+| `database limit reached (X/Y). Upgrade your plan to create more.` | Delete a database or upgrade. Plus has 5, Pro 20, Enterprise 25. |
+| `too many database creation attempts. Please try again later.` | You can create up to 5 databases an hour. |
+| `Database creation is temporarily busy. Please retry.` | Retry in a moment. |
+| `Database visualisation, backup, and restore require an active paid plan.` | Upgrade. |
+| `Your database <name> has used all of its storage.` | Writes may start failing. Delete data you don't need, or upgrade. You'll also get a warning before it's full. |
+
+## Backups and restore
+
+| Message | Meaning |
+| --- | --- |
+| `A database backup is already in progress` | Wait for it to finish. |
+| `Only completed backups can be restored` | Pick a backup with status completed. |
+| `A database restore is already in progress` | Wait for it to finish. |
+| `Restore queued` | The restore has started. Follow it on the **Backup** tab. |
+| `Backup could not be downloaded` | Try again; contact support if it persists. |
+| `Custom S3 bucket could not be reached with those credentials` | Check the access key, secret, bucket and region. |
+| `Custom S3 endpoint must be a valid HTTPS URL` | Use an `https://` endpoint. |
+
+See [Backups](/databases/backups) for schedules and retention.
+
+## Linking and deleting
+
+| Message | Fix |
+| --- | --- |
+| `database is already linked to a project` | Unlink it from that project first. |
+| `database is not linked to any project` | Nothing to unlink. |
+| `We couldn't remove this database from its server, so nothing was deleted.` | Try again in a moment. |
+
+## Migrations on deploy
+
+Run schema migrations in the project's **Pre-deploy command** (for example `npx prisma migrate deploy`). It runs once per deploy, before the new version goes live, so several replicas never race to migrate. If it fails, the current version keeps running.
+
+## Still stuck
+
+See the [Databases](/databases/overview) guide, or contact support from **Settings > Support** with the database ID.

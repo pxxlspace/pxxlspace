@@ -265,8 +265,8 @@ Write bytes and they go base64-encoded; read with `binary` to get bytes back. St
 | Preview URL | `sandbox.previewUrl`, `await sandbox.getPreviewUrl()` | `sandbox.preview_url`, `sandbox.get_preview_url()` | `https://<domain>` |
 | Wait until running | `sandbox.waitUntilReady({ timeoutMs?, intervalMs? })` | `sandbox.wait_until_ready(timeout=, interval=)` | The sandbox. Throws `SandboxError` on `failed` or timeout |
 | Refresh | `sandbox.refresh()` | `sandbox.refresh()` | The sandbox with fresh fields |
-| Start or resume | `sandbox.start()`, `sandbox.resume()` | `sandbox.start()`, `sandbox.resume()` | The sandbox |
-| Pause | `sandbox.stop()`, `sandbox.pause()` | `sandbox.stop()`, `sandbox.pause()` | The sandbox |
+| Start or resume | `sandbox.start()`, `sandbox.resume()` | `sandbox.start()` | The sandbox |
+| Pause | `sandbox.stop()`, `sandbox.pause()` | `sandbox.stop()` | The sandbox |
 | Delete | `sandbox.delete()` | `sandbox.delete()` | `{ message }` |
 | Update | `sandbox.update({ name?, autoStopMinutes?, previewAccess?, labels?, egress? })` | `sandbox.update(name=, auto_stop_minutes=, preview_access=, labels=, egress=)` | The sandbox |
 | Network policy | `sandbox.setNetwork({ mode?, allow? })` | `sandbox.set_network(mode=None, allow=None)` | `{ sandbox, egressApplied, message? }` |

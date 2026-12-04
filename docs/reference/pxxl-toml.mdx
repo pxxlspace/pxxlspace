@@ -45,7 +45,7 @@ status = 308
 version = 1
 ```
 
-Required when you use any routing keys. The only value is `1`.
+Required when you use any routing keys. The only value is `1`; any other value fails the deploy.
 
 ## build
 
@@ -350,7 +350,7 @@ startCommand = "node dist/server.js"
 
 ## .pxxlignore
 
-The CLI leaves these out of every upload: `.git`, `node_modules`, `.env`, `.env.*`, `*.log`, `dist`, `build`, `.next`, `.turbo`, `.cache`. Pxxl builds your app from source, so build folders don't need uploading.
+The CLI leaves these out of every upload: `.git`, `node_modules`, `.env`, `.env.*`, `*.log`, `dist`, `build`, `.next`, `.turbo`, `.cache`, `.config/pxxl`, `.pxxlignore`, `pxxl-source.zip`. Pxxl builds your app from source, so build folders don't need uploading.
 
 `.pxxlignore` uses `.gitignore` syntax:
 
@@ -364,7 +364,7 @@ tmp/
   The CLI currently rewrites `.pxxlignore` with its default list when it updates `pxxl.toml` (`init`, `link`, `unlink`, and after each `deploy`). Extra lines you add are lost. Until this is fixed, re-add them before deploying, or keep large files out of the folder.
 </Warning>
 
-The CLI also skips symlinks and files that look like private keys (`*.pem`, `*.key`, `id_rsa`, `credentials.json`).
+The CLI skips symlinks. It refuses to deploy (the deploy stops with `Refusing to package sensitive file`) if the folder holds a file that looks like a secret: `*.pem`, `*.key`, or a path containing `id_rsa`, `service-account` or `credentials.json`. Add those files to `.pxxlignore`.
 
 ## Full example
 

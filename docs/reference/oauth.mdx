@@ -18,15 +18,16 @@ OAuth integrations let your product ask a signed-in Pxxl user to share permissio
 
 ## Create an OAuth App
 
-Navigate to **Dashboard > Integrations** and click **Create Integration** to register your OAuth application. Fill in the fields below:
+Open **Settings > Developer > OAuth apps** and click **New app** to register your OAuth application. Fill in the fields below:
 
 | Field | Purpose |
 |---|---|
 | Application name | The name users see on the authorization consent screen. |
-| Project link | Public URL for your product, dashboard, or integration. |
+| Description | A short line shown to users on the consent screen. |
+| Homepage | Public URL for your product, dashboard, or integration. |
+| App type | **Server-side** (confidential, has a secret) or **Browser or mobile** (public, must use PKCE). |
 | Webhook URL | Your backend endpoint that receives `oauth.authorized`, `oauth.denied`, and `oauth.revoked` events. |
-| Callback URL | The default redirect URL Pxxl uses after a user authorizes your app. |
-| Redirect URIs | The exact URLs that are allowed to receive authorization codes. These must match precisely, including protocol, path, and trailing slash. |
+| Redirect URIs | The exact URLs that are allowed to receive authorization codes. These must match precisely, including protocol, path, and trailing slash. Up to 20, `https://` only except `localhost`, `127.0.0.1` and `[::1]`. The first one is the default. |
 | Scopes | The user data your app is permitted to request. |
 
 <Warning>
@@ -35,12 +36,11 @@ Navigate to **Dashboard > Integrations** and click **Create Integration** to reg
 
 ## Setup Checklist
 
-1. Open **Dashboard > Integrations**.
-2. Click **Create Integration**.
+1. Open **Settings > Developer > OAuth apps**.
+2. Click **New app**.
 3. Add a clear application name and logo so users recognize the app during consent.
 4. Set the public project link for the product requesting access.
 5. Add your backend webhook URL if you want instant `oauth.authorized`, `oauth.denied`, and `oauth.revoked` events.
-6. Add the exact callback URL your backend uses after authorization.
 7. Add every allowed redirect URI — these must match exactly, including protocol, path, and trailing slash.
 8. Choose the smallest scope set needed for the first version of your integration.
 9. Copy the client ID and client secret into your backend secret store.
@@ -62,7 +62,7 @@ Request only the scopes your product genuinely needs. Users see each requested s
 Redirect the user to the Pxxl authorization endpoint to begin the OAuth flow:
 
 ```bash
-https://pxxl.app/auth/oauth/authorize?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=https%3A%2F%2Fexample.com%2Foauth%2Fpxxl%2Fcallback&scope=profile%20email%20github&state=YOUR_CSRF_STATE
+https://app.pxxl.app/auth/oauth/authorize?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=https%3A%2F%2Fexample.com%2Foauth%2Fpxxl%2Fcallback&scope=profile%20email%20github&state=YOUR_CSRF_STATE
 ```
 
 | Query parameter | Description |
@@ -85,7 +85,7 @@ Once Pxxl redirects the user back to your `redirect_uri` with a `code` parameter
 
 <CodeGroup>
 ```bash Request
-curl -X POST https://gateway.pxxl.app/api/v3/auth/oauth/token \
+curl -X POST https://server.pxxl.app/api/v3/auth/oauth/token \
   -H "Content-Type: application/json" \
   -d '{
     "grant_type": "authorization_code",
@@ -112,7 +112,7 @@ Use the bearer token to fetch the authorized user's profile data from the userin
 
 <CodeGroup>
 ```bash Request
-curl https://gateway.pxxl.app/api/v3/auth/oauth/userinfo \
+curl https://server.pxxl.app/api/v3/auth/oauth/userinfo \
   -H "Authorization: Bearer pxxl_oat_..."
 ```
 
@@ -199,7 +199,7 @@ Every webhook dispatch includes the following security headers:
 ```
 
 <Note>
-  If you trigger a test webhook using the developer tools endpoint `POST /api/v3/auth/oauth/apps/:id/test-webhook`, the `event` field will be `"oauth.test"` instead of a production event name.
+  If you trigger a test webhook from the app's page in the dashboard (signed-in session only, not API keys), the `event` field will be `"oauth.test"` instead of a production event name.
 </Note>
 
 ### Signature Verification
@@ -238,10 +238,9 @@ function verifyPxxlWebhook(rawBody, timestamp, signatureHeader, clientSecret) {
     .digest('hex');
 
   // 4. Perform a timing-safe, constant-time comparison
-  return crypto.timingSafeEqual(
-    Buffer.from(signatureHeader, 'utf-8'),
-    Buffer.from(expectedSignature, 'utf-8')
-  );
+  const a = Buffer.from(signatureHeader || '', 'utf-8');
+  const b = Buffer.from(expectedSignature, 'utf-8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 ```
 
@@ -252,11 +251,11 @@ Once a user has authorized your application with a set of scopes, they will not 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="Authorization redirects back with invalid_redirect_uri">
-    The `redirect_uri` query parameter must exactly match one of the redirect URIs saved on your OAuth app. Check the protocol (`http` vs `https`), domain, path, query string, and trailing slash — all must be identical.
+  <Accordion title="The consent screen shows invalid_redirect_uri">
+    Pxxl doesn't send this error to your redirect URI; it stops on the consent screen. The `redirect_uri` query parameter must exactly match one of the redirect URIs saved on your OAuth app. Check the protocol (`http` vs `https`), domain, path, query string, and trailing slash — all must be identical.
   </Accordion>
-  <Accordion title="Token exchange returns bad_verification_code">
-    Authorization codes are short-lived and single-use. Exchange the code immediately from your backend after receiving it in the callback. Never retry the same code after a failed exchange attempt — each retry requires a fresh authorization code.
+  <Accordion title="Token exchange returns invalid_grant">
+    Authorization codes last 10 minutes and are single-use. The `error_description` says which check failed: the code is invalid, already used or expired, the `redirect_uri` differs from the authorize request, or the `code_verifier` doesn't match. Exchange the code immediately from your backend after receiving it in the callback. Never retry the same code after a failed exchange attempt — each retry requires a fresh authorization code.
   </Accordion>
   <Accordion title="User sees the consent screen again unexpectedly">
     Pxxl skips consent only when the user has already approved your app with the same or a narrower scope set. If you added a new scope to your authorization URL since the last approval, the user must explicitly approve the expanded permissions.
