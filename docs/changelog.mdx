@@ -6,6 +6,20 @@ rss: true
 
 Everything new on Pxxl, newest first. You can also follow updates on the [Pxxl changelog](https://pxxl.app/changelog).
 
+<Update label="December 4, 2026" description="Platform" tags={["Domains"]}>
+  ## Wildcard domains
+
+  Add `*.example.com` to a project and every name directly under your domain, such as `shop.example.com` or `customer1.example.com`, reaches that project over HTTPS. One certificate covers them all, issued by Let's Encrypt with ZeroSSL as a backup and renewed automatically. Add a label for a narrower wildcard like `*.app.example.com`. Wildcards are on Pro and Enterprise. See [Wildcard domains](/domains/wildcards).
+
+  ## Records set up for you
+
+  On Pxxl DNS, the three records a wildcard needs are added to your zone automatically, and your other records stay as they are. With DNS elsewhere, the wildcard's page lists the `A`, `CNAME` and `TXT` records to add, and the Certificate tab checks each one and says what it found until the certificate is active.
+
+  ## From the domain or the project
+
+  Start from a domain's Wildcards card, or tick Wildcard when adding a custom domain to a project. The project's domain list shows each wildcard with its status: DNS pending, issuing certificate, active or certificate failed, with a Retry button.
+</Update>
+
 <Update label="November 29, 2026" description="Platform" tags={["Storage"]}>
   ## Storage served from Lagos
 
