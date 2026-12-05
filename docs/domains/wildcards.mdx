@@ -9,7 +9,7 @@ Use it when each customer or team gets their own subdomain, for preview links, o
 
 | | |
 | --- | --- |
-| **Plans** | Pro and Enterprise |
+| **Plans** | Plus, Pro and Enterprise |
 | **Covers** | One level: `*.example.com` serves `shop.example.com`, not `a.shop.example.com` or `example.com` itself |
 | **Certificate** | Issued by Let's Encrypt, with ZeroSSL as a backup, and renewed automatically |
 | **DNS records** | Three. On Pxxl DNS they're added for you |
@@ -73,7 +73,7 @@ Use it when each customer or team gets their own subdomain, for preview links, o
     | Check | Passes when |
     | --- | --- |
     | **Ownership TXT** | The `_pxxl-challenge` record has the value shown |
-    | **ACME CNAME** | `_acme-challenge` points at the `acme.pxxl.app` name shown |
+    | **ACME CNAME** | `_acme-challenge` points at the `acme.pxxl.surf` name shown |
     | **Edge probe** | Names under the wildcard reach Pxxl |
 
     While a check waits, the note under the steps says which record it's looking for and what it found instead. DNS changes usually show within a few minutes, though some providers take longer.
