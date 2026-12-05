@@ -57,7 +57,11 @@ You can create up to 5 databases an hour.
         In the sidebar, open **Databases** and choose **Create Database**.
       </Step>
       <Step title="Pick the engine">
-        Choose the engine. For PostgreSQL, pick the **Postgres image**: plain, pgvector or PostGIS.
+        Choose the engine. For PostgreSQL, pick the **Postgres image**: plain, pgvector or PostGIS. You can't change it later.
+
+        <Frame>
+          <img src="/images/databases/create-postgres-image.jpeg" alt="The Create Database panel with the Postgres image list open: Postgres 16, Postgres 16 with pgvector and Postgres 16 with PostGIS." />
+        </Frame>
       </Step>
       <Step title="Name it">
         Use a name that says what it holds, such as `orders-production`. Letters, numbers, spaces, `_` and `-`, up to 100 characters.
@@ -126,6 +130,35 @@ Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between
 | **Monitoring** | Connections, network transfer, connection time, latency and errors. On Pro and Enterprise, **Insights** for PostgreSQL, MySQL and MariaDB: slowest queries, queries running now, connections, index candidates, dead rows and largest tables. |
 | **Backup** | Daily backups, **Back up now**, download and restore. |
 | **Settings** | General, Lifecycle (start, stop, restart), Compute (scaling), Networking (host, port, allowed IPs, password reset), Ownership (transfer) and Danger zone (delete). |
+
+## Insights
+
+**Monitoring > Insights** looks inside a PostgreSQL, MySQL or MariaDB database and tells you where time goes. It's on Pro and Enterprise; on Plus the section shows an upgrade card instead. It only reads: it never changes data, adds an index or runs `VACUUM`. Results are cached for a minute; **Refresh** reads them again.
+
+| Report | What it shows |
+| --- | --- |
+| **Slowest queries** | Query shapes ranked by average time, with calls, mean and total time, and rows. Values are replaced by placeholders such as `$1`; statements that create users or set passwords are left out. |
+| **Running now** | Queries running at this moment, grouped by state and wait type, with the longest time. No query text. |
+| **Connections** | Open connections by state. |
+| **Tables that may need an index** | Tables read mostly by full scans (`Seq Scan`) rather than through an index, with their size. |
+| **Dead rows** | Live and dead rows per table: a high dead percentage means the table needs vacuuming. |
+| **Largest tables** | Table and index size per table. |
+
+<Frame>
+  <img src="/images/databases/insights-slow-queries.jpeg" alt="Insights on the Monitoring tab: the Slowest queries table with query shapes, calls, mean and total milliseconds and rows." />
+</Frame>
+
+Use it like this: find a slow shape you run often (high **Calls** and **Mean Ms**), check whether its table shows up under **Tables that may need an index**, then add an index on the column in its `WHERE` or `JOIN`, for example in a migration:
+
+```sql
+CREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id);
+```
+
+<Frame>
+  <img src="/images/databases/insights-index-candidates.jpeg" alt="The Tables that may need an index and Dead rows reports: orders and customers with sequential scan counts and row estimates." />
+</Frame>
+
+**Slowest queries** needs PostgreSQL's `pg_stat_statements`, which PostgreSQL databases created on or after 3 December 2026 have. On an older database the report says the engine doesn't expose it; the other reports still work. On MySQL and MariaDB it reads `performance_schema`.
 
 ## Storage alerts
 
