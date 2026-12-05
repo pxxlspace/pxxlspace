@@ -205,6 +205,41 @@ NODE_ENV=production
 PUBLIC_URL=https://example.com
 ```
 
+## Committed .env files
+
+On every deploy from GitHub, Pxxl checks your repository's file list for a committed `.env`, `.env.prod` or `.env.production` (anywhere except inside `node_modules/` and `vendor/`). It only looks at file names: it never reads, logs or stores what's in them. The check runs next to the build and never slows it down or fails it.
+
+When it finds one:
+
+- The build log gets a warning line that names the file.
+- The project page shows a warning banner with the file and the three steps to fix it.
+- The project owner gets an email the first time, then at most once a week while the file is still there.
+
+<Frame>
+  <img src="/images/deploy/committed-env-warning.jpeg" alt="A project page with the warning .env.production is committed to GitHub and three steps: remove it from git, rotate its keys, set them as environment variables." />
+</Frame>
+
+To fix it:
+
+<Steps>
+  <Step title="Stop tracking the file">
+    ```bash
+    git rm --cached .env.production
+    echo ".env.production" >> .gitignore
+    git commit -m "Stop tracking .env.production"
+    git push
+    ```
+  </Step>
+  <Step title="Rotate every key that was in it">
+    Anyone with access to the repository could read the file, and it stays in git history even after you remove it. Treat every value in it as leaked: create new keys with each provider and revoke the old ones.
+  </Step>
+  <Step title="Set the new values in Pxxl">
+    Add them as [environment variables](#add-a-variable) (or in the [Vault](/vault/overview)) and redeploy.
+  </Step>
+</Steps>
+
+The banner clears on the next deploy whose repository no longer has the file.
+
 ## Good habits
 
 - Never commit `.env` files. Add them to `.gitignore`. The CLI never uploads them, and the dashboard warns you if a repository has one committed.

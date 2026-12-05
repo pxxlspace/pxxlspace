@@ -184,6 +184,12 @@ Turn on **Settings > Build > Wait for CI** to deploy a GitHub push only after it
   <img src="/images/deploy/settings-build-triggers.jpeg" alt="Project Settings, Build: watch paths, deploy ignore word and the Wait for CI toggle." />
 </Frame>
 
+While it waits, the deployment's page shows **Waiting for CI** and **Build started: Not yet**. In the **Deployments** list it shows as **Queued**, and the wait doesn't count as build time. You can cancel it from its page; if you turn **Wait for CI** off while a push is waiting, that push deploys straight away.
+
+<Frame>
+  <img src="/images/deploy/deployment-waiting-for-ci.jpeg" alt="A deployment page with the status Waiting for CI: the build hasn't started and total time shows Queued." />
+</Frame>
+
 ## Build cache
 
 Pxxl keeps a build cache per project (and per service in a monorepo), so the next build doesn't download and compile everything again. It holds:
@@ -198,6 +204,12 @@ If a build behaves oddly after a dependency change, build once without the cache
 
 - **One build:** choose **Redeploy** in the project header and turn off **Use build cache**.
 - **Clear it for good:** **Settings > Build > Clear build cache**. The next deployment builds from scratch and saves a new cache.
+
+With **Use build cache** off, the Redeploy panel warns that the build downloads every dependency again and takes longer. Pxxl still saves a fresh cache afterwards, so the build after it is fast again.
+
+<Frame>
+  <img src="/images/deploy/redeploy-without-cache.jpeg" alt="The Redeploy project panel with Use build cache turned off and the note that this deployment builds from scratch." />
+</Frame>
 
 <Frame>
   <img src="/images/deploy/settings-build.jpeg" alt="Project Settings, Build: build commands, pre-deploy command and the build cache card with its size and a Clear build cache button." />
