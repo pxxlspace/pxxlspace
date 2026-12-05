@@ -40,6 +40,55 @@ There's nothing to switch on. Once these are true, opening a pull request agains
 
 A project's previews show in its **Overview**, and their builds and logs on its **Deployments** tab.
 
+## Promote a preview to production
+
+When a preview looks right, ship exactly what you checked. **Promote to production** on the preview's card merges its pull request on GitHub, at the commit the preview was built from. That merge is a push to your production branch, so production then deploys it like any other push: through [Wait for CI](/deploy/builds#wait-for-ci), the [pre-deploy command](/deploy/builds#pre-deploy-command) and your health check. Pxxl doesn't deploy anything itself when you promote.
+
+<Frame>
+  <img src="/images/deploy/preview-promote-card.jpeg" alt="A pull request preview card in the project Overview, marked deployed, with a Promote to production button." />
+</Frame>
+
+<Steps>
+  <Step title="Open the project's Overview">
+    Each open pull request has a card with its title, branch and preview URL.
+  </Step>
+  <Step title="Choose Promote to production">
+    The panel names the pull request and the branch it merges into.
+  </Step>
+  <Step title="Pick how to merge">
+    **Squash and merge**, **Create a merge commit** or **Rebase and merge**: the methods your repository allows on GitHub. Squash is the default when it's allowed.
+  </Step>
+  <Step title="Merge and deploy">
+    Choose **Merge #N and deploy**. The pull request is merged as Pxxl's GitHub App and the preview closes. Follow the production deployment in the **Deployments** tab.
+  </Step>
+</Steps>
+
+<Frame>
+  <img src="/images/deploy/preview-promote-dialog.jpeg" alt="The Promote to production panel: Pxxl will merge pull request #4 into the production branch at the commit this preview built, with the merge method and a Merge #4 and deploy button." />
+</Frame>
+
+### When you can't promote
+
+The button stays off and says why. Fix it on GitHub, then come back:
+
+| Reason | What to do |
+| --- | --- |
+| The preview hasn't deployed yet | Wait for its build to finish. |
+| The pull request has new commits since the preview was built | Wait for the new preview, then promote that one. |
+| The pull request is a draft | Mark it **Ready for review** on GitHub. |
+| The pull request is closed or already merged | Nothing to promote. |
+| It targets another branch than the one the project deploys | Change its base branch on GitHub. |
+| It has merge conflicts, or is behind and the branch must be up to date | Resolve or update the branch on GitHub. |
+| Branch protection needs reviews or checks that haven't passed | Get the approvals or let the checks pass. |
+| It comes from a fork by someone outside the repository | Review and merge it on GitHub yourself. |
+| Pxxl's GitHub App can't merge in this repository | Give the app **Pull requests: write** and **Contents: write**, from the link shown. |
+
+<Frame>
+  <img src="/images/deploy/preview-promote-refused.jpeg" alt="A preview card with Promote to production turned off and the reason: Pull request #4 is a draft, with a link to open it on GitHub." />
+</Frame>
+
+Promoting needs the same team permission as redeploying the project. Each promotion is recorded in the project's activity.
+
 ## Turn previews on or off
 
 Previews follow **Settings > Deployments > Auto-deploy**: when a project deploys on push, its pull requests get previews. Turn Auto-deploy off and neither pushes nor pull requests deploy.
