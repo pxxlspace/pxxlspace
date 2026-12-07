@@ -50,11 +50,11 @@ You can create up to 5 databases an hour.
 
 ### More databases than your plan includes
 
-On Plus, Pro and Enterprise the number above is how many databases your plan includes, not a hard limit. When you create one more, the form shows the price and asks you to agree first: "This is your 6th database. Your plan includes 5; extra databases cost $5/month each". Through the API, `POST /databases` answers `402` with code `EXTRA_DATABASE_CHARGE_REQUIRED` and the price; send the request again with `"acceptExtraCharge": true` to create it.
+On Plus, Pro and Enterprise the number above is how many databases your plan includes, not a hard limit. When you create one more, the form shows the price and asks you to agree first: "This is your 6th database. Your plan includes 5; extra databases cost $2/month each". Through the API, `POST /databases` answers `402` with code `EXTRA_DATABASE_CHARGE_REQUIRED` and the price; send the request again with `"acceptExtraCharge": true` to create it.
 
 | | Price |
 | --- | --- |
-| **Each database over your plan's number** | $5 (₦7,500) a month |
+| **Each database over your plan's number** | $2 (₦3,000) a month |
 
 - You pay for each day an extra database exists, on one invoice at the start of the next month. It's paid from your [wallet](/account/wallet) automatically and is due 7 days after it's issued.
 - Deleting a database stops its charge from the next day.
