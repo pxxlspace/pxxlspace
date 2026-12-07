@@ -165,17 +165,24 @@ Pxxl only ever sets `DATABASE_URL`, whatever the engine. If your code expects `R
 Use any client: `psql`, TablePlus, DBeaver, MongoDB Compass, `redis-cli`.
 
 ```bash
-psql "postgresql://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34"
-mysql -h k3x9q2.pxxldb.pxxl.pro -P 41873 -u pxxluser_ab12 -p pxxldb_cd34
-redis-cli -h k3x9q2.pxxldb.pxxl.pro -p 41873 -a PASSWORD
-mongosh "mongodb://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?authSource=admin"
+psql "postgresql://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?sslmode=require"
+mysql -h k3x9q2.pxxldb.pxxl.pro -P 41873 -u pxxluser_ab12 -p --ssl-mode=REQUIRED pxxldb_cd34
+redis-cli --tls -h k3x9q2.pxxldb.pxxl.pro -p 41873 -a PASSWORD
+mongosh "mongodb://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?authSource=admin&tls=true"
 ```
 
 If you've set [allowed IPs](/databases/access#allowed-ips), add your own address first, or the connection is refused.
 
 ## Encryption in transit
 
-Connections go through Pxxl's database proxy as plain TCP. The engines don't enforce TLS yet, so treat the password as the main protection: keep it secret, rotate it if it leaks, and restrict access with [allowed IPs](/databases/access#allowed-ips).
+Connections to a database's public address are encrypted with TLS.
+
+- **PostgreSQL, Redis, KeyDB, DragonflyDB and MongoDB:** Pxxl's database proxy serves a publicly trusted certificate for `*.pxxldb.pxxl.pro`, so clients can verify it without extra CA files. The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB.
+- **MySQL and MariaDB:** the engine negotiates TLS itself with its own certificate. Turn on [Require SSL](/databases/access#require-ssl) to refuse unencrypted connections.
+
+Older URLs without the TLS setting still connect, but in plain text, so update them. Private addresses (`*.pxxl.internal`) never leave Pxxl's private network and don't use TLS in the URL.
+
+Keep the password secret, rotate it if it leaks, and restrict access with [allowed IPs](/databases/access#allowed-ips).
 
 ## If it doesn't connect
 

@@ -55,17 +55,18 @@ curl https://server.pxxl.app/api/v3/cli/whoami \
 
 Each key has one scope. A route accepts the key only if its scope is in that route's list.
 
-The dashboard's **Create API Key** form offers `all`, `analytics`, `cdn`, `cronjobs`, `reselling`, `sandbox`, `tools` and `servers`. The other scopes below are accepted by routes but can't be picked in the dashboard, so use an `all` key (with `read` permission if it shouldn't change anything) for projects, deployments, environment variables, databases, domains and teams.
+The dashboard's **Create API Key** form offers `all`, `analytics`, `cdn`, `cronjobs`, `database`, `database_credentials`, `reselling`, `sandbox`, `tools` and `servers`. The other scopes below are accepted by routes but can't be picked in the dashboard, so use an `all` key (with `read` permission if it shouldn't change anything) for projects, deployments, environment variables, domains and teams.
 
 | Scope | Gives access to |
 | --- | --- |
-| `all` | Every API-key route |
+| `all` | Every API-key route except database credentials |
 | `deploy` | Deploy source, projects, deployments, logs, usage |
 | `project` or `projects` | Projects, deployments, environment variables, traffic analytics, usage |
 | `domain` or `domains` | Domains, DNS, contacts, orders, invoices, domain analytics |
 | `reselling` | Domain, DNS, contact, order, and invoice routes (not analytics) |
 | `cdn` | CDN and Storage |
 | `database` or `databases` | Databases, team databases, teams, usage |
+| `database_credentials` | Everything `database` gives, plus [revealing credentials and resetting passwords](/integrations/api/databases#credentials). The only scope that can. |
 | `team` or `teams` | Teams |
 | `cron` or `cronjobs` | Cron jobs |
 | `analytics` | Project, domain, and hostname traffic analytics |

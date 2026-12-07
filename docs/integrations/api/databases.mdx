@@ -3,7 +3,9 @@ title: "Databases API"
 description: "Create, inspect, operate, and monitor managed databases."
 ---
 
-Database routes need a key scoped to `all` or `database`. Changes need `read_write`. Pass `teamId` to work in a team.
+Database routes need a key scoped to `all`, `database` or `database_credentials`. Changes need `read_write`. Pass `teamId` to work in a team.
+
+Revealing a credential and resetting the password need a key with the `database_credentials` scope. `all` keys can't do either. See [Credentials](#credentials).
 
 ## Create a database
 
@@ -33,6 +35,14 @@ Database routes need a key scoped to `all` or `database`. Changes need `read_wri
   Enables daily backups where supported.
 </ParamField>
 
+<ParamField body="dbUser" type="string">
+  Optional username for PostgreSQL, MySQL, MariaDB, MongoDB and ClickHouse. 3 to 31 characters: lowercase letters, digits and `_`, starting with a letter. Reserved names (`postgres`, `root`, `admin`, `default`, anything starting with `pxxl` or `pg_`) are refused. Redis, KeyDB and DragonflyDB use a password only and return `400` if you send it. Left out, Pxxl generates one.
+</ParamField>
+
+<ParamField body="dbPassword" type="string">
+  Optional password for every engine. 16 to 128 characters: letters, digits and `-_.~!@#%^*+=,`. No quotes, backslashes, spaces, `$`, `&`, `:` or `/`. Left out, Pxxl generates a 32-character password.
+</ParamField>
+
 <ParamField query="teamId" type="string">
   Team that owns the database.
 </ParamField>
@@ -48,6 +58,19 @@ curl --request POST \
   --header "Content-Type: application/json" \
   --data '{"name":"app-db","type":"postgres","projectId":"proj_123","dailyBackupsEnabled":true}'
 ```
+
+With your own username and password:
+
+```bash
+curl --request POST \
+  https://server.pxxl.app/api/v3/databases \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --header "Idempotency-Key: tenant-42-db" \
+  --data '{"name":"tenant-42","type":"postgres","dbUser":"tenant_42","dbPassword":"Q7v-xK2m.Pz9_rT4wL8n"}'
+```
+
+The response never contains the password. A `dbUser` or `dbPassword` that breaks the rules returns `400` with `code` `INVALID_DB_USER` or `INVALID_DB_PASSWORD`.
 
 ```json
 {
@@ -90,6 +113,8 @@ An unsupported `type` returns `400` with an `allowed` list.
 | `GET` | `/databases/{databaseId}/settings` | `teamId?` | `{ success, settings }` |
 | `PATCH` | `/databases/{databaseId}/scaling` | `memory?`, `cpu?` | `{ success, message, settings }` |
 | `PATCH` | `/databases/{databaseId}/ssl` | `enabled` | `{ success, message, settings }` |
+| `GET` | `/databases/{databaseId}/credentials/{field}` | `field`: `password`, `database-url`, `pool-url` | `{ success, field, value }` |
+| `POST` | `/databases/{databaseId}/password` | `password?` | `{ success, dbUser, password, databaseUrl, note }` |
 
 ## Runtime actions
 
@@ -129,4 +154,59 @@ curl --request POST \
 
 ## Credentials
 
-Connection passwords are not returned to API keys. `GET /databases/{databaseId}/credentials/{field}` accepts only a recent signed-in dashboard session and returns `401` (`Invalid or expired token`) for API keys. Copy credentials from the dashboard, or set `setDatabaseUrlEnv` when you create the database so your project gets the URL directly.
+Credentials are only available to API keys with the `database_credentials` scope. Create one under **Settings > API keys** and choose **Databases and credentials**. A `database_credentials` key can do everything a `database` key can, plus reveal credentials (`read`) and reset the password (`read_write`). Other keys, `all` included, get `403`.
+
+In the dashboard, revealing a credential needs a sign-in from the last 10 minutes.
+
+Every reveal and reset is recorded in the account's activity log with the API key's ID. These routes are rate-limited per account: 10 reveals and 5 resets a minute.
+
+### Reveal a credential
+
+`GET /databases/{databaseId}/credentials/{field}`
+
+| `field` | Value |
+| --- | --- |
+| `password` | The database user's password |
+| `database-url` | The full connection URL, with the password |
+| `pool-url` | The pooled PostgreSQL URL, when [pooling](/databases/overview) is on |
+
+```bash
+curl https://server.pxxl.app/api/v3/databases/db_123/credentials/database-url \
+  --header "Authorization: Bearer $PXXL_CREDENTIALS_KEY"
+```
+
+```json
+{
+  "success": true,
+  "field": "databaseUrl",
+  "value": "postgresql://tenant_42:…@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?sslmode=require"
+}
+```
+
+### Reset the password
+
+`POST /databases/{databaseId}/password`
+
+Send `{"password": "..."}` to choose the new password (same rules as `dbPassword`), or send no body and Pxxl generates one. The new password is returned once, in this response only. Needs `read_write`.
+
+```bash
+curl --request POST \
+  https://server.pxxl.app/api/v3/databases/db_123/password \
+  --header "Authorization: Bearer $PXXL_CREDENTIALS_KEY"
+```
+
+```json
+{
+  "success": true,
+  "message": "Password changed. It is shown only in this response.",
+  "dbUser": "tenant_42",
+  "password": "generated-password",
+  "databaseUrl": "postgresql://tenant_42:generated-password@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?sslmode=require",
+  "linkedProjectId": "proj_123",
+  "note": "Apps linked to this database keep the old password in DATABASE_URL until you update it and redeploy them."
+}
+```
+
+Connections using the old password stop working at once. A linked project's `DATABASE_URL` isn't changed for you, the same as a reset from the dashboard. Update it and redeploy.
+
+Password resets work for PostgreSQL, and for MySQL, MariaDB, MongoDB, Redis and KeyDB databases created with their own app user. Other databases return `409` with `code` `PASSWORD_RESET_UNSUPPORTED`. A stopped database returns `502`. Start it and try again.
