@@ -160,6 +160,36 @@ Pxxl only ever sets `DATABASE_URL`, whatever the engine. If your code expects `R
   </Tab>
 </Tabs>
 
+## Connection pooling (PostgreSQL)
+
+Postgres gives every connection its own process, so hundreds of short-lived connections (serverless functions, many app instances, autoscaling) can exhaust it. Connection pooling puts PgBouncer in front of the database: up to 500 clients share about 20 database connections.
+
+Turn it on in the database's **Settings → Networking → Connection pooling**. It's available for PostgreSQL on Plus, Pro and Enterprise plans. Turning it on restarts the database once, for a few seconds.
+
+Once it's on:
+
+- **Connection** shows a **Pooled URL**: the same host, username and password on a second port. Private databases use `<id>-pool.db.pxxl.internal:5432`.
+- A linked project gets `DATABASE_POOL_URL` next to `DATABASE_URL`. Redeploy to pick it up.
+- [Allowed IPs](/databases/access#allowed-ips) apply to the pooled port too.
+
+The pool runs in **transaction mode**: your app gets a database connection for one transaction at a time. Prepared statements work. Features that need the same connection across transactions don't:
+
+| Use `DATABASE_POOL_URL` for | Keep `DATABASE_URL` for |
+| --- | --- |
+| Your app's queries and transactions | Migrations (`prisma migrate`, `drizzle-kit`, `alembic`) |
+| Serverless and edge functions | `LISTEN`/`NOTIFY`, advisory locks, temporary tables |
+| ORMs such as Prisma, Drizzle, SQLAlchemy | `SET` without `LOCAL`, `pg_dump` and long admin sessions |
+
+With Prisma, put the pooled URL in `url` and the direct one in `directUrl`:
+
+```prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_POOL_URL")
+  directUrl = env("DATABASE_URL")
+}
+```
+
 ## Connect from your computer
 
 Use any client: `psql`, TablePlus, DBeaver, MongoDB Compass, `redis-cli`.
@@ -184,6 +214,6 @@ Connections go through Pxxl's database proxy as plain TCP. The engines don't enf
 | Connection refused or timeout | Wrong port, the database is stopped, or your IP isn't on the allowed list. |
 | Password authentication failed | The password was reset, or special characters in it aren't URL-encoded. |
 | Works locally, fails on Pxxl | The app still has an old `DATABASE_URL`. Redeploy after changing it. |
-| Too many connections | Each app instance opens its own pool. Lower the pool size or scale the database. |
+| Too many connections | Each app instance opens its own pool. Use the [pooled URL](#connection-pooling-postgresql), lower the pool size or scale the database. |
 
 More in [database troubleshooting](/troubleshooting/databases).
