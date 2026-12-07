@@ -63,6 +63,8 @@ curl --request PUT https://server.pxxl.app/api/v3/databases/db_123/access \
 
 Under **Settings > Networking > Reset password**, type a new password of at least 12 characters, or choose **Generate**, then **Change password**.
 
+You can also reset it with the [API](/integrations/api/databases#reset-the-password) using a key with the `database_credentials` scope.
+
 Every app or tool still using the old password stops connecting at once. Update `DATABASE_URL` in your projects (or the [Vault](/vault/overview) secret they reference) and redeploy.
 
 | Engine | Can reset |
@@ -73,7 +75,7 @@ Every app or tool still using the old password stops connecting at once. Update 
 
 ## Require SSL
 
-The **Require SSL** switch is shown for MySQL only, and managed SSL enforcement isn't available yet for any engine. See [encryption in transit](/databases/connect#encryption-in-transit).
+Connections are already encrypted when the client asks for TLS, which the URLs from Pxxl do. The **Require SSL** switch, shown for MySQL, also refuses clients that don't use TLS. Other engines still accept plain connections from older URLs. See [encryption in transit](/databases/connect#encryption-in-transit).
 
 ## Transfer ownership
 

@@ -79,7 +79,7 @@ Databases created before password resets existed show "This database was created
 
 ## SSL
 
-MySQL databases can reject unencrypted connections: turn on SSL enforcement in **Settings > Networking**. The change applies live. Other engines show "Managed SSL enforcement is not available for this database engine yet." and accept both.
+Public connections use TLS. The URLs from Pxxl ask for it (`sslmode=require`, `rediss://`, `tls=true`). If your client fails with a certificate error, update it: the certificate is publicly trusted. MySQL databases can also reject unencrypted connections: turn on SSL enforcement in **Settings > Networking**. The change applies live. Other engines show "Managed SSL enforcement is not available for this database engine yet." and accept both. See [encryption in transit](/databases/connect#encryption-in-transit).
 
 ## Limits and plan messages
 
