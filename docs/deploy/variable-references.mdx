@@ -1,0 +1,128 @@
+---
+title: "Variable references"
+description: "Read another service's, a database's or a shared variable's value with ${{name.KEY}}, resolved at deploy time."
+---
+
+A variable can read its value from another service, a managed database or a shared variable instead of a copy you keep in sync by hand:
+
+```bash
+DATABASE_URL=${{postgres.DATABASE_URL}}
+API_URL=${{api.PXXL_PRIVATE_URL}}/v1
+STRIPE_PRICE=${{shared.STRIPE_PRICE}}
+```
+
+Pxxl fills in the value when it deploys. Change the source and redeploy, and every service that references it gets the new value.
+
+| | |
+| --- | --- |
+| **Plans** | All |
+| **Scope** | Services and databases in the same workspace and the same environment |
+| **Resolved** | At deploy time, for the build and the running app |
+| **Cost** | Included in your plan |
+
+## Write a reference
+
+The form is `${{<name>.<KEY>}}`. A reference can sit inside a longer value, such as `${{api.PXXL_PRIVATE_URL}}/graphql`.
+
+| Name | Reads |
+| --- | --- |
+| A service's name, such as `api` | That service's variables, plus the [built-in values](#built-in-values) |
+| A database's name, such as `postgres` | The database's [connection values](#database-values) |
+| `shared` | The workspace's [shared variables](#shared-variables) |
+| `self` | Another variable of this same service |
+
+Names aren't case-sensitive. A service named `My API` can be written `my-api`, the same name it has on [private networking](/networking/private-networking).
+
+In the **Secrets** tab, type `${{` in a value field. The picker lists the services, databases and shared variables of the project's environment, with their keys. Values that use a reference show a **Ref** tag.
+
+<Note>
+References only reach services and databases in the same workspace and the same environment. A staging service never reads a production database by accident.
+</Note>
+
+## Built-in values
+
+Every service offers these, so you don't have to add them yourself:
+
+| Key | Example |
+| --- | --- |
+| `PXXL_PRIVATE_URL` | `http://api.pxxl.internal` |
+| `PXXL_PRIVATE_DOMAIN` | `api.pxxl.internal` |
+| `PXXL_PUBLIC_URL` | `https://api-x1y2.pxxl.click` |
+| `PXXL_PUBLIC_DOMAIN` | `api-x1y2.pxxl.click` |
+| `PXXL_PROJECT_ID` | The project's ID |
+| `PXXL_PROJECT_NAME` | The project's name |
+| `PXXL_SERVICE_NAME` | The name used in references and private networking |
+| `PXXL_ENVIRONMENT_NAME` | `Production` |
+| `PORT` | The port the service listens on |
+
+A variable you set with the same name wins over the built-in one. The private address only answers when [private networking](/networking/private-networking) is on for both services.
+
+## Database values
+
+A managed database offers:
+
+| Key | Contains |
+| --- | --- |
+| `DATABASE_URL` | The connection URL, the same one linking the database writes |
+| `DATABASE_PRIVATE_URL` | The URL on the database's private address, for apps with private networking |
+| `DATABASE_HOST`, `DATABASE_PORT` | Host and port of `DATABASE_URL` |
+| `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME` | The credentials and database name |
+| `DATABASE_PRIVATE_HOST` | The private host name |
+| `DATABASE_POOL_URL` | The pooled URL, when connection pooling is on |
+
+Reset the database password and redeploy the services that reference it. You don't have to copy the new URL anywhere.
+
+## Shared variables
+
+Shared variables belong to the workspace, not to a service. Use them for values many services need, such as a region, a feature flag or a third-party key.
+
+<Steps>
+  <Step title="Open shared variables">
+    In a project's **Secrets** tab, choose **References**, then **Manage shared variables**.
+  </Step>
+  <Step title="Add a variable">
+    Choose **Add variable**. Enter the key and the value, and pick an environment or **All environments**. Turn on **Secret** to hide the value in lists.
+  </Step>
+  <Step title="Reference it">
+    In any service, set a variable to `${{shared.KEY}}`.
+  </Step>
+</Steps>
+
+A variable set for an environment wins over the **All environments** one. Secret shared variables are stored in the same vault as [Vault secrets](/deploy/environment-variables#vault), and only members who can edit variables can reveal them.
+
+## Check your references
+
+Choose **References** in the **Secrets** tab. For every variable that uses a reference you see:
+
+- whether each reference resolves, or why not;
+- the resolved value, but only when nothing it is built from is secret;
+- **Used by**: the other services that read this project's variables.
+
+Values built from a secret, such as a database URL, are never shown here.
+
+## When a value changes
+
+Running services read variables when they start. When you save or delete a variable that other services reference, Pxxl lists them and offers **Redeploy all**.
+
+A service whose referenced values changed since its last deployment also shows the change in its pending-changes banner, so you know it needs a redeploy.
+
+## When a reference can't be resolved
+
+The deploy stops before the build and the deployment log says why:
+
+| Error | Meaning |
+| --- | --- |
+| `ENV_REFERENCE_UNKNOWN_TARGET` | No service or database has that name in this environment. |
+| `ENV_REFERENCE_MISSING_KEY` | The service, database or shared variables don't have that key. |
+| `ENV_REFERENCE_CYCLE` | References lead back to themselves, for example `a.URL → b.URL → a.URL`. The log shows the loop. |
+| `ENV_REFERENCE_AMBIGUOUS` | A service and a database (or two services) share that name. Rename one. |
+| `ENV_REFERENCE_MALFORMED` | The value has `${{…}}` that isn't `${{name.KEY}}`. |
+
+Pxxl also refuses to save a value with a malformed `${{…}}`, so most mistakes show up when you save.
+
+## Limits
+
+- A reference may point at a value that itself uses references, up to 12 levels deep.
+- One deployment resolves at most 400 references.
+- Keys start with a letter or `_`, then letters, numbers and `_`.
+- `${KEY}` and `${service.KEY}` keep working as before. See [environment variables](/deploy/environment-variables#use-another-projects-value).

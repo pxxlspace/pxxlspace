@@ -70,6 +70,8 @@
               "deploy/rollbacks",
               "deploy/frameworks",
               "deploy/environment-variables",
+              "deploy/variable-references",
+              "deploy/environments",
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",

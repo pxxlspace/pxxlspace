@@ -1,0 +1,58 @@
+---
+title: "Environments"
+description: "Run the same service in production and staging, each with its own variables, domains, branch, databases and private network."
+---
+
+An environment is a separate copy of your services: **Production** by default, plus others you add, such as **Staging**. Each service runs once per environment, and each copy has its own:
+
+- variables;
+- domains;
+- branch it deploys from;
+- linked databases and volumes;
+- [private network](/networking/private-networking).
+
+Your existing projects are already in **Production** and keep working as they are.
+
+| | |
+| --- | --- |
+| **Plans** | All |
+| **Scope** | A personal workspace or a Spaceship |
+| **Cost** | Each copy is billed like any other project |
+
+## Add a service to another environment
+
+<Steps>
+  <Step title="Create the environment">
+    Use the environment switcher at the top of the dashboard to add an environment, such as **Staging**.
+  </Step>
+  <Step title="Copy the service">
+    Open the service and choose **Add to environment** above its tabs. Pick the environment and, optionally, another branch, such as `develop`.
+  </Step>
+  <Step title="Give it its own database">
+    Create or link a database in the new environment. The copy doesn't take the production database's URL with it.
+  </Step>
+</Steps>
+
+Pxxl copies the service's build settings and variables and deploys the copy. Domains, databases and volumes are not copied: the new environment gets its own.
+
+## Switch between environments
+
+A service that runs in several environments shows a tab for each above its tabs, with the branch it deploys from. Choose a tab to open that environment's copy.
+
+## Keep variables the same across environments
+
+Use [variable references](/deploy/variable-references) instead of copied values. A variable like this one works in every environment:
+
+```bash
+DATABASE_URL=${{postgres.DATABASE_URL}}
+```
+
+In **Production** it reads the production `postgres` database, and in **Staging** the staging one. References never cross environments.
+
+[Shared variables](/deploy/variable-references#shared-variables) can be set per environment, so `${{shared.STRIPE_KEY}}` can be a test key in staging and the live key in production.
+
+## Isolation
+
+- Private networking only connects services in the same environment. `http://api.pxxl.internal` in staging reaches the staging `api`.
+- Private databases are only reachable from their own environment.
+- Each copy has its own deployments, logs and metrics.
