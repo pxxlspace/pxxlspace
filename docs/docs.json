@@ -110,6 +110,7 @@
             "pages": [
               "networking/edge-settings",
               "networking/private-networking",
+              "networking/tcp-ports",
               "networking/cloudflare-tunnels",
               "networking/static-outbound-ip",
               "networking/regions"
@@ -121,6 +122,7 @@
             "pages": [
               "databases/overview",
               "databases/connect",
+              "databases/qdrant",
               "databases/access",
               "databases/backups"
             ],
