@@ -22,26 +22,36 @@ Use jobs for work that should run once rather than inside a web request: databas
     <Steps>
       <Step title="Open the Jobs tab">
         Open the project, then **Jobs**, and click **Run command**.
-
-        <Frame caption="The Jobs tab lists the project's schedules and every job it has run.">
-          <img src="/images/jobs/jobs-tab.png" alt="The Jobs tab of a project: Run command and Refresh buttons, the Schedules list, and the history of jobs with their status, duration, start time and source." />
-        </Frame>
       </Step>
       <Step title="Enter the command">
         Type the command, for example `npm run migrate`, and choose a **Timeout**. The job is stopped if it runs longer.
-
-        <Frame caption="Type the command and choose how long it may run.">
-          <img src="/images/jobs/run-command.png" alt="The Run command panel with npm run migrate in the Command box and a 10-minute timeout, with the plan limits written under the timeout." />
-        </Frame>
       </Step>
       <Step title="Run it">
-        Click **Run command**. The job opens and its output appears as it runs. When it finishes you see its status, exit code and duration.
-
-        <Frame caption="A finished job shows its exit code, duration and output.">
-          <img src="/images/jobs/job-output.png" alt="A failed job's details: exit code 3, a 10.4-second duration, the reason Exited with code 3, and its output lines about-to-fail and boom." />
-        </Frame>
+        Click **Run**. The job opens and its output appears as it runs. When it finishes you see its status, exit code and duration.
       </Step>
     </Steps>
+  </Tab>
+  <Tab title="CLI">
+    From a folder linked to the project:
+
+    ```bash
+    pxxl run "npm run migrate"
+    ```
+
+    The CLI streams the output and exits with the job's exit code, so you can use it in scripts and CI. Press Ctrl+C to cancel the job.
+
+    ```bash
+    pxxl run --timeout 30m -- python manage.py backfill_orders --since 2026-01-01
+    pxxl run --detach "node scripts/reindex.js"   # start it and return the job id
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--timeout <time>` | Seconds or a duration such as `90s`, `15m` or `1h`. Default 10 minutes. |
+    | `--detach` | Start the job and return straight away. |
+    | `--json` | Print the job as JSON. |
+    | `--project <id>` | Run it in another project. |
+    | `--` | Everything after it is the command, with no quotes needed. |
   </Tab>
   <Tab title="API">
     ```bash
@@ -100,11 +110,14 @@ Files a job writes outside a volume disappear when it finishes. A job doesn't se
 
 ## History
 
-The **Jobs** tab lists every job of the project: who started it (dashboard, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
+The **Jobs** tab lists every job of the project: who started it (dashboard, CLI, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
 
-<Frame caption="Every job keeps its status, duration and where it was started from.">
-  <img src="/images/jobs/job-history.png" alt="The job history with cancelled, timed out, succeeded and failed jobs, started from the dashboard and by cron jobs." />
-</Frame>
+```bash
+pxxl jobs                    # recent jobs of the linked project
+pxxl jobs logs <job-id>      # its output
+pxxl jobs logs <job-id> -f   # follow a running job
+pxxl jobs cancel <job-id>    # stop it
+```
 
 ## Webhooks
 
