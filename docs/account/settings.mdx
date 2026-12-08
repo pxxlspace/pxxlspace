@@ -113,6 +113,8 @@ Set it up in **Settings > Developer > Webhooks**: enter the URL, choose the even
 | `deployment.status_changed` | A deployment changes status, for example to ready or failed. |
 | `project.env.updated` | Environment variables change. |
 | `persistent_connections.dropped` | WebSocket connections to a project were dropped. |
+| `job.started` | A [job](/projects/jobs) starts, by hand, from the CLI or API, or from a cron job. |
+| `cron.failed` | A [command cron job](/cron-jobs#run-a-command-on-a-schedule) run fails after its retries. |
 | `user.updated` | Your account details change. |
 
 Each request has a JSON body `{ "event", "actionType", "payload", "timestamp" }` and these headers:

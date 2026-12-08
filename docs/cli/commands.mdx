@@ -161,6 +161,23 @@ pxxl curl /api/users -X POST -d '{"name":"Ada"}'
 
 `pxxl curl` flags: `-X, --method`, `-H, --header "Name: value"`, `-d, --data`, `-i, --include`, `--full`, `--url`.
 
+## Jobs
+
+| Command | What it does |
+| --- | --- |
+| `pxxl run "<command>"` | Run a command once in a new container of the linked project's app and stream its output. Exits with the job's exit code. Ctrl+C cancels the job. |
+| `pxxl run -- <command>` | Same, with everything after `--` as the command. |
+| `pxxl jobs` | Recent jobs of the project. |
+| `pxxl jobs logs <job-id>` | A job's output. `-f` follows a running job. |
+| `pxxl jobs cancel <job-id>` | Stop a running job. |
+
+`pxxl run` flags: `--timeout <time>` (`90s`, `15m`, `1h`; default 10 minutes), `--detach`, `--json`, `--project <id>`. See [Jobs](/projects/jobs).
+
+```bash
+pxxl run "npm run migrate"
+pxxl run --timeout 30m -- python manage.py backfill_orders
+```
+
 ## Environment variables
 
 | Command | What it does |
@@ -258,7 +275,7 @@ pxxl db create --name orders --type postgres --project <project-id> --daily-back
 | `pxxl cron validate-schedule "<expr>"` | Check a cron expression. |
 | `pxxl cron validate-url <url>` | Check Pxxl can reach a URL. |
 
-`cron create` and `update` flags: `--name`, `--schedule`, `--url`, `--method`, `--timeout <seconds>`, `--headers '<json>'`, `--project <id>`.
+`cron create` and `update` flags: `--name`, `--schedule`, `--url`, `--method`, `--timeout <seconds>`, `--headers '<json>'`, `--project <id>`, `--timezone <IANA name>`. For a [command cron job](/cron-jobs#run-a-command-on-a-schedule), pass `--command "<command>"` instead of `--url`, and optionally `--concurrency forbid|allow` and `--retries <0-3>`.
 
 ```bash
 pxxl cron create --name nightly-report --schedule "0 2 * * *" \

@@ -1,20 +1,23 @@
 ---
 title: "Cron jobs"
-description: "Call an HTTP endpoint on a schedule: cleanups, reports, reminders and syncs, without running a scheduler yourself."
+description: "Call an HTTP endpoint or run a command in your app on a schedule: cleanups, reports, reminders and syncs, without running a scheduler yourself."
 ---
 
-A Pxxl cron job sends an HTTP request to a URL on a schedule you set. Your app does the work when the request arrives. Pxxl handles the timing, retries nothing silently, and keeps a history of every run.
+A Pxxl cron job does something on a schedule you set. It can do one of two things:
 
-Use it for anything that should happen on a clock: nightly cleanups, daily reports, subscription reminders, cache refreshes, syncing with another service. Because it calls a URL, it works for any app on Pxxl, or anywhere else on the internet.
+- **Call a URL.** Pxxl sends an HTTP request, and your app does the work when it arrives. This works for any app on Pxxl, or anywhere else on the internet.
+- **Run a command.** Pxxl runs a command in a new container of one of your projects, like a [job](/projects/jobs). There's no endpoint to expose and no 30-second limit. See [Run a command on a schedule](#run-a-command-on-a-schedule).
+
+Pxxl handles the timing and keeps a history of every run. Use cron jobs for anything that should happen on a clock: nightly cleanups, daily reports, subscription reminders, cache refreshes, syncing with another service.
 
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise |
-| **Jobs** | Up to 999 per account |
+| **Jobs** | Up to 999 per account. [Command cron jobs](#run-a-command-on-a-schedule) have their own limit. |
 | **Most frequent** | Every minute |
-| **Timezone** | UTC |
+| **Timezone** | UTC by default, or any IANA timezone such as `Africa/Lagos` |
 | **Request** | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`, with your headers, no body |
-| **Timeout** | 1 to 30 seconds |
+| **Timeout** | 1 to 30 seconds for a URL; up to your plan's job limit for a command |
 
 ## Create a job
 
@@ -73,7 +76,7 @@ Use it for anything that should happen on a clock: nightly cleanups, daily repor
 
 ## Schedule format
 
-A schedule has five fields, evaluated in **UTC**:
+A schedule has five fields, read in the job's timezone (**UTC** unless you choose another):
 
 ```text
 ┌──────── minute (0–59)
@@ -101,6 +104,19 @@ Check one before saving:
 ```bash
 pxxl cron validate-schedule "0 8 * * 1-5"
 ```
+
+### Timezones
+
+Set a timezone so a schedule follows local time, including daylight saving changes. With `Europe/London`, `0 9 * * *` runs at 09:00 London time all year, whether that is 09:00 or 08:00 UTC.
+
+In the dashboard, the timezone defaults to your browser's. In the CLI or API, pass an IANA name:
+
+```bash
+pxxl cron create --name morning-digest --schedule "0 7 * * *" --timezone Africa/Lagos \
+  --url https://api.example.com/jobs/digest
+```
+
+On a daylight-saving change, a time that doesn't exist that day (such as 02:30 when clocks go forward) is skipped, and a time that happens twice runs once.
 
 ## Protect the endpoint
 
@@ -156,6 +172,69 @@ Every request carries the user agent `Pxxl-CronWorker/1.0`, but don't rely on it
   Keep the handler fast: you have at most 30 seconds. For longer work, queue it and return `202` straight away. Make the handler safe to run twice, in case you trigger it by hand while a scheduled run is going.
 </Tip>
 
+## Run a command on a schedule
+
+A command cron job runs a command in a fresh container of one of your projects, on a schedule. Each run is a [job](/projects/jobs): it uses the project's current image, environment variables, volumes and private network, and its output is saved.
+
+<Tabs>
+  <Tab title="Dashboard">
+    <Steps>
+      <Step title="Open the project's Jobs tab">
+        Open the project, then **Jobs**. Under **Schedules**, click **New schedule**.
+      </Step>
+      <Step title="Describe the job">
+        Enter a name, the command, the schedule and its timezone, and a timeout. Choose what happens if a run is still going when the next one is due, and how many times to retry a failed run.
+      </Step>
+      <Step title="Create it">
+        The schedule is active straight away. Its runs appear in the Jobs tab, and in the cron job's **Runs** tab.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="CLI">
+    From a folder linked to the project:
+
+    ```bash
+    pxxl cron create --name nightly-cleanup --schedule "0 3 * * *" --timezone Africa/Lagos \
+      --command "node scripts/cleanup.js" --timeout 600 --retries 1
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--command` | The command to run, in quotes. Makes this a command cron job. |
+    | `--project <id>` | The project to run it in. Default: the linked project. |
+    | `--timeout` | Seconds a run may take, up to your plan's limit. Default 600. |
+    | `--timezone` | IANA timezone for the schedule. Default `UTC`. |
+    | `--concurrency` | `forbid` (default) or `allow`. |
+    | `--retries` | Retries after a failed run, 0 to 3. Default 0. |
+  </Tab>
+  <Tab title="API">
+    ```bash
+    curl --request POST https://server.pxxl.app/api/v3/cronjobs \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"name":"nightly-cleanup","kind":"command","projectId":"'$PROJECT_ID'","command":"node scripts/cleanup.js","schedule":"0 3 * * *","timezone":"Africa/Lagos","timeoutSeconds":600,"concurrencyPolicy":"forbid","retries":1}'
+    ```
+  </Tab>
+</Tabs>
+
+### How command runs work
+
+- A run **succeeds** when the command exits with code `0`. Any other exit code, a timeout or a failure to start is a **failure**. The run history shows the exit code.
+- **Overlaps:** by default (`forbid`), if the previous run is still going when the next one is due, the new run is **skipped** and recorded as skipped. Choose `allow` to let runs overlap, up to your plan's limit of jobs at once.
+- **Retries:** with retries set, a failed run starts again straight away, up to that many times. Cancelled runs aren't retried.
+- **Alerts:** when a run fails after its retries, you get a dashboard notification and a push notification, and your [account webhook](/account/settings#account-webhooks) receives `cron.failed`.
+- After **3 failed runs in a row**, Pxxl disables the cron job, as for URL jobs. Skipped runs don't count.
+- Runs are billed for compute like the project's app, for as long as each container runs. They don't start while your account is over its spend limit.
+- If the project has no running deployment when a run is due, the run fails with a clear message. Pausing the project doesn't pause its cron jobs.
+
+### Command cron limits
+
+| | Plus | Pro | Enterprise |
+| --- | --- | --- | --- |
+| **Command cron jobs** | 10 | 50 | 500 |
+| **Most frequent** | Every 5 minutes | Every minute | Every minute |
+| **Longest run** | 15 minutes | 1 hour | 6 hours |
+
 ## Manage jobs
 
 Open a job from **Cronjobs** to see its **Overview** (schedule, next run, success rate, latest runs), its **Runs** tab (full history) and **Settings** (General, Request, Schedule, Headers, Lifecycle, Danger zone).
@@ -180,12 +259,17 @@ A job is **Active**, **Paused** (you stopped it) or **Disabled** (stopped after 
 | Runs time out | Your handler takes more than the timeout. Queue the work and return quickly. |
 | `401` or `403` in history | The header in the job doesn't match what your app expects. Update the job's headers; they replace the old set. |
 | "URL not allowed" | The host is private or resolves to a private address. Use your app's public domain. |
-| Runs an hour off | Schedules are in UTC. Lagos is UTC+1, so 09:00 in Lagos is `0 8 * * *`. |
+| Runs an hour off | The job's timezone is UTC. Set `--timezone` (or **Timezone** in the dashboard) to your own, for example `Africa/Lagos`. |
+| Command runs are **Skipped** | The previous run was still going. Shorten the work, run less often, or set the concurrency to `allow`. |
+| "Schedule runs too often for your plan" | Plus command cron jobs run at most every 5 minutes. |
 | "Cron job limit reached" | Delete unused jobs, or check you're on a paid plan. |
 
 ## Where to go next
 
 <CardGroup cols={2}>
+  <Card title="Jobs" icon="play" href="/projects/jobs">
+    Run a command once in a container of your app.
+  </Card>
   <Card title="Cron jobs API" icon="code" href="/integrations/api/cron-jobs">
     Create and manage jobs over HTTP.
   </Card>
