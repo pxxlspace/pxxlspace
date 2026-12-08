@@ -12,7 +12,7 @@ Use the search box at the top of Settings to jump straight to any setting, for e
 | Page | What's in it |
 | --- | --- |
 | **Account** | Profile, appearance, notifications, project transfers. |
-| **Security** | Password and passkeys, recent sign-ins, connected accounts (GitHub, GitLab, Google), apps you've authorized. |
+| **Security** | Password, two-factor authentication and passkeys, recent sign-ins, connected accounts (GitHub, GitLab, Google), apps you've authorized. |
 | **Developer** | [API keys](#api-keys), [account webhooks](#account-webhooks), [OAuth apps](/reference/oauth), [MCP](/ai/mcp). |
 | **Billing** | [Plan](/account/plans), [wallet](/account/wallet), subscription charges and referrals. |
 | **Usage** | Compute, bandwidth and build minutes for the current period. |
@@ -167,7 +167,8 @@ For a URL that **receives** webhooks from other services, see [Webhooks](/tools/
 ## Sign-in and security
 
 - **Password**: changing it needs a code sent to your email.
-- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. Passkeys are Pxxl's second factor; there's no authenticator-app option.
+- **Two-factor authentication**: ask for a code from an authenticator app at every sign-in, with recovery codes. See [Two-factor authentication](/account/two-factor).
+- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. A passkey sign-in counts as two factors.
 - **Recent sign-ins**: your last 10 sign-ins with IP, browser and device. Signing in from a new device asks you to confirm it.
 - **Connected accounts**: link GitHub, GitLab or Google to sign in with them and to import repositories.
 - **Authorized apps**: apps you've allowed to use your Pxxl account through [OAuth](/reference/oauth). Revoke any you no longer use.
