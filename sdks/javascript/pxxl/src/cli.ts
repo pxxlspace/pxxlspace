@@ -14,6 +14,7 @@ import { resellerCommand, resellerHelp } from "./cli-reseller.js";
 import { serversCommand, serversHelp } from "./cli-servers.js";
 import { sandboxCommand, sandboxHelp } from "./cli-sandboxes.js";
 import { setupCommand, setupHelp } from "./cli-setup.js";
+import { describeError, printJSONError, reportDeploymentJSON } from "./cli-json.js";
 import {
   cacheCommand, cancelCommand, curlCommand, devCommand, envCommand, errorsCommand, healthCommand, lifecycleCommand, linkCommand, logLines,
   lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, unlinkCommand, type PlatformContext,
@@ -543,6 +544,7 @@ async function main() {
   }
 
   const client = await authedClient();
+  if (command === "status" && wantsJSON(args)) return statusJSON(client, args);
   if (command === "whoami" || command === "status") return whoami(client, args);
   if (command === "stats") return stats(client, args);
   if (command === "usage") return usageOverview(client, args);
@@ -607,6 +609,30 @@ async function whoami(client: PxxlClient, args: string[]) {
     selectedTeam = await client.getTeam(config.selectedTeamId).then((value) => value.team).catch(() => undefined);
   }
   printIdentity(identity, config.selectedTeamId, selectedTeam);
+}
+
+// `pxxl status --json`: who is calling, with which key, and the linked
+// project's latest deployment (with its structured error when it failed).
+async function statusJSON(client: PxxlClient, args: string[]) {
+  const identity = asRecord(await client.whoami());
+  const config = await readPxxlToml(resolve(flagValue(args, "--dir") || "."));
+  const projectId = flagValue(args, "--project") || config.projectId || "";
+  let latestDeployment: unknown = null;
+  if (projectId) {
+    const listed = asRecord(await client.listDeployments({ projectId, page: 1, limit: 1 }).catch(() => ({})));
+    const first = asRecord((Array.isArray(listed.deployments) ? listed.deployments : Array.isArray(listed.data) ? listed.data : [])[0]);
+    const id = stringValue(first.id);
+    latestDeployment = id ? await client.getDeployment(id).catch(() => first) : null;
+  }
+  printJSON({
+    ok: true,
+    user: identity.user ?? null,
+    authMethod: identity.authMethod ?? null,
+    apiKey: identity.apiKeyId ? { id: identity.apiKeyId, scope: identity.apiKeyScope, permission: identity.apiKeyPermission, grants: identity.apiKeyGrants ?? null, projectIds: identity.apiKeyProjectIds ?? null, expiresAt: identity.apiKeyExpiresAt ?? null } : null,
+    teamId: identity.teamId || null,
+    projectId: projectId || null,
+    latestDeployment,
+  });
 }
 
 async function stats(client: PxxlClient, args: string[]) {
@@ -753,12 +779,14 @@ async function deploy(client: PxxlClient, args: string[]) {
     config.domainChoice = isInteractive() && options.length > 1 && !args.includes("--yes")
       ? await promptSelect("Domain", options.map((value) => ({ label: value, value })))
       : options[0] || "pxxl.pro";
-    print(dim(`Using ${config.domainChoice} (change with --domain)`));
+    if (!wantsJSON(args)) print(dim(`Using ${config.domainChoice} (change with --domain)`));
   }
+  const json = wantsJSON(args);
   const archive = await createProjectZip(cwd);
-  print(`Created Pxxl deploy archive (${archive.length} bytes, sha256 ${sha256Hex(archive).slice(0, 16)}...)`);
+  if (!json) print(`Created Pxxl deploy archive (${archive.length} bytes, sha256 ${sha256Hex(archive).slice(0, 16)}...)`);
   const result = await spinner("Uploading deploy archive", () => client.deploy({ ...config, cwd }));
   await persistDeploymentResult(cwd, result);
+  if (json) return reportDeploymentJSON(client as Pxxl, asRecord(result), !args.includes("--no-wait"));
   printDeployResult(result, "Deployment started");
   const root = asRecord(result);
   const deploymentId = stringValue(root.deploymentId || asRecord(root.deployment).id);
@@ -1616,12 +1644,15 @@ async function logs(client: PxxlClient, args: string[]) {
           const key = `${row.timestamp}|${row.content}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          print(`${dim(row.time || "        ")} ${row.content}`);
+          // --json --follow streams one JSON object per line (NDJSON).
+          if (wantsJSON(args)) print(JSON.stringify({ timestamp: row.timestamp || null, message: row.content }));
+          else print(`${dim(row.time || "        ")} ${row.content}`);
         }
         if (seen.size > 20000) seen.clear();
         first = false;
       } catch (error) {
-        print(red(`Could not fetch logs: ${error instanceof Error ? error.message : String(error)} (retrying)`));
+        if (wantsJSON(args)) process.stderr.write(`${JSON.stringify({ ok: false, error: describeError(error).body, retrying: true })}\n`);
+        else print(red(`Could not fetch logs: ${error instanceof Error ? error.message : String(error)} (retrying)`));
       }
       await new Promise((resolveTimer) => setTimeout(resolveTimer, 2000));
     }
@@ -3191,7 +3222,9 @@ function link(url: string, label = url): string {
 }
 
 main().catch((error) => {
+  // Exit codes are documented at docs.pxxl.app/cli/errors.
+  if (wantsJSON(process.argv)) return printJSONError(error);
   const message = error instanceof Error ? error.message : String(error);
   console.error(message);
-  process.exitCode = 1;
+  process.exitCode = describeError(error).exitCode;
 });

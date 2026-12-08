@@ -472,7 +472,8 @@ export async function reportDeployment(pxxl: Pxxl, deploymentId: string, args: s
   } else {
     print(`${red("✗")} Deployment ${statusTone(outcome.status)}${outcome.timedOut ? " (stopped watching after 30 minutes)" : ""}`);
     print(dim(`  See what failed: pxxl errors ${deploymentId}`));
-    process.exitCode = 1;
+    // 6 = deployment failed, 9 = stopped waiting (docs.pxxl.app/cli/errors).
+    process.exitCode = outcome.timedOut ? 9 : 6;
   }
 }
 
