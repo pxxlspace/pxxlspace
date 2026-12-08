@@ -49,6 +49,14 @@ An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview)
     - **Agent token** (the default): deploy one project, read its logs and status, and set its variables. See [Agent tokens and custom scopes](#agent-tokens-and-custom-scopes).
     - **Custom scopes**: pick each area and its level, optionally one project, and an expiry.
     - **Classic key**: one **Scope** and a **Permission** (**Read only** or **Read and write**), no expiry.
+
+    {/* SCREENSHOT TODO (Dia, pending localhost access): /images/agent-tokens/create-agent-token.png
+       alt: "The Create API Key dialog with Agent token selected, a project chosen and a 1 day expiry."
+       caption: An agent token needs one project and an expiry; its access is fixed. */}
+
+    {/* SCREENSHOT TODO (Dia, pending localhost access): /images/agent-tokens/agent-token-needs-project.png
+       alt: "The Create API Key dialog showing that an agent token needs a project before it can be created."
+       caption: Create stays disabled until you pick a project. */}
   </Step>
   <Step title="Copy the key">
     Copy it straight away and store it in your password manager or CI secrets. You also get a **New API key created** notification.
@@ -94,6 +102,10 @@ It can't reveal variables or database credentials, change billing, change projec
 | `servers` | Your own servers | Read, Read and write |
 | `billing` | Invoices, payments and domain purchases | Read, Read and write |
 
+{/* SCREENSHOT TODO (Dia, pending localhost access): /images/agent-tokens/custom-scopes.png
+   alt: "The Custom scopes view with a level menu for each area, billing set to None."
+   caption: Each area has its own level; billing starts at None. */}
+
 - **Billing is off unless you add it.** No other scope reaches invoices or payments.
 - **Write only** sets variables without reading them back. Revealing values needs **Read and write**.
 - **Project**: limit the key to one project, or leave **All projects**. A project-limited key only lists and changes that project.
@@ -117,6 +129,10 @@ Through the API, send the same choices to `POST /api/v3/user/api-keys`:
 - Each key shows when it was last used, and its expiry.
 - Creating, rotating and deleting a key is recorded in your activity log (and the spaceship's activity for team keys), with its scopes but never its secret. Every change a key makes is logged with the key's ID.
 - **Delete** a key to revoke it. It stops working on the very next request.
+
+{/* SCREENSHOT TODO (Dia, pending localhost access): /images/agent-tokens/keys-list.png
+   alt: "The API keys list with an Agent token badge, its project, last used time and expiry date."
+   caption: Each key shows its type, last use and when it expires. */}
 
 ### Scopes
 
