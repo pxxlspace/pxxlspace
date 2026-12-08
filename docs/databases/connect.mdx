@@ -205,12 +205,31 @@ If you've set [allowed IPs](/databases/access#allowed-ips), add your own address
 
 ## Encryption in transit
 
-Connections to a database's public address are encrypted with TLS.
+Connections to a database's public address are encrypted with TLS. For every engine, Pxxl's database proxy serves a publicly trusted certificate (Let's Encrypt) for `*.pxxldb.pxxl.pro`, so clients can check both the certificate and the hostname without a Pxxl CA file.
 
-- **PostgreSQL, Redis, KeyDB, DragonflyDB and MongoDB:** Pxxl's database proxy serves a publicly trusted certificate for `*.pxxldb.pxxl.pro`, so clients can verify it without extra CA files. The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB.
-- **MySQL and MariaDB:** the engine negotiates TLS itself with its own certificate. Turn on [Require SSL](/databases/access#require-ssl) to refuse unencrypted connections.
+The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB. MySQL and MariaDB clients negotiate TLS on their own; pass `--ssl-mode=REQUIRED` or stricter. Turn on [Require SSL](/databases/access#require-ssl) to refuse unencrypted MySQL connections.
 
 Older URLs without the TLS setting still connect, but in plain text, so update them. Private addresses (`*.pxxl.internal`) never leave Pxxl's private network and don't use TLS in the URL.
+
+### Verify the server
+
+To make sure you're talking to your database and not an impostor, use the strict mode of your client. Always connect to the `*.pxxldb.pxxl.pro` hostname shown in the dashboard, not an IP address.
+
+```bash
+psql "postgresql://USER:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/DB?sslmode=verify-full&sslrootcert=system"
+mysql -h k3x9q2.pxxldb.pxxl.pro -P 41873 -u USER -p --ssl-mode=VERIFY_IDENTITY DB
+redis-cli --tls -h k3x9q2.pxxldb.pxxl.pro -p 41873 -a PASSWORD
+mongosh "mongodb://USER:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/DB?authSource=admin&tls=true"
+```
+
+| Engine | Strict setting |
+| --- | --- |
+| PostgreSQL | `sslmode=verify-full` (with `sslrootcert=system` in libpq 16 and later) |
+| MySQL, MariaDB | `--ssl-mode=VERIFY_IDENTITY`; in drivers, `ssl: { rejectUnauthorized: true }` (mysql2) or `sslaccept=strict` (Prisma) |
+| Redis, KeyDB, DragonflyDB | `rediss://`; certificate and hostname are verified by default |
+| MongoDB | `tls=true`; certificate and hostname are verified by default |
+
+Most systems already trust the certificate. If a client has no system trust store, for example libpq older than 16 or a minimal container image, download the root certificates from [`https://server.pxxl.app/api/v3/databases/tls/ca.pem`](https://server.pxxl.app/api/v3/databases/tls/ca.pem) and point the client at the file, such as `sslrootcert=pxxl-database-ca.pem`. The file holds ISRG Root X1 and X2, the Let's Encrypt roots. The API returns the hostname, this URL and the strict setting for each database in its `tls` field.
 
 Keep the password secret, rotate it if it leaks, and restrict access with [allowed IPs](/databases/access#allowed-ips).
 
