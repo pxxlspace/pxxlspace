@@ -82,7 +82,7 @@ Use jobs for work that should run once rather than inside a web request: databas
 | **Timed out** | The job ran past its timeout and was stopped. |
 | **Cancelled** | You cancelled it. |
 
-When a job is stopped, by a timeout or a cancel, your command gets `SIGTERM` first and 10 seconds to exit cleanly before it's killed. Handle `SIGTERM` in long scripts to finish or roll back the current step.
+When a job is stopped, by a timeout or a cancel, Pxxl sends `SIGTERM` and kills the container 10 seconds later. Your command runs under `/bin/sh -lc`, and the shell doesn't pass `SIGTERM` on. To let a long script finish or roll back its current step, start it with `exec` so it receives the signal itself, for example `exec node scripts/backfill.js`, and handle `SIGTERM` in it. A job that is killed shows exit code `137`.
 
 ## Limits
 
