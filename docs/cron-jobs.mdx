@@ -89,7 +89,12 @@ pxxl cron validate-schedule "0 8 * * 1-5"
 
 Set a timezone so a schedule follows local time, including daylight saving changes. With `Europe/London`, `0 9 * * *` runs at 09:00 London time all year, whether that is 09:00 or 08:00 UTC.
 
-In the dashboard, the timezone defaults to your browser's. In the API, pass an IANA name as `timezone`, for example `"timezone": "Africa/Lagos"`.
+In the dashboard, the timezone defaults to your browser's. In the CLI or API, pass an IANA name:
+
+```bash
+pxxl cron create --name morning-digest --schedule "0 7 * * *" --timezone Africa/Lagos \
+  --url https://api.example.com/jobs/digest
+```
 
 On a daylight-saving change, a time that doesn't exist that day (such as 02:30 when clocks go forward) is skipped, and a time that happens twice runs once.
 
@@ -156,26 +161,31 @@ A command cron job runs a command in a fresh container of one of your projects, 
     <Steps>
       <Step title="Open the project's Jobs tab">
         Open the project, then **Jobs**. Under **Schedules**, click **New schedule**.
-
-        <Frame caption="Command cron jobs of the project, with their schedule, timezone and state.">
-          <img src="/images/jobs/schedules.png" alt="The Schedules section of the Jobs tab with three command cron jobs: one active with its next run time, one disabled after failures and one paused." />
-        </Frame>
       </Step>
       <Step title="Describe the job">
         Enter a name, the command, the schedule and its timezone, and a timeout. Choose what happens if a run is still going when the next one is due, and how many times to retry a failed run.
-
-        <Frame caption="A schedule that runs every night at 03:00 Lagos time.">
-          <img src="/images/jobs/new-schedule.png" alt="The New schedule panel filled in: name, command node scripts/report.js, schedule 0 3 * * *, time zone Africa/Lagos, a 10-minute timeout, 0 retries and Skip this run." />
-        </Frame>
       </Step>
       <Step title="Create it">
         The schedule is active straight away. Its runs appear in the Jobs tab, and in the cron job's **Runs** tab.
-
-        <Frame caption="A run that is due while the previous one is still going is skipped.">
-          <img src="/images/jobs/cron-runs.png" alt="The Runs tab of a command cron job: successful runs with exit 0 alternate with skipped runs, one expanded to read Skipped: the previous run is still running." />
-        </Frame>
       </Step>
     </Steps>
+  </Tab>
+  <Tab title="CLI">
+    From a folder linked to the project:
+
+    ```bash
+    pxxl cron create --name nightly-cleanup --schedule "0 3 * * *" --timezone Africa/Lagos \
+      --command "node scripts/cleanup.js" --timeout 600 --retries 1
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--command` | The command to run, in quotes. Makes this a command cron job. |
+    | `--project <id>` | The project to run it in. Default: the linked project. |
+    | `--timeout` | Seconds a run may take, up to your plan's limit. Default 600. |
+    | `--timezone` | IANA timezone for the schedule. Default `UTC`. |
+    | `--concurrency` | `forbid` (default) or `allow`. |
+    | `--retries` | Retries after a failed run, 0 to 3. Default 0. |
   </Tab>
   <Tab title="API">
     ```bash

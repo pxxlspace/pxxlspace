@@ -512,12 +512,22 @@ export interface CronJobRun {
 export interface CreateCronJobInput {
   name: string;
   schedule: string;
-  url: string;
+  /** Required for HTTP cron jobs. */
+  url?: string;
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | string;
   headers?: Record<string, string>;
   timeoutSeconds?: number;
   projectId?: string;
   teamId?: string;
+  /** "command" runs `command` in a job container of the project (needs projectId). Default "http". */
+  kind?: "http" | "command";
+  command?: string;
+  /** IANA timezone the schedule is read in. Default "UTC". */
+  timezone?: string;
+  /** "forbid" (default) skips a run while the previous one is still going; "allow" runs them side by side. */
+  concurrencyPolicy?: "forbid" | "allow";
+  /** Command cron jobs only: retries after a failed run, 0 to 3. Default 0. */
+  retries?: number;
 }
 
 export interface UpdateCronJobInput {
@@ -530,6 +540,10 @@ export interface UpdateCronJobInput {
   status?: "active" | "paused" | "disabled" | string;
   projectId?: string;
   teamId?: string;
+  command?: string;
+  timezone?: string;
+  concurrencyPolicy?: "forbid" | "allow";
+  retries?: number;
 }
 
 export interface TeamSummary {
@@ -1476,6 +1490,13 @@ export class PxxlClient {
   /** Change build and runtime settings: buildCommand, startCommand, installCommand, baseDirectory, port, branch, name, framework, nodeVersion, healthCheckPath… */
   updateProject(id: string, settings: Record<string, unknown>) { return this.request<Record<string, unknown>>(this.projectPath(id), { method: "PUT", body: JSON.stringify(settings) }); }
   deleteProject(id: string) { return this.request<Record<string, unknown>>(this.projectPath(id), { method: "DELETE" }); }
+  /** Run a command once in a new container of the project's running app (same image, env and private network). Plus and above. */
+  runProjectJob(id: string, input: { command: string; timeoutSeconds?: number }) { return this.request<Record<string, unknown>>(this.projectPath(id, "/jobs"), { method: "POST", body: JSON.stringify(input) }); }
+  projectJobs(id: string, input: { limit?: number; cronJobId?: string } = {}) { return this.request<Record<string, unknown>>(this.projectPath(id, `/jobs${queryString(input)}`)); }
+  projectJob(id: string, jobId: string) { return this.request<Record<string, unknown>>(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}`)); }
+  /** Output lines after line number `after`, with the job's status; poll until `done`. */
+  projectJobLogs(id: string, jobId: string, after = 0) { return this.request<Record<string, unknown>>(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}/logs?after=${after}`)); }
+  cancelProjectJob(id: string, jobId: string) { return this.request<Record<string, unknown>>(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}/cancel`), { method: "POST" }); }
   restartProject(id: string) { return this.request<Record<string, unknown>>(this.projectPath(id, "/restart"), { method: "POST" }); }
   pauseProject(id: string) { return this.request<Record<string, unknown>>(this.projectPath(id, "/pause"), { method: "POST" }); }
   setAutoDeploy(id: string, enabled: boolean) { return this.request<Record<string, unknown>>(this.projectPath(id, "/auto-deploy"), { method: "PUT", body: JSON.stringify({ enabled }) }); }
