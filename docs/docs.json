@@ -85,6 +85,8 @@
               "projects/settings",
               "projects/observability",
               "projects/scaling",
+              "projects/graceful-shutdown",
+              "projects/crash-alerts",
               "projects/terminal",
               "projects/password-protection",
               "projects/log-drains"

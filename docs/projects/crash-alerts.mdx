@@ -1,0 +1,80 @@
+---
+title: "Crash alerts"
+description: "Get an email, a dashboard notice and a webhook event when your live app crashes or runs out of memory."
+---
+
+When the live deployment of a project crashes or runs out of memory, Pxxl tells you right away: by email, with a notice in the dashboard, and as an event to the project's webhook, Slack and Discord. Every crash also appears on the project's timeline.
+
+| | |
+| --- | --- |
+| **Plans** | All plans |
+| **Events** | `deployment.crashed`, `deployment.oom_killed` |
+| **Rate limit** | One alert per project and event type each hour |
+| **Default** | On for every project |
+
+## What counts as a crash
+
+Pxxl alerts when the deployment that is serving your app stops without being asked to:
+
+- **Crashed**: your app's process exited with an error, for example an uncaught exception or `process.exit(1)`.
+- **Out of memory**: your app used all the memory its size allows and was stopped. Choose a larger size in [Scaling](/projects/scaling), or lower its memory use.
+
+A deploy that fails before it goes live sends `deployment.failed` instead. Stopping a project yourself, and old deployments that a new one replaces, don't send crash alerts.
+
+## Crash loops
+
+If your app crashes again and again, you get one alert per hour for each event type, not one per crash. The timeline still lists every crash, so you can see how often it happened.
+
+## Where alerts go
+
+| Destination | What you get |
+| --- | --- |
+| Email | Sent to the project owner, with a link to the deployment's logs |
+| Dashboard | A notice in your notifications |
+| Webhook, Slack and Discord | The event, if you set them up in **Settings > Notifications** |
+| Timeline | An entry in **Monitoring > Timeline** for every crash, even when alerts are muted |
+
+## Webhook payload
+
+Pxxl sends a `POST` with a JSON body to your webhook URL. The `X-Pxxl-Event` header names the event.
+
+```json
+{
+  "event": "deployment.oom_killed",
+  "projectId": "proj_abc123",
+  "timestamp": "2026-12-08T21:05:12Z",
+  "payload": {
+    "deploymentId": "6f1c2d3e-...",
+    "environment": "prod",
+    "oomKilled": true,
+    "exitCode": 137,
+    "reason": "Your app used all the memory its size allows and was stopped. Choose a larger size or lower its memory use.",
+    "stoppedAt": "2026-12-08T21:05:10Z",
+    "logsUrl": "https://app.pxxl.app/dashboard/projects/proj_abc123/deployments/6f1c2d3e-...",
+    "alertWindowMinutes": 60
+  }
+}
+```
+
+For `deployment.crashed`, `oomKilled` is `false` and `exitCode` is your process's exit code, when it is known.
+
+If the project has a signing secret, the request also carries `X-Pxxl-Timestamp` and `X-Pxxl-Signature`. Verify them the same way as deploy events.
+
+## Mute crash alerts
+
+<Steps>
+  <Step title="Open the project's settings">
+    Open the project, then **Settings > Notifications**.
+  </Step>
+  <Step title="Turn alerts off">
+    Under **Crash alerts**, turn off **Alert me when the app crashes**.
+  </Step>
+</Steps>
+
+Muting stops the email, the dashboard notice and the webhook events for that project. Crashes still appear on the timeline.
+
+## Related
+
+- [Graceful shutdown](/projects/graceful-shutdown)
+- [Log drains](/projects/log-drains)
+- [Scaling](/projects/scaling)
