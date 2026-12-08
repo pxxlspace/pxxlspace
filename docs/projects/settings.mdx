@@ -37,6 +37,8 @@ Override the detected commands only when the project needs it. Leave a field emp
 | **Deploy ignore word** | A push whose commit message contains this word or phrase isn't deployed automatically, such as `[skip deploy]`. |
 | **Watch paths** | Deploy a push only when it changes a matching file. One pattern per line, `**` for any folder, `!` to exclude. Leave empty to deploy every push. Up to 4,000 characters. |
 | **Wait for CI** | Deploy a push only after its GitHub checks pass. A failed check stops the deployment. A push with no checks deploys after 2 minutes. |
+| **Cancel older builds** | On by default. A newer push to the branch stops older builds that are queued or still building; a build that is already rolling out always finishes. Turn off to build and deploy every commit in order. See [Cancel older builds](/deploy/builds#cancel-older-builds). |
+| **Skip CI commits** | Off by default. Don't deploy a push whose latest commit message contains `[skip ci]`, `[ci skip]`, `[skip pxxl]` or `[pxxl skip]`. It shows as **Skipped** in Deployments. See [Skip CI commits](/deploy/builds#skip-ci-commits). |
 
 Example watch paths for a monorepo where this project lives in `apps/web` and uses a shared package:
 
