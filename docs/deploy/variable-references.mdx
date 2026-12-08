@@ -22,6 +22,8 @@ Pxxl fills in the value when it deploys. Change the source and redeploy, and eve
 
 ## Write a reference
 
+{/* SCREENSHOT TODO: images/env-references/autocomplete.png: typing ${{ in a variable value opens the reference picker */}
+
 The form is `${{<name>.<KEY>}}`. A reference can sit inside a longer value, such as `${{api.PXXL_PRIVATE_URL}}/graphql`.
 
 | Name | Reads |
@@ -74,6 +76,8 @@ Reset the database password and redeploy the services that reference it. You don
 
 ## Shared variables
 
+{/* SCREENSHOT TODO: images/env-references/shared-variables.png: Shared variables page with a secret and a plain value */}
+
 Shared variables belong to the workspace, not to a service. Use them for values many services need, such as a region, a feature flag or a third-party key.
 
 <Steps>
@@ -92,6 +96,8 @@ A variable set for an environment wins over the **All environments** one. Secret
 
 ## Check your references
 
+{/* SCREENSHOT TODO: images/env-references/references-panel.png: References panel with resolved status and hidden secret previews */}
+
 Choose **References** in the **Secrets** tab. For every variable that uses a reference you see:
 
 - whether each reference resolves, or why not;
@@ -102,11 +108,15 @@ Values built from a secret, such as a database URL, are never shown here.
 
 ## When a value changes
 
+{/* SCREENSHOT TODO: images/env-references/redeploy-toast.png: toast offering to redeploy the services that use a changed value */}
+
 Running services read variables when they start. When you save or delete a variable that other services reference, Pxxl lists them and offers **Redeploy all**.
 
 A service whose referenced values changed since its last deployment also shows the change in its pending-changes banner, so you know it needs a redeploy.
 
 ## When a reference can't be resolved
+
+{/* SCREENSHOT TODO: images/env-references/missing-reference.png: deployment error for a missing reference */}
 
 The deploy stops before the build and the deployment log says why:
 
