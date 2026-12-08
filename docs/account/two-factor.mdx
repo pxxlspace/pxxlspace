@@ -12,19 +12,31 @@ Two-factor authentication (2FA) asks for a code from an authenticator app every 
 <Steps>
   <Step title="Open Security settings">
     Go to **Settings > Security > Two-factor authentication** and choose **Set up**.
+
+    {/* SCREENSHOT PENDING (Dia): /images/two-factor/01-security-card.jpeg */}
+    {/* <Frame caption="Two-factor authentication starts in Settings > Security."><img src="/images/two-factor/01-security-card.jpeg" alt="The Two-factor authentication card in Security settings, showing Off and a Set up button." /></Frame> */}
   </Step>
   <Step title="Scan the QR code">
     Scan the QR code with an authenticator app such as 1Password, Google Authenticator, Microsoft Authenticator or Authy. If you can't scan it, type the **Setup key** into the app instead.
+
+    {/* SCREENSHOT PENDING (Dia): /images/two-factor/02-setup-qr.jpeg */}
+    {/* <Frame caption="Scan the QR code, then type the code your app shows."><img src="/images/two-factor/02-setup-qr.jpeg" alt="The setup panel with a QR code, a hidden setup key and a 6-digit code field." /></Frame> */}
   </Step>
   <Step title="Confirm with a code">
     Enter the 6-digit code the app shows and choose **Turn on**.
   </Step>
   <Step title="Save your recovery codes">
     Pxxl shows 10 recovery codes once. Copy or download them and keep them in a password manager. Each code works once and gets you in if you lose your phone.
+
+    {/* SCREENSHOT PENDING (Dia): /images/two-factor/03-recovery-codes.jpeg */}
+    {/* <Frame caption="Recovery codes are shown once. Save them before you close this panel."><img src="/images/two-factor/03-recovery-codes.jpeg" alt="Ten recovery codes, blurred, with Copy and Download buttons." /></Frame> */}
   </Step>
 </Steps>
 
 From now on, signing in with a password, GitHub, Google or GitLab ends with a **Two-factor authentication** step. Enter the current code from your app, or choose **Use a recovery code**.
+
+{/* SCREENSHOT PENDING (Dia): /images/two-factor/04-sign-in-step.jpeg */}
+{/* <Frame caption="After your password or GitHub, Google or GitLab, Pxxl asks for a code."><img src="/images/two-factor/04-sign-in-step.jpeg" alt="The Two-factor authentication sign-in step with a 6-digit code field and a Use a recovery code link." /></Frame> */}
 
 <Note>
 Signing in with a [passkey](/account/settings#sign-in-and-security) already proves two factors (your device and its unlock), so it doesn't ask for a code. A hardware security key without a PIN still asks for one.
@@ -43,7 +55,11 @@ When 2FA is on, a few actions ask for a fresh code even though you're signed in.
 | Get a domain's transfer (auth) code | Domain **Settings** |
 | Change a spaceship's 2FA requirement | Spaceship **Settings > Security** |
 
-After one good code, the same browser isn't asked again for 10 minutes. Revealing project environment variables doesn't ask for a code.
+After one good code, the same browser isn't asked again for 10 minutes.
+
+{/* SCREENSHOT PENDING (Dia): /images/two-factor/05-step-up-dialog.jpeg */}
+{/* <Frame caption="Sensitive actions ask for a fresh code."><img src="/images/two-factor/05-step-up-dialog.jpeg" alt="A dialog asking for a two-factor code before deleting a project." /></Frame> */}
+ Revealing project environment variables doesn't ask for a code.
 
 ## Recovery codes
 
@@ -70,12 +86,18 @@ Owners and admins can make every member of a [spaceship](/account/teams) use 2FA
   </Step>
   <Step title="Pick a grace period">
     Set **Grace period (days)** between 0 and 30. The default is 7. Choose **Save changes** and confirm with a code.
+
+    {/* SCREENSHOT PENDING (Dia): /images/two-factor/06-team-security.jpeg */}
+    {/* <Frame caption="Owners and admins require 2FA and see each member's status here."><img src="/images/two-factor/06-team-security.jpeg" alt="The spaceship Security section with Require two-factor authentication ticked, a 7-day grace period and the member list." /></Frame> */}
   </Step>
 </Steps>
 
 What members see:
 
 - Members without 2FA get a notification and an email with their deadline, and a banner in the dashboard.
+
+{/* SCREENSHOT PENDING (Dia): /images/two-factor/07-member-banner.jpeg */}
+{/* <Frame caption="Members without 2FA see their deadline in a banner."><img src="/images/two-factor/07-member-banner.jpeg" alt="A banner telling a member that Acme Robotics requires two-factor authentication, with the deadline and a Turn on two-factor button." /></Frame> */}
 - The grace period counts from when you turned the rule on, or from when a member joins, whichever is later.
 - After the deadline, they can't open or change the spaceship's projects, databases, domains or other resources until they turn on 2FA. Their personal account and personal projects keep working.
 - The spaceship owner is never blocked, so a spaceship can't lock itself out.
