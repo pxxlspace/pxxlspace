@@ -181,12 +181,18 @@ A command cron job runs a command in a fresh container of one of your projects, 
     <Steps>
       <Step title="Open the project's Jobs tab">
         Open the project, then **Jobs**. Under **Schedules**, click **New schedule**.
+
+        {/* SCREENSHOT: /images/jobs/schedules.png — the Schedules section of the Jobs tab */}
       </Step>
       <Step title="Describe the job">
         Enter a name, the command, the schedule and its timezone, and a timeout. Choose what happens if a run is still going when the next one is due, and how many times to retry a failed run.
+
+        {/* SCREENSHOT: /images/jobs/new-schedule.png — the New schedule panel: command, schedule, timezone, overlap and retries */}
       </Step>
       <Step title="Create it">
         The schedule is active straight away. Its runs appear in the Jobs tab, and in the cron job's **Runs** tab.
+
+        {/* SCREENSHOT: /images/jobs/cron-runs.png — the cron job's Runs tab with succeeded and skipped runs and exit codes */}
       </Step>
     </Steps>
   </Tab>
