@@ -19,6 +19,7 @@ import {
   lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, unlinkCommand, type PlatformContext,
   deploymentLogsCommand, watchCommand,
 } from "./cli-platform.js";
+import { jobsCommand, runJobCommand } from "./cli-jobs.js";
 import {
   resolvePxxlAPIBaseURL,
   Pxxl,
@@ -176,7 +177,7 @@ ${bold("Domains")}
 
 ${bold("Cron Jobs")}
   ${cyan("pxxl cron list")}                    List scheduled HTTP cron jobs
-  ${cyan("pxxl cron create")}                  Create an HTTP cron job
+  ${cyan("pxxl cron create")}                  Create an HTTP cron job (--command runs a command instead)
   ${cyan("pxxl cron get")} [id]                Show cron job details
   ${cyan("pxxl cron update")} [id]             Update a cron job
   ${cyan("pxxl cron start|stop|trigger")} [id] Control or run a cron job
@@ -199,6 +200,8 @@ ${bold("Develop & Ship")}
   ${cyan("pxxl metrics")} [--range 1h]         CPU, memory and requests
   ${cyan("pxxl curl")} [path] [-X POST -d ...] Request your live app
   ${cyan("pxxl restart|pause|resume")}         Control the running app
+  ${cyan('pxxl run "<command>"')}               Run a command once in a copy of the app
+  ${cyan("pxxl jobs")} [logs|cancel]           One-off jobs and their output
   ${cyan("pxxl cache purge")} [--wait]         Clear the CDN cache
   ${cyan("pxxl env pull|add|rm|get|ls")}       Environment variables (pull writes .env.local)
   ${cyan("pxxl project update")} --start-command "node server.js" --port 8080 …
@@ -392,6 +395,7 @@ ${bold("Cron Job Commands")}
   ${cyan("pxxl cron list")}                    List scheduled HTTP cron jobs
   ${cyan("pxxl cron create")}                  Create an HTTP cron job interactively
   ${cyan("pxxl cron create")} --name cleanup --schedule "*/5 * * * *" --url https://example.com/job
+  ${cyan("pxxl cron create")} --name digest --schedule "0 7 * * *" --timezone Africa/Lagos --command "node scripts/digest.js"
   ${cyan("pxxl cron get")} [cron-job-id]       Show cron job details
   ${cyan("pxxl cron update")} [id] --schedule "0 * * * *"
   ${cyan("pxxl cron start")} [cron-job-id]     Resume a paused cron job
@@ -575,6 +579,8 @@ async function main() {
   if (command === "rebuild") return rebuildCommand(client, platformCtx, args);
   if (command === "errors") return errorsCommand(client, platformCtx, args);
   if (command === "restart" || command === "pause" || command === "resume") return lifecycleCommand(client, platformCtx, command, args);
+  if (command === "run") return runJobCommand(client, platformCtx, args);
+  if (command === "jobs" || command === "job") return jobsCommand(client, platformCtx, args);
   if (command === "health") return healthCommand(client, platformCtx, args);
   if (command === "metrics") return metricsCommand(client, platformCtx, args);
   if (command === "cache") return cacheCommand(client, platformCtx, args);
@@ -1540,8 +1546,9 @@ type CronCLIInput = Partial<CreateCronJobInput & UpdateCronJobInput>;
 async function cronInputFromArgs(client: PxxlClient, args: string[], partial: boolean): Promise<CronCLIInput> {
   const name = flagValue(args, "--name") || (partial ? undefined : await promptText("Name"));
   const schedule = flagValue(args, "--schedule") || (partial ? undefined : await promptText("Schedule", "*/5 * * * *"));
-  const url = flagValue(args, "--url") || (partial ? undefined : await promptText("URL"));
-  const method = (flagValue(args, "--method") || (partial ? undefined : await promptSelect("Method", ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ label: value, value }))))) as string | undefined;
+  const command = flagValue(args, "--command");
+  const url = flagValue(args, "--url") || (partial || command ? undefined : await promptText("URL"));
+  const method = (flagValue(args, "--method") || (partial || command ? undefined : await promptSelect("Method", ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ label: value, value }))))) as string | undefined;
   const timeout = flagValue(args, "--timeout") || flagValue(args, "--timeout-seconds");
   const headersRaw = flagValue(args, "--headers");
   const projectFlag = flagValue(args, "--project");
@@ -1554,12 +1561,25 @@ async function cronInputFromArgs(client: PxxlClient, args: string[], partial: bo
   if (timeout) input.timeoutSeconds = Number(timeout);
   if (headersRaw) input.headers = parseHeadersJSON(headersRaw);
   if (projectId) input.projectId = projectId === "select" ? await resolveProjectId(client, undefined, args) : projectId;
+  if (command) {
+    input.command = command;
+    if (!partial) {
+      input.kind = "command";
+      input.projectId ||= await resolveProjectIdFromArgsOrConfig(client, undefined, args);
+    }
+  }
+  const timezone = flagValue(args, "--timezone");
+  if (timezone) input.timezone = timezone;
+  const concurrency = flagValue(args, "--concurrency");
+  if (concurrency) input.concurrencyPolicy = concurrency as "forbid" | "allow";
+  const retries = flagValue(args, "--retries");
+  if (retries) input.retries = Number(retries);
   return input;
 }
 
 function requireCronCreateInput(input: CronCLIInput): CreateCronJobInput {
-  if (!input.name || !input.schedule || !input.url) {
-    throw new Error("Cron job name, schedule, and URL are required. Pass --name, --schedule, and --url or run interactively.");
+  if (!input.name || !input.schedule || (!input.url && !input.command)) {
+    throw new Error("Cron job name, schedule, and a URL or command are required. Pass --name, --schedule, and --url (or --command) or run interactively.");
   }
   return input as CreateCronJobInput;
 }

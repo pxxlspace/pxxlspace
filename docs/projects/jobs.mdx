@@ -1,0 +1,157 @@
+---
+title: "Jobs"
+description: "Run a command once in a fresh container of your app: migrations, seed scripts, backfills and one-off maintenance."
+---
+
+A job runs one command in a new container built from your app's current deployment. It has the same image, environment variables, volumes and private network as your app. It doesn't receive web traffic. Its output is streamed and saved, and when the command exits, Pxxl records the exit code and removes the container.
+
+Use jobs for work that should run once rather than inside a web request: database migrations, seed scripts, data backfills, sending a batch of emails, or clearing a cache. To run a command on a schedule, create a [command cron job](/cron-jobs#run-a-command-on-a-schedule).
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Project** | A running web service, Dockerfile or image project. Static sites have no container to copy. |
+| **Your role** | You can edit the project and view its variables. |
+| **Command** | Run with `/bin/sh -lc`, up to 4,096 characters |
+| **Output kept** | 30 days, up to 20,000 lines per job |
+
+## Run a command
+
+<Tabs>
+  <Tab title="Dashboard">
+    <Steps>
+      <Step title="Open the Jobs tab">
+        Open the project, then **Jobs**, and click **Run command**.
+
+        <Frame caption="The Jobs tab lists the project's schedules and every job it has run.">
+          <img src="/images/jobs/jobs-tab.png" alt="The Jobs tab of a project: Run command and Refresh buttons, the Schedules list, and the history of jobs with their status, duration, start time and source." />
+        </Frame>
+      </Step>
+      <Step title="Enter the command">
+        Type the command, for example `npm run migrate`, and choose a **Timeout**. The job is stopped if it runs longer.
+
+        <Frame caption="Type the command and choose how long it may run.">
+          <img src="/images/jobs/run-command.png" alt="The Run command panel with npm run migrate in the Command box and a 10-minute timeout, with the plan limits written under the timeout." />
+        </Frame>
+      </Step>
+      <Step title="Run it">
+        Click **Run command**. The job opens and its output appears as it runs. When it finishes you see its status, exit code and duration.
+
+        <Frame caption="A finished job shows its exit code, duration and output.">
+          <img src="/images/jobs/job-output.png" alt="A failed job's details: exit code 3, a 10.4-second duration, the reason Exited with code 3, and its output lines about-to-fail and boom." />
+        </Frame>
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="CLI">
+    From a folder linked to the project:
+
+    ```bash
+    pxxl run "npm run migrate"
+    ```
+
+    The CLI streams the output and exits with the job's exit code, so you can use it in scripts and CI. Press Ctrl+C to cancel the job.
+
+    ```bash
+    pxxl run --timeout 30m -- python manage.py backfill_orders --since 2026-01-01
+    pxxl run --detach "node scripts/reindex.js"   # start it and return the job id
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--timeout <time>` | Seconds or a duration such as `90s`, `15m` or `1h`. Default 10 minutes. |
+    | `--detach` | Start the job and return straight away. |
+    | `--json` | Print the job as JSON. |
+    | `--project <id>` | Run it in another project. |
+    | `--` | Everything after it is the command, with no quotes needed. |
+  </Tab>
+  <Tab title="API">
+    ```bash
+    curl --request POST https://server.pxxl.app/api/v3/cli/projects/$PROJECT_ID/jobs \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"command":"npm run migrate","timeoutSeconds":900}'
+    ```
+
+    The response is `202 Accepted` with the job. Poll `GET /cli/projects/{id}/jobs/{jobId}` for its status, and `GET /cli/projects/{id}/jobs/{jobId}/logs?after=<line>` for new output. `POST /cli/projects/{id}/jobs/{jobId}/cancel` stops it.
+  </Tab>
+</Tabs>
+
+## Status and exit codes
+
+| Status | Meaning |
+| --- | --- |
+| **Queued** | Waiting to start. Usually a second or two. |
+| **Running** | The container is running your command. |
+| **Succeeded** | The command exited with code `0`. |
+| **Failed** | The command exited with another code, or the job couldn't start. |
+| **Timed out** | The job ran past its timeout and was stopped. |
+| **Cancelled** | You cancelled it. |
+
+When a job is stopped, by a timeout or a cancel, Pxxl sends `SIGTERM` and kills the container 10 seconds later. Your command runs under `/bin/sh -lc`, and the shell doesn't pass `SIGTERM` on. To let a long script finish or roll back its current step, start it with `exec` so it receives the signal itself, for example `exec node scripts/backfill.js`, and handle `SIGTERM` in it. A job that is killed shows exit code `137`.
+
+## Limits
+
+| | Plus | Pro | Enterprise |
+| --- | --- | --- | --- |
+| **Longest timeout** | 15 minutes | 1 hour | 6 hours |
+| **Jobs running at once, per project** | 2 | 5 | 20 |
+
+The default timeout is 10 minutes. A job uses the same memory and CPU limits as your app.
+
+## Billing and safety
+
+- A job is billed for compute like your app, per second, for as long as its container runs.
+- If your account is over its spend limit or has unpaid compute, new jobs don't start.
+- Jobs follow the same network rules as your app: the same private network, and the same blocked outbound ports.
+- Every job container is removed after it finishes. Nothing keeps running after a timeout or cancel.
+
+## What a job sees
+
+A job starts from your app's current image, not from a new build. It sees what your running app sees:
+
+- the same environment variables and Vault secrets,
+- the same [volumes](/projects/scaling#volumes), mounted at the same paths,
+- the same [private network](/networking/private-networking), so it reaches your databases and private services by name.
+
+Files a job writes outside a volume disappear when it finishes. A job doesn't serve traffic, so your app keeps running and serving requests while it runs.
+
+<Tip>
+  Run migrations that must happen on every deploy as a [pre-deploy command](/projects/settings#build) instead. Use a job for one-off work, or to re-run a step by hand.
+</Tip>
+
+## History
+
+The **Jobs** tab lists every job of the project: who started it (dashboard, CLI, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
+
+<Frame caption="Every job keeps its status, duration and where it was started from.">
+  <img src="/images/jobs/job-history.png" alt="The job history with cancelled, timed out, succeeded and failed jobs, started from the dashboard and by cron jobs." />
+</Frame>
+
+```bash
+pxxl jobs                    # recent jobs of the linked project
+pxxl jobs logs <job-id>      # its output
+pxxl jobs logs <job-id> -f   # follow a running job
+pxxl jobs cancel <job-id>    # stop it
+```
+
+## Webhooks
+
+Add `job.started` to your [account webhook](/account/settings#account-webhooks) to hear when any job starts. Command cron jobs that fail send `cron.failed`.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The Jobs tab isn't there">
+    The project is a static site, or its owner is on the Free plan.
+  </Accordion>
+  <Accordion title="&quot;The project has no running container&quot;">
+    A job copies your running app. Deploy the project, or resume it if it's paused, then run the job again.
+  </Accordion>
+  <Accordion title="&quot;Too many jobs are running&quot;">
+    The project has reached its plan's limit of jobs at once. Wait for one to finish, or cancel one.
+  </Accordion>
+  <Accordion title="Command not found">
+    The command runs in your app's image, from its working directory. Use the same command you would in the [terminal](/projects/terminal), with the full path if it isn't on `PATH`.
+  </Accordion>
+</AccordionGroup>
