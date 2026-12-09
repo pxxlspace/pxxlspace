@@ -40,7 +40,11 @@ When you stop a project from the dashboard, your app also gets `SIGTERM` first, 
     <Frame caption="A grace period of 90 seconds, saved.">
       <img src="/images/graceful-shutdown-crash-alerts/shutdown-saved.png" alt="Graceful shutdown card with the grace period set to 90 seconds and a Saved confirmation." />
     </Frame>
-    A value outside 5–300 shows an error under the field and can't be saved. A value above your plan's limit is refused when you save, and the message names the limit.
+    A value outside 5–300, or one that isn't a whole number, shows an error under the field and can't be saved.
+    <Frame caption="2 seconds is below the minimum, so the field shows an error.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-invalid.png" alt="Grace period field set to 2 with the error: Use a whole number from 5 to 300." />
+    </Frame>
+    A value above your plan's limit is refused when you save, and the message names the limit.
     <Frame caption="120 seconds is the limit on Plus and Pro, so 200 is refused.">
       <img src="/images/graceful-shutdown-crash-alerts/shutdown-plan-limit.png" alt="Not saved message: the stop grace period must be between 5 and 120 seconds on your plan." />
     </Frame>

@@ -34,12 +34,8 @@ If your app crashes again and again, you get one alert per hour for each event t
 | Webhook, Slack and Discord | The event, if you set them up in **Settings > Notifications** |
 | Timeline | An entry in **Monitoring > Timeline** for every crash, even when alerts are muted |
 
-<Frame caption="The dashboard notice for a crash links straight to the deployment's logs.">
-  <img src="/images/graceful-shutdown-crash-alerts/crash-notice.png" alt="Notification saying the app crashed because its process exited unexpectedly with exit code 1." />
-</Frame>
-
-<Frame caption="Every crash and out-of-memory stop is listed on the project's timeline.">
-  <img src="/images/graceful-shutdown-crash-alerts/timeline-incidents.png" alt="Project timeline with entries for a crash and an out-of-memory stop, each linking to the deployment." />
+<Frame caption="The dashboard notice when the app runs out of memory. It links to the deployment's logs.">
+  <img src="/images/graceful-shutdown-crash-alerts/crash-notice.png" alt="Notification saying graceful-docs-1208 ran out of memory: the app used all the memory its size allows and was stopped." />
 </Frame>
 
 ## Webhook payload
