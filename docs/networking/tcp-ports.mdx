@@ -20,7 +20,9 @@ Use it for a database you run yourself, a game server, an MQTT broker, or anythi
   <Step title="Open TCP ports">
     Open your project and go to **Networking > TCP ports**. Click **Add port**.
 
-    {/* screenshot: images/tcp-ports/add-port.png — the add form with suggested ports from the Dockerfile */}
+    <Frame caption="Pick a port Pxxl found in your service, or type your own.">
+      <img src="/images/tcp-ports/add-port.png" alt="The Add port form under TCP ports. Ports found in the service (4369, 5671, 5672, 15671, 15691, 15692, 25672) are offered as buttons; 5672 is picked and the name AMQP is typed." />
+    </Frame>
   </Step>
   <Step title="Choose the internal port">
     Pxxl reads the `EXPOSE` lines of your Dockerfile, or the ports your Docker image declares, and offers them as suggestions. Pick one, or type the port your app listens on. Give it a name if you like, such as `Game server`.
@@ -28,7 +30,9 @@ Use it for a database you run yourself, a game server, an MQTT broker, or anythi
   <Step title="Redeploy">
     The port opens on your next deploy. Until then it shows **Opens on the next deploy**.
 
-    {/* screenshot: images/tcp-ports/port-live.png — a live port with its public address and Copy button */}
+    <Frame caption="The address is ready to copy; the port starts accepting connections after your next deploy.">
+      <img src="/images/tcp-ports/port-waiting.png" alt="The TCP ports card with one port named AMQP, internal port 5672, marked opens on the next deploy, with its address ports.pxxl.pro:14624 and Copy and Remove buttons." />
+    </Frame>
   </Step>
 </Steps>
 

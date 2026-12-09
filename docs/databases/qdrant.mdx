@@ -22,12 +22,16 @@ If your app already uses PostgreSQL and you have fewer than a few million vector
   <Step title="Choose Qdrant">
     Open **Databases**, click **Create database**, and choose **Qdrant**.
 
-    {/* screenshot: images/qdrant/create.png — the engine picker with Qdrant selected */}
+    <Frame caption="Qdrant sits with the other engines in Create Database.">
+      <img src="/images/qdrant/create.png" alt="Step 1 of Create Database, the engine picker, with Qdrant, a vector database for AI search, RAG and recommendations, listed after DragonflyDB." />
+    </Frame>
   </Step>
   <Step title="Copy the URL and API key">
     When it's running, the database page shows its **URL** and **API key**. Send the key in the `api-key` header on every request.
 
-    {/* screenshot: images/qdrant/connection.png — connection details with URL, API key and the api-key header */}
+    <Frame caption="Reveal the API key with the eye icon and send it in the api-key header.">
+      <img src="/images/qdrant/connection.png" alt="The Qdrant database page: Instance shows type Qdrant and status Running; Credentials shows a hidden API key and the header api-key; Public shows the host, port and a hidden URL with a trusted TLS certificate; Private shows the internal host on port 6333." />
+    </Frame>
   </Step>
 </Steps>
 
