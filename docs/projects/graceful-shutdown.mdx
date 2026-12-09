@@ -30,13 +30,23 @@ When you stop a project from the dashboard, your app also gets `SIGTERM` first, 
 
 <Steps>
   <Step title="Open the project's settings">
-    Open the project, then **Settings > Deployments**.
+    Open the project, then **Settings > Deployments**. The **Graceful shutdown** card shows the current grace period: 30 seconds unless you changed it.
+    <Frame caption="The Graceful shutdown card in Settings > Deployments, set to the default 30 seconds.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-card.png" alt="Graceful shutdown card with a Grace period (seconds) field set to 30 and a hint listing the limit for each plan." />
+    </Frame>
   </Step>
   <Step title="Enter the grace period">
-    Under **Graceful shutdown**, enter a whole number of seconds and choose **Save changes**.
+    Enter a whole number of seconds from 5 up to your plan's limit, then choose **Save changes**.
+    <Frame caption="A grace period of 90 seconds, saved.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-saved.png" alt="Graceful shutdown card with the grace period set to 90 seconds and a Saved confirmation." />
+    </Frame>
+    A value outside 5–300 shows an error under the field and can't be saved. A value above your plan's limit is refused when you save, and the message names the limit.
+    <Frame caption="120 seconds is the limit on Plus and Pro, so 200 is refused.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-plan-limit.png" alt="Not saved message: the stop grace period must be between 5 and 120 seconds on your plan." />
+    </Frame>
   </Step>
   <Step title="Deploy">
-    The next deployment uses the new value, including when it is later replaced.
+    The next deployment uses the new value, including when it is later replaced. To go back to the default, enter 30 and save.
   </Step>
 </Steps>
 
