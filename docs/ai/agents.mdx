@@ -46,9 +46,10 @@ The MCP server enforces the connection's areas and projects on every tool call. 
 <Steps>
   <Step title="Create an agent token">
     Go to **Settings > Developer > API keys**, choose **Create API Key**, keep **Agent token**, pick the project and an expiry (1 day by default).
-    {/* SCREENSHOT TODO (Dia, pending localhost access): /images/agent-tokens/create-agent-token.png
-       alt: "The Create API Key dialog with Agent token selected, a project chosen and a 1 day expiry."
-       caption: Agent token is the default: pick the project and how long it lasts. */}
+
+    <Frame caption="Agent token is the default: pick the project and how long it lasts.">
+      <img src="/images/agent-tokens/create-agent-token.jpeg" alt="The Create API Key dialog with Agent token selected, the docs-demo-app project chosen and a 1 day expiry." />
+    </Frame>
   </Step>
   <Step title="Give it to the agent">
     Set it as an environment variable in the agent's shell or CI secrets, never in the repository:
