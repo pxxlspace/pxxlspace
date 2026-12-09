@@ -58,6 +58,7 @@ Project names are 3 to 63 characters: lowercase letters, numbers and hyphens, no
 
 | Command | What it does |
 | --- | --- |
+| `pxxl up` | One step from a folder to a live app: links the folder when you pass `--project <id>`, deploys it and waits. Never prompts, so it suits CI and agents. `--detach` returns as soon as the deployment starts. |
 | `pxxl deploy` | Zip this folder, upload it, follow the build, and print the live URL. |
 | `pxxl redeploy <project-id>` | Queue a new build of the project's current source (its Git branch, or its last upload). Doesn't follow it. |
 | `pxxl watch` | Follow the build in progress, then keep waiting for new ones (a Git push, a dashboard deploy, a redeploy). Ctrl+C to stop. |
@@ -144,6 +145,7 @@ pxxl logs --build -f      # watch the build that's running now
 | --- | --- |
 | `pxxl dev` | Run your dev server locally with the project's env vars. |
 | `pxxl dev --tunnel` | Same, and share it on a public URL. |
+| `pxxl run -- <command>` | Run any command (a migration, a seed, a script) on your machine with the project's env vars. Exits with the command's exit code. |
 | `pxxl curl [path]` | Send a request to your live app. |
 | `pxxl restart` | Restart the app. A paused app resumes; a running one is redeployed from its current version. |
 | `pxxl pause` / `pxxl resume` | Stop the app without deleting it, or start it again. |
@@ -152,6 +154,20 @@ pxxl logs --build -f      # watch the build that's running now
 | `pxxl pull <project-id> [folder]` | Clone the project's Git repository and branch, or fast-forward an existing clone. Refuses a folder with local changes or another `origin`. Projects deployed by upload have no repository to pull. |
 
 `pxxl dev` picks `npm run dev` (or your package manager), `python manage.py runserver`, or `go run .`. Override with `pxxl dev -- <command>`. Flags: `--port <n>` (default 3000), `--no-env`, `--tunnel`. Your shell's variables win over Pxxl's. The process also gets `PXXL_DEV=1`.
+
+`pxxl run` takes the project's variables, then `--env-file <file>` if you pass one, then your shell; the shell wins. Nothing is written to disk. Pass the command after `--`; one quoted string runs in a shell. `-q` hides the one line it prints on stderr. The child also gets `PXXL_RUN=1`. The key needs to read variable values, so an [agent token](/account/settings#agent-tokens-and-custom-scopes) can't use it.
+
+```bash
+pxxl run -- npx prisma migrate deploy
+pxxl run --env-file .env.test -- npm test
+pxxl run -- "npm run build && npm start"
+```
+
+`pxxl up` exit codes: `0` live, `6` the deployment failed, `9` it stopped waiting after 30 minutes. With `--json` it prints one object: `ok`, `deploymentId`, `projectId`, `status`, `url` and `error`.
+
+```bash
+pxxl up --project proj_123 --json
+```
 
 ```bash
 pxxl dev -- bun run dev

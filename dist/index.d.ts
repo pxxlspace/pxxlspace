@@ -4,8 +4,10 @@ export type { PxxlS3Credentials } from "./s3.js";
 import { PxxlTools, PxxlTunnels, PxxlWebhooks } from "./tools.js";
 import { PxxlReseller } from "./reseller.js";
 import { PxxlServers } from "./servers.js";
+import { PxxlSandboxes } from "./sandboxes.js";
 export * from "./tools.js";
 export * from "./reseller.js";
+export * from "./sandboxes.js";
 export { PxxlServers } from "./servers.js";
 export type { ServerAction } from "./servers.js";
 export type CDNVisibility = "private" | "public";
@@ -1054,6 +1056,8 @@ export declare class Pxxl extends PxxlClient {
     readonly servers: PxxlServers;
     /** Domain reselling with a reseller key (Pro and up), charged to your wallet. */
     readonly reseller: PxxlReseller;
+    /** Isolated Linux sandboxes, billed per second from your wallet (Plus and up). */
+    readonly sandboxes: PxxlSandboxes;
     constructor(options?: PxxlClientOptions);
 }
 export { PxxlAnalytics, PxxlAssets, PxxlBilling, PxxlCronJobs, PxxlCustomers, PxxlDatabases, PxxlDeployments, PxxlDomains, PxxlEnvironmentVariables, PxxlIdentity, PxxlInvoices, PxxlMCP, PxxlRawAPI, PxxlProjects, PxxlStorage, PxxlTeams, };

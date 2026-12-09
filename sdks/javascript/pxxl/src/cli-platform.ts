@@ -159,6 +159,7 @@ export async function linkCommand(pxxl: Pxxl, ctx: PlatformContext, args: string
   const url = projectUrl(project);
   if (url) config.projectUrl = url;
   await writeDefaultPxxlFiles(cwd, config);
+  if (args.includes("--quiet-json")) return;
   if (args.includes("--json")) return json({ linked: config.projectId, name: project.name, url });
   done(`Linked ${bold(text(project.name || projectId))} to ${cwd}`);
   if (url) print(`  ${cyan(url)}`);
@@ -310,6 +311,80 @@ export async function devCommand(pxxl: Pxxl, ctx: PlatformContext, args: string[
   }
   const code = await new Promise<number>((resolveExit) => child.on("exit", (exitCode) => resolveExit(exitCode ?? 0)));
   tunnel?.close();
+  process.exitCode = code;
+}
+
+// ---- run ----
+
+/** Reads a dotenv file into a map; missing file means no values. */
+export function parseEnvFile(body: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*)$/.exec(line);
+    if (!match) continue;
+    let value = match[2]!;
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      const quote = value[0];
+      value = value.slice(1, -1);
+      if (quote === '"') value = value.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+    } else {
+      value = value.replace(/\s+#.*$/, "");
+    }
+    values[match[1]!] = value;
+  }
+  return values;
+}
+
+/**
+ * The environment `pxxl run` gives the child: Pxxl's variables, then any
+ * --env-file values, then the shell (the shell always wins, so one value can
+ * be overridden for a single run).
+ */
+export function mergeRunEnv(pxxlEnv: Record<string, string>, fileEnv: Record<string, string>, shell: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { ...pxxlEnv, ...fileEnv, ...shell, PXXL_RUN: "1" };
+}
+
+/** Splits `pxxl run [flags] -- <command...>` into the command and its arguments. */
+export function runArgv(args: string[]): string[] {
+  const separator = args.indexOf("--");
+  if (separator >= 0) return args.slice(separator + 1);
+  // Without `--`, everything after the flags is the command.
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (out.length === 0 && (arg === "--project" || arg === "--dir" || arg === "--env-file")) { i += 1; continue; }
+    if (out.length === 0 && (arg === "--json" || arg === "--yes" || arg === "--quiet" || arg === "-q")) continue;
+    out.push(arg);
+  }
+  return out;
+}
+
+export async function runCommand(pxxl: Pxxl, ctx: PlatformContext, args: string[]) {
+  const argv = runArgv(args);
+  if (!argv.length) throw new Error("Usage: pxxl run [--project <id>] [--env-file .env] -- <command> [args...]");
+  const before = args.indexOf("--") >= 0 ? args.slice(0, args.indexOf("--")) : args;
+  const cwd = resolve(flag(before, "--dir") || ".");
+  const config = await readPxxlToml(cwd);
+  const projectId = flag(before, "--project") || config.projectId || (ctx.interactive() ? await ctx.resolveProject(before) : "");
+  if (!projectId) throw new Error("This folder is not linked to a Pxxl project. Run pxxl link, or pass --project <id>.");
+  const pxxlEnv = await pullEnv(pxxl, projectId);
+  const envFile = flag(before, "--env-file");
+  const fileEnv = envFile ? parseEnvFile(await readFile(resolve(cwd, envFile), "utf8")) : {};
+  if (!before.includes("--quiet") && !before.includes("-q") && !before.includes("--json")) {
+    process.stderr.write(dim(`pxxl run: ${Object.keys(pxxlEnv).length} variables from ${projectId}${envFile ? ` + ${basename(envFile)}` : ""}\n`));
+  }
+  // One argument with spaces ("npm run migrate && npm start") runs through the shell; several run as-is.
+  const useShell = argv.length === 1 && /\s/.test(argv[0]!);
+  const child = spawn(argv[0]!, argv.slice(1), { cwd, env: mergeRunEnv(pxxlEnv, fileEnv, process.env), stdio: "inherit", shell: useShell });
+  const forward = (signal: NodeJS.Signals) => () => { if (!child.killed) child.kill(signal); };
+  process.on("SIGINT", forward("SIGINT"));
+  process.on("SIGTERM", forward("SIGTERM"));
+  const code = await new Promise<number>((resolveExit, reject) => {
+    child.on("error", (error) => reject(new Error(`Could not start ${argv[0]}: ${error.message}`)));
+    child.on("exit", (exitCode, signal) => resolveExit(exitCode ?? (signal ? 128 + (signal === "SIGINT" ? 2 : 15) : 1)));
+  });
   process.exitCode = code;
 }
 

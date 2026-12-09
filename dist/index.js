@@ -10,8 +10,10 @@ export { PxxlS3 } from "./s3.js";
 import { PxxlTools, PxxlTunnels, PxxlWebhooks } from "./tools.js";
 import { PxxlReseller } from "./reseller.js";
 import { PxxlServers } from "./servers.js";
+import { PxxlSandboxes } from "./sandboxes.js";
 export * from "./tools.js";
 export * from "./reseller.js";
+export * from "./sandboxes.js";
 export { PxxlServers } from "./servers.js";
 export const PXXL_API_BASE_URL = "https://server.pxxl.app/api/v3";
 /**
@@ -878,11 +880,14 @@ export class Pxxl extends PxxlClient {
     servers;
     /** Domain reselling with a reseller key (Pro and up), charged to your wallet. */
     reseller;
+    /** Isolated Linux sandboxes, billed per second from your wallet (Plus and up). */
+    sandboxes;
     constructor(options = {}) {
         super(options);
         const resellerKey = (options.resellerKey || (typeof process !== "undefined" ? process.env?.PXXL_RESELLER_KEY : "") || "").trim();
         this.reseller = new PxxlReseller(resellerKey ? new PxxlClient({ ...options, apiKey: resellerKey }) : this);
         this.servers = new PxxlServers(this, (options.teamId || "").trim() || undefined);
+        this.sandboxes = new PxxlSandboxes(this, (options.teamId || "").trim() || undefined);
         this.tools = new PxxlTools(this);
         this.tunnels = new PxxlTunnels(this);
         this.webhooks = new PxxlWebhooks(this);
