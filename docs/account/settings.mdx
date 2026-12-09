@@ -12,7 +12,7 @@ Use the search box at the top of Settings to jump straight to any setting, for e
 | Page | What's in it |
 | --- | --- |
 | **Account** | Profile, appearance, notifications, project transfers. |
-| **Security** | Password, two-factor authentication and passkeys, recent sign-ins, connected accounts (GitHub, GitLab, Google), apps you've authorized. |
+| **Security** | Password and passkeys, recent sign-ins, connected accounts (GitHub, GitLab, Google), apps you've authorized. |
 | **Developer** | [API keys](#api-keys), [account webhooks](#account-webhooks), [OAuth apps](/reference/oauth), [MCP](/ai/mcp). |
 | **Billing** | [Plan](/account/plans), [wallet](/account/wallet), subscription charges and referrals. |
 | **Usage** | Compute, bandwidth and build minutes for the current period. |
@@ -30,7 +30,8 @@ An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview)
 | **Where** | **Settings > Developer > API keys** |
 | **Format** | Starts with `pxxl_` |
 | **Shown** | Once, when you create it. Pxxl stores only a hash. |
-| **Expiry** | None. A key works until you delete it. |
+| **Expiry** | Agent tokens and custom-scope keys: 1 hour to 90 days, or never (owners only). Classic keys: none. |
+| **Revoke** | Deleting a key stops it at once, on the next request. |
 | **Plans** | The CLI and SDKs need an active paid plan (Plus and up). |
 
 ### Create a key
@@ -43,10 +44,19 @@ An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview)
     Go to **Settings > Developer > API keys** and choose **Create API Key**.
   </Step>
   <Step title="Name it and set its access">
-    Give the key a name you'll recognise later (for example `github-actions-prod`), then pick:
+    Give the key a name you'll recognise later (for example `github-actions-prod`), then choose its type under **Access**:
 
-    - **Scope**: which part of Pxxl the key can reach. Leave **All Pxxl APIs** unless you want to limit it.
-    - **Permission**: **Read only** (the default) or **Read and write**. A read-only key can list and inspect but can't deploy, change variables or delete anything.
+    - **Agent token** (the default): deploy one project, read its logs and status, and set its variables. See [Agent tokens and custom scopes](#agent-tokens-and-custom-scopes).
+    - **Custom scopes**: pick each area and its level, optionally one project, and an expiry.
+    - **Classic key**: one **Scope** and a **Permission** (**Read only** or **Read and write**), no expiry.
+
+    <Frame caption="An agent token needs one project and an expiry; its access is fixed.">
+      <img src="/images/agent-tokens/create-agent-token.jpeg" alt="The Create API Key dialog with Agent token selected, the docs-demo-app project chosen and a 1 day expiry." />
+    </Frame>
+
+    <Frame caption="Without a project, Create asks you to choose one first.">
+      <img src="/images/agent-tokens/agent-token-needs-project.jpeg" alt="The Create API Key dialog with a Missing Fields message asking you to choose the project this agent token can use." />
+    </Frame>
   </Step>
   <Step title="Copy the key">
     Copy it straight away and store it in your password manager or CI secrets. You also get a **New API key created** notification.
@@ -62,7 +72,73 @@ pxxl whoami
 
 `PXXL_API_KEY` overrides any key saved by `pxxl login`.
 
-Open a key later to change its name, scope or permission, or choose **Rotate key** to replace its secret while keeping its settings.
+Open a key later to change its name (and, for a classic key, its scope or permission), or choose **Rotate key** to replace its secret while keeping its settings and expiry.
+
+### Agent tokens and custom scopes
+
+Give an AI agent, a CI job or a script the least access it needs, for a limited time.
+
+An **agent token** can, on one project:
+
+- deploy, redeploy, roll back and cancel deployments;
+- read deployment status, build logs and runtime logs;
+- add, change and delete environment variables, without being able to read their values.
+
+It can't reveal variables or database credentials, change billing, change project settings, delete the project, or touch any other project. It expires after 1 hour, 1 day, 7 days or 30 days (1 day by default).
+
+**Custom scopes** set a level for each area:
+
+| Scope | Reaches | Levels |
+| --- | --- | --- |
+| `deploy` | Deploys, rollbacks, status and logs | Read, Read and write |
+| `env` | Environment variables | Read, Write only, Read and write |
+| `projects` | Project settings, pause and delete | Read, Read and write |
+| `domains` | Domains and DNS | Read, Read and write |
+| `databases` | Databases (not their credentials) | Read, Read and write |
+| `cron` | Cron jobs | Read, Read and write |
+| `analytics` | Analytics | Read |
+| `usage` | Usage | Read |
+| `tools` | Tunnels and webhooks | Read, Read and write |
+| `servers` | Your own servers | Read, Read and write |
+| `billing` | Invoices, payments and domain purchases | Read, Read and write |
+
+<Frame caption="Each area has its own level, and every area starts at No access except deploy read.">
+  <img src="/images/agent-tokens/custom-scopes.png" alt="The Custom scopes list with a level menu for each area; the Environment variables menu offers No access, Read, Write only and Read and write." />
+</Frame>
+
+<Frame caption="Custom scopes can last up to 90 days; only owners can choose Never.">
+  <img src="/images/agent-tokens/custom-scopes-expiry.jpeg" alt="The Expires after menu for custom scopes: 1 hour, 1 day, 7 days, 30 days, 90 days and Never (owners only)." />
+</Frame>
+
+- **Billing is off unless you add it.** No other scope reaches invoices or payments.
+- **Write only** sets variables without reading them back. Revealing values needs **Read and write**.
+- **Project**: limit the key to one project, or leave **All projects**. A project-limited key only lists and changes that project.
+- **Expiry**: 1 hour, 1 day, 7 days, 30 days, 90 days, or **Never**. In a spaceship, only the owner can make a key that never expires.
+- Scopes, project and expiry can't be changed later. Create a new key instead.
+
+Through the API, send the same choices to `POST /api/v3/user/api-keys`:
+
+```json
+{ "name": "claude-code", "preset": "agent", "projectIds": ["proj_…"], "expiresIn": "1d" }
+```
+
+```json
+{ "name": "ci-deploy", "grants": { "deploy": "read_write", "env": "write" }, "projectIds": ["proj_…"], "expiresIn": "30d" }
+```
+
+### Audit and revoke
+
+- Each key shows when it was last used, and its expiry.
+- Creating, rotating and deleting a key is recorded in your activity log (and the spaceship's activity for team keys), with its scopes but never its secret. Every change a key makes is logged with the key's ID.
+- **Delete** a key to revoke it. It stops working on the very next request.
+
+<Frame caption="Each key shows its last use, whether it is an agent token, and when it expires or that it has expired.">
+  <img src="/images/agent-tokens/keys-list.png" alt="The API keys list: a classic key, an expired custom key and an agent token with its expiry date." />
+</Frame>
+
+<Frame caption="Open a key to see its access; Delete revokes it at once.">
+  <img src="/images/agent-tokens/agent-token-details.png" alt="The details of an agent token: deploys read and write, environment variables write only, one project, its expiry, and a Delete key button." />
+</Frame>
 
 ### Scopes
 
@@ -88,11 +164,15 @@ Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller ke
 | `402` The Pxxl SDK and CLI require an active paid plan. | The key's owner (or the spaceship owner) is on Free. | Upgrade to Plus or above. |
 | `403` on a write request | The key is **Read only**. | Change its permission to **Read and write**. |
 | `403` API key is scoped to a different spaceship | A team key was used with another team's ID. | Use a key made for that team, or a personal key. |
+| `401` `API_KEY_EXPIRED` | The key's expiry has passed. | Create a new key. |
+| `403` `API_KEY_SCOPE_FORBIDDEN` | The key's scopes don't include this call. | Create a key with that scope. |
+| `403` `API_KEY_PROJECT_FORBIDDEN` | The key is limited to another project. | Use a key for this project. |
 | `401` | The key was deleted or mistyped. | Create a new key. |
+
 
 ### Keep keys safe
 
-- Give each machine or pipeline its own key, with the narrowest scope and **Read only** unless it must write.
+- Give each machine, pipeline or agent its own key: an agent token or custom scopes, limited to one project, with a short expiry.
 - Never put a key in browser code, a mobile app or a Git repository.
 - Each key shows when it was last used. Delete keys you no longer recognise; deleting is immediate.
 
@@ -167,8 +247,7 @@ For a URL that **receives** webhooks from other services, see [Webhooks](/tools/
 ## Sign-in and security
 
 - **Password**: changing it needs a code sent to your email.
-- **Two-factor authentication**: ask for a code from an authenticator app at every sign-in, with recovery codes. See [Two-factor authentication](/account/two-factor).
-- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. A passkey sign-in counts as two factors.
+- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. Passkeys are Pxxl's second factor; there's no authenticator-app option.
 - **Recent sign-ins**: your last 10 sign-ins with IP, browser and device. Signing in from a new device asks you to confirm it.
 - **Connected accounts**: link GitHub, GitLab or Google to sign in with them and to import repositories.
 - **Authorized apps**: apps you've allowed to use your Pxxl account through [OAuth](/reference/oauth). Revoke any you no longer use.
