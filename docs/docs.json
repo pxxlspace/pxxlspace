@@ -193,7 +193,8 @@
               "account/wallet",
               "account/teams",
               "account/startup-program",
-              "account/settings"
+              "account/settings",
+              "account/two-factor"
             ],
             "icon": "user"
           },

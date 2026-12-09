@@ -1,0 +1,118 @@
+---
+title: "Two-factor authentication"
+description: "Protect your Pxxl account with an authenticator app and recovery codes, and require two-factor authentication in a spaceship."
+---
+
+Two-factor authentication (2FA) asks for a code from an authenticator app every time you sign in. Someone who learns your password, or gets into your GitHub, Google or GitLab account, still can't get into Pxxl without your phone.
+
+2FA is available on every plan.
+
+## Turn on two-factor authentication
+
+<Steps>
+  <Step title="Open Security settings">
+    Go to **Settings > Security > Two-factor authentication** and choose **Set up**.
+
+    <Frame caption="Two-factor authentication starts in Settings > Security."><img src="/images/two-factor/01-security-card.jpeg" alt="The Two-factor authentication card in Security settings, showing Off and a Set up button." /></Frame>
+  </Step>
+  <Step title="Scan the QR code">
+    Scan the QR code with an authenticator app such as 1Password, Google Authenticator, Microsoft Authenticator or Authy. If you can't scan it, type the **Setup key** into the app instead.
+
+    <Frame caption="Scan the QR code, then type the code your app shows."><img src="/images/two-factor/02-setup-qr.jpeg" alt="The setup panel with a QR code, a hidden setup key and a 6-digit code field." /></Frame>
+  </Step>
+  <Step title="Confirm with a code">
+    Enter the 6-digit code the app shows and choose **Turn on**.
+  </Step>
+  <Step title="Save your recovery codes">
+    Pxxl shows 10 recovery codes once. Copy or download them and keep them in a password manager. Each code works once and gets you in if you lose your phone.
+
+    <Frame caption="Recovery codes are shown once. Save them before you close this panel."><img src="/images/two-factor/03-recovery-codes.jpeg" alt="Ten recovery codes, blurred, with Copy and Download buttons." /></Frame>
+  </Step>
+</Steps>
+
+From now on, signing in with a password, GitHub, Google or GitLab ends with a **Two-factor authentication** step. Enter the current code from your app, or choose **Use a recovery code**.
+
+<Frame caption="After your password or GitHub, Google or GitLab, Pxxl asks for a code."><img src="/images/two-factor/04-sign-in-step.jpeg" alt="The Two-factor authentication sign-in step with a 6-digit code field and a Use a recovery code link." /></Frame>
+
+<Note>
+Signing in with a [passkey](/account/settings#sign-in-and-security) already proves two factors (your device and its unlock), so it doesn't ask for a code. A hardware security key without a PIN still asks for one.
+</Note>
+
+## Actions that ask for a code again
+
+When 2FA is on, a few actions ask for a fresh code even though you're signed in. They either can't be undone or reveal a secret:
+
+| Action | Where |
+| --- | --- |
+| Delete a project | Project **Settings** |
+| Delete a spaceship | Spaceship **Settings** |
+| Reveal a database password or connection string | Database **Connect** |
+| Reveal a [Vault](/vault/overview) secret | **Vault** |
+| Get a domain's transfer (auth) code | Domain **Settings** |
+| Change a spaceship's 2FA requirement | Spaceship **Settings > Security** |
+
+After one good code, the same browser isn't asked again for 10 minutes.
+
+<Frame caption="Sensitive actions ask for a fresh code."><img src="/images/two-factor/05-step-up-dialog.jpeg" alt="The Confirm with two-factor dialog asking for an authenticator or recovery code." /></Frame>
+ Revealing project environment variables doesn't ask for a code.
+
+## Recovery codes
+
+- **Settings > Security > Two-factor authentication** shows how many unused codes you have left.
+- **New recovery codes** replaces all of them. It needs a current code; your old codes stop working.
+- Using a recovery code sends you a security notification.
+
+If you've lost your authenticator and every recovery code, contact [help@pxxl.app](mailto:help@pxxl.app) from the email on your account. Support checks who you are before resetting 2FA. A reset signs you out on every device and emails you.
+
+## Turn it off
+
+Choose **Turn off** and enter a current code or a recovery code. If you belong to a spaceship that requires 2FA, you lose access to it after its grace period.
+
+## Require two-factor authentication in a spaceship
+
+Owners and admins can make every member of a [spaceship](/account/teams) use 2FA. It's off by default.
+
+<Steps>
+  <Step title="Turn on 2FA for yourself">
+    You need 2FA on your own account before you can require it.
+  </Step>
+  <Step title="Open the spaceship's Security settings">
+    Open the spaceship, go to **Settings > Security** and tick **Require two-factor authentication for all members**.
+  </Step>
+  <Step title="Pick a grace period">
+    Set **Grace period (days)** between 0 and 30. The default is 7. Choose **Save changes** and confirm with a code.
+
+    <Frame caption="Owners and admins require 2FA and see each member's status here."><img src="/images/two-factor/06-team-security.jpeg" alt="The spaceship Security section with Require two-factor authentication ticked, a 7-day grace period and the member list." /></Frame>
+  </Step>
+</Steps>
+
+What members see:
+
+- Members without 2FA get a notification and an email with their deadline, and a banner in the dashboard.
+
+<Frame caption="Members without 2FA see their deadline in a banner."><img src="/images/two-factor/07-member-banner.jpeg" alt="A banner telling a member that Acme Robotics requires two-factor authentication, with the deadline and a Turn on two-factor button." /></Frame>
+
+<Frame caption="After the deadline the banner turns red until the member turns 2FA on."><img src="/images/two-factor/08-member-blocked.jpeg" alt="A red banner telling a member they can't use Acme Robotics projects until they turn on two-factor authentication." /></Frame>
+- The grace period counts from when you turned the rule on, or from when a member joins, whichever is later.
+- After the deadline, they can't open or change the spaceship's projects, databases, domains or other resources until they turn on 2FA. Their personal account and personal projects keep working.
+- The spaceship owner is never blocked, so a spaceship can't lock itself out.
+
+**Settings > Security** in the spaceship lists every member with **On**, **Off, due** (with the deadline) or **Off, blocked**.
+
+### GitHub, Google and GitLab sign-ins
+
+A spaceship that requires 2FA asks for Pxxl's own 2FA, even for members who sign in with GitHub, Google or GitLab. Pxxl can't confirm that those providers' 2FA is switched on, so it doesn't count.
+
+## API keys, CLI and agents
+
+[API keys](/account/settings#api-keys), CLI sign-ins and agent tokens don't ask for 2FA codes and aren't blocked by a spaceship's rule. They are separate credentials you create while signed in, they can be limited to one spaceship and to read-only access, and you can revoke them at any time. Treat them like passwords: keep them in secret stores and delete the ones you no longer use.
+
+## Limits
+
+| | |
+| --- | --- |
+| **Methods** | Authenticator app (TOTP, 6 digits, 30 seconds), recovery codes, passkeys |
+| **Recovery codes** | 10, single use |
+| **Wrong codes** | After 10 wrong codes, wait 15 minutes |
+| **Sign-in step** | Expires after 10 minutes |
+| **Spaceship grace period** | 0 to 30 days |
