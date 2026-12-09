@@ -1,0 +1,70 @@
+---
+title: "TCP ports"
+description: "Give clients a direct TCP connection to any port of your app, for databases, game servers, MQTT brokers and other non-HTTP services."
+---
+
+Your Pxxl domains carry HTTP and WebSockets. A TCP port gives clients a raw TCP connection to another port of your app instead, at an address like `ports.pxxl.pro:14082`. Pxxl passes the bytes through as they are, so any TCP protocol works.
+
+Use it for a database you run yourself, a game server, an MQTT broker, or anything else that doesn't speak HTTP.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Projects** | Web services, Dockerfile and image projects. Static sites have no server to connect to. |
+| **Protocol** | TCP only |
+| **Where** | Project **Networking > TCP ports** |
+
+## Add a TCP port
+
+<Steps>
+  <Step title="Open TCP ports">
+    Open your project and go to **Networking > TCP ports**. Click **Add port**.
+
+    <Frame caption="Pick a port Pxxl found in your service, or type your own.">
+      <img src="/images/tcp-ports/add-port.png" alt="The Add port form under TCP ports. Ports found in the service (4369, 5671, 5672, 15671, 15691, 15692, 25672) are offered as buttons; 5672 is picked and the name AMQP is typed." />
+    </Frame>
+  </Step>
+  <Step title="Choose the internal port">
+    Pxxl reads the `EXPOSE` lines of your Dockerfile, or the ports your Docker image declares, and offers them as suggestions. Pick one, or type the port your app listens on. Give it a name if you like, such as `Game server`.
+  </Step>
+  <Step title="Redeploy">
+    The port opens on your next deploy. Until then it shows **Opens on the next deploy**.
+
+    <Frame caption="The address is ready to copy; the port starts accepting connections after your next deploy.">
+      <img src="/images/tcp-ports/port-waiting.png" alt="The TCP ports card with one port named AMQP, internal port 5672, marked opens on the next deploy, with its address ports.pxxl.pro:14624 and Copy and Remove buttons." />
+    </Frame>
+  </Step>
+</Steps>
+
+Copy the address and connect to it from your client, for example `psql "host=ports.pxxl.pro port=14082 …"` or `mosquitto_sub -h ports.pxxl.pro -p 14082 …`.
+
+## How it works
+
+- Each port gets its own public port number. It stays the same across deploys, restarts and server moves, so clients never need a new address.
+- Traffic goes to your app's newest running replica.
+- Your app must listen on `0.0.0.0` (all interfaces), not only `127.0.0.1`.
+- Pxxl doesn't add TLS. If clients need encryption, use your protocol's own TLS, such as `sslmode=require` with your own certificate.
+- The port your Pxxl domains route to is your main HTTP port and isn't offered here. Use your domain for HTTP.
+
+## Limits
+
+| Plan | TCP ports per service | Open connections per port | Per client IP |
+| --- | --- | --- | --- |
+| Free | Not available | | |
+| Plus | 2 | 512 | 64 |
+| Pro | 5 | 2,048 | 64 |
+| Enterprise | 20 | 4,096 | 64 |
+
+- Connections over the limit are refused, and the client can retry.
+- Ports 25, 137–139 and 445 can't be exposed, to stop spam and attacks on file-sharing ports.
+- If you move to a plan without TCP ports, your ports stay in your settings but stop accepting connections within a few minutes. They work again, on the same addresses, when you upgrade. Moving to a paid plan with a lower limit keeps the ports you already have; you just can't add more until you're under the new limit.
+
+## Remove a port
+
+Click **Remove** next to the port, then **Close port** to confirm. It stops accepting connections right away, and its public port number goes back to the pool, so adding the port again gets a new number.
+
+## Troubleshooting
+
+- **Connection refused**: the port hasn't opened yet (redeploy), your app isn't listening on that port, or it listens on `127.0.0.1` only.
+- **Connection drops right away**: the port is at its connection limit, or your client opened more than 64 connections from one IP.
+- **Works locally but not on Pxxl**: check that the internal port matches the one your app logs on startup.

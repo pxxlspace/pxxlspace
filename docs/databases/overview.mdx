@@ -1,6 +1,6 @@
 ---
 title: "Databases"
-description: "Run managed PostgreSQL, MySQL, MongoDB, Redis and four more engines next to your apps, with backups, monitoring and access control."
+description: "Run managed PostgreSQL, MySQL, MongoDB, Redis, Qdrant and four more engines next to your apps, with backups, monitoring and access control."
 ---
 
 A Pxxl database is a managed database server that Pxxl creates, runs, monitors and backs up for you. You pick an engine, Pxxl gives you a connection URL, and your app connects to it like any other database.
@@ -10,7 +10,7 @@ Use one when your app needs a place to keep data and you don't want to run a dat
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise. Free can't create databases. |
-| **Engines** | PostgreSQL (plain, pgvector or PostGIS), MySQL, MariaDB, MongoDB, Redis, KeyDB, DragonflyDB, ClickHouse |
+| **Engines** | PostgreSQL (plain, pgvector or PostGIS), MySQL, MariaDB, MongoDB, Redis, KeyDB, DragonflyDB, ClickHouse, Qdrant |
 | **Connect** | A public host and port, with a username and password |
 | **Backups** | Daily and on demand, encrypted, kept 7 to 60 days by plan |
 
@@ -30,6 +30,7 @@ Every engine is available on every paid plan.
 | **KeyDB** | `keydb` | 6.3 | Redis-compatible, multi-threaded. |
 | **DragonflyDB** | `dragonfly` | 1.27 | Redis-compatible, for large caches and queues. |
 | **ClickHouse** | `clickhouse` | 24.8 | Analytics and large column scans. |
+| **[Qdrant](/databases/qdrant)** | `qdrant` | 1.20 | Vector search at scale, with an API key instead of a username. |
 
 The PostgreSQL image is chosen once, when you create the database. You can't switch a plain database to pgvector or PostGIS later; create a new one and move the data.
 
