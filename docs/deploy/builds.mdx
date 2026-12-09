@@ -193,18 +193,28 @@ While it waits, the deployment's page shows **Waiting for CI** and **Build start
 
 ### Cancel older builds
 
-**Settings > Build > Cancel older builds** is on by default. When you push a newer commit to the same branch, Pxxl stops the older builds of that branch that are still queued or building, so the newest commit deploys sooner and you don't pay build minutes for a version that would be replaced at once.
+**Cancel older builds** is on by default. When you push a newer commit to the same branch, Pxxl stops the older builds of that branch that are still queued or building, so the newest commit goes live sooner and you don't pay build minutes for a version that would be replaced straight away.
 
-- Production and each [preview](/deploy/previews) are handled separately. A push to one branch never cancels another branch's builds, and never touches other projects.
+1. Open your project and go to **Settings → Build**.
+2. Find **Cancel older builds** under **Wait for CI**, and turn it on or off.
+3. Select **Save**.
+
+<Frame caption="Cancel older builds and Skip CI commits sit under Wait for CI in Settings → Build.">
+  <img src="/images/build-settings-cancel-skip/settings-build-toggles.png" alt="Build settings with the Wait for CI, Cancel older builds and Skip CI commits switches, and the Reset and Save changes buttons" />
+</Frame>
+
+When it's on:
+
+- Production and each [preview](/deploy/previews) are handled separately. A push to one branch never cancels another branch's builds or another project's builds.
 - A build that is already rolling out (its image is built and the new version is starting) always finishes. The newer build waits for it, so an older commit never goes live after a newer one.
-- The stopped build shows as **Canceled (superseded by `abc1234`)** in **Deployments**, with the newer commit's SHA. It uses no more build minutes.
+- In **Deployments**, the stopped build shows as **Canceled (superseded by `abc1234`)**, where `abc1234` is the newer commit. It uses no more build minutes.
 - With **Wait for CI** on, a newer push also replaces an older push that is still waiting for its checks, and Pxxl never deploys an older commit over a newer one that already went ahead.
 
-Turn it off if every commit must build and deploy, for example when each deployment runs a migration you don't want to skip. Builds then run one after another, in the order they were pushed.
+Turn it off if every commit must build and deploy, for example when each deployment runs a migration you don't want to skip. Builds then run one after another, in the order you pushed them.
 
 ### Skip CI commits
 
-Turn on **Settings > Build > Skip CI commits** to skip a push when its latest commit message contains one of these tags (any letter case):
+**Skip CI commits** skips a push when its latest commit message contains one of these tags (any letter case):
 
 ```text
 [skip ci]
@@ -213,12 +223,18 @@ Turn on **Settings > Build > Skip CI commits** to skip a push when its latest co
 [pxxl skip]
 ```
 
-For a push with several commits, only the latest (head) commit's message counts. A skipped push shows in **Deployments** as **Skipped: commit message contains [skip ci]**. Nothing is built and it uses no build minutes. To deploy that commit anyway, open the menu on its row and choose **Rebuild same commit**. Manual deploys are never skipped.
+1. Open your project and go to **Settings → Build**.
+2. Turn on **Skip CI commits** and select **Save**.
+3. Push a commit with a tag:
 
 ```bash
 git commit -m "docs: fix typo [skip ci]"
 git push
 ```
+
+4. Open **Deployments**. The push shows as **Skipped: commit message contains [skip ci]**. Nothing was built, and it used no build minutes.
+
+For a push with several commits, only the latest (head) commit's message counts. To deploy a skipped commit anyway, open the menu on its row and choose **Rebuild same commit**. Manual deploys are never skipped.
 
 It's off by default and works on every plan. The [deploy ignore word](#deploy-ignore-word) works as before, whether this setting is on or off.
 
