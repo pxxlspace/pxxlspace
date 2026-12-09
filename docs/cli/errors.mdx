@@ -1,0 +1,185 @@
+---
+title: "Errors and exit codes"
+description: "The JSON error format the CLI and API return, every error code, and the CLI's exit codes, so scripts and AI agents can react to failures."
+---
+
+When a command fails, the `pxxl` CLI tells you why in two ways a script can read: an **exit code** and, with `--json`, a **JSON error** on stdout. The API returns the same fields in its error bodies. Codes and fields are stable: new ones may be added, but existing ones are never renamed.
+
+## The JSON error
+
+Add `--json` to any command. If it fails, stdout holds one object:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "API_KEY_SCOPE_FORBIDDEN",
+    "message": "This API key's scopes do not allow this Pxxl CLI envs operation",
+    "hint": "Create a key with the scope this call needs, or use the dashboard.",
+    "docsUrl": "https://docs.pxxl.app/account/settings#api-keys",
+    "deploymentId": null,
+    "phase": null,
+    "status": 403
+  }
+}
+```
+
+| Field | What it holds |
+| --- | --- |
+| `code` | A stable, upper-case code. Branch on this, not on `message`. |
+| `message` | What went wrong, in plain words. |
+| `hint` | What to do next. Can be empty. |
+| `docsUrl` | The page that explains the code. |
+| `deploymentId` | The deployment the error belongs to, or `null`. |
+| `phase` | For deployments: `install`, `build`, `deploy` or `runtime`. Otherwise `null`. |
+| `status` | The HTTP status from the API, when there was one. |
+
+## Deploy results
+
+`pxxl deploy --json` uploads, waits for the deployment to finish and prints one result. Pass `--no-wait` to return as soon as it is queued.
+
+```bash
+pxxl deploy --json --yes
+```
+
+```json
+{
+  "ok": false,
+  "deploymentId": "dep_9x2…",
+  "projectId": "proj_7u1…",
+  "status": "failed",
+  "url": "https://my-app.pxxl.pro",
+  "error": {
+    "code": "BUILD_FAILED",
+    "message": "error TS2304: Cannot find name 'proces'.",
+    "hint": "The build command failed. Read the error lines with `pxxl errors <deployment-id>`, fix the code, and deploy again.",
+    "docsUrl": "https://docs.pxxl.app/cli/errors#build-failed",
+    "deploymentId": "dep_9x2…",
+    "phase": "build"
+  }
+}
+```
+
+The same `error` object is on a failed deployment from the API: `GET /api/v3/cli/deployments/{id}` (and `pxxl deployments get <id> --json`). Error messages come from your build log; Pxxl's internal hosts and addresses are never included.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | The command worked. For `deploy`, `rebuild`, `rollback` and `watch`: the deployment is live. |
+| `1` | Something else failed. |
+| `2` | A bad argument or unknown command. |
+| `3` | No API key, or the key is invalid or expired. |
+| `4` | The key's scopes or projects don't allow the call. |
+| `5` | Not found. |
+| `6` | The deployment failed or was cancelled. |
+| `7` | A plan limit or a paid plan is needed. |
+| `8` | Pxxl couldn't be reached, or had an error. |
+| `9` | Stopped waiting for a deployment after 30 minutes. It may still finish. |
+| `10` | Rate limited. Wait and retry with backoff. |
+
+`pxxl dev` exits with your dev server's exit code, and `pxxl sandbox exec` with the command's.
+
+## Deployment error codes
+
+### deployment-cancelled
+
+`DEPLOYMENT_CANCELLED`: someone cancelled the deployment, or a newer one replaced it. Deploy again when you're ready.
+
+### install-failed
+
+`INSTALL_FAILED`, phase `install`: installing dependencies failed. Check that the lockfile is committed and matches `package.json`, and that every package version exists.
+
+### build-failed
+
+`BUILD_FAILED`, phase `build`: the build command exited with an error. `message` is the first error line. Run `pxxl errors <deployment-id>` for all of them.
+
+### build-timeout
+
+`BUILD_TIMEOUT`: the build ran longer than the limit. Remove slow steps or cache them. See [Builds](/deploy/builds).
+
+### build-out-of-memory
+
+`BUILD_OUT_OF_MEMORY`: the build ran out of memory. Lower build concurrency (for example `NODE_OPTIONS=--max-old-space-size=…`), or move to a larger plan.
+
+### health-check-failed
+
+`HEALTH_CHECK_FAILED`, phase `deploy`: the app started but didn't answer its health check. Make sure it listens on `0.0.0.0` and the configured port, and that the health check path returns `200`.
+
+### app-crashed
+
+`APP_CRASHED`, phase `runtime`: the app exited after starting. Read the runtime logs with `pxxl logs`.
+
+### deploy-failed
+
+`DEPLOY_FAILED`, phase `deploy`: the build worked but the app couldn't be started. Check the start command and port.
+
+### platform-error
+
+`PLATFORM_ERROR`: Pxxl hit an internal problem. Deploy again; contact support if it keeps happening.
+
+### deploy-wait-timeout
+
+`DEPLOY_WAIT_TIMEOUT` (exit `9`): the CLI stopped waiting after 30 minutes. The deployment may still finish: check it with `pxxl deployments get <id> --json`.
+
+## Key and request error codes
+
+### api-key-scope-forbidden
+
+`API_KEY_SCOPE_FORBIDDEN` (HTTP `403`, exit `4`): the key's scopes don't include this call. An [agent token](/account/settings#agent-tokens-and-custom-scopes), for example, can't read environment variable values, touch billing or delete a project. `requiredScope` in the API body names what was missing.
+
+### api-key-project-forbidden
+
+`API_KEY_PROJECT_FORBIDDEN` (HTTP `403`, exit `4`): the key is limited to other projects.
+
+### api-key-expired
+
+`API_KEY_EXPIRED` (HTTP `401`, exit `3`): the key's expiry has passed. Create a new key.
+
+### api-key-permission-forbidden
+
+`API_KEY_PERMISSION_FORBIDDEN` (HTTP `403`, exit `4`): a classic **Read only** key tried to change something.
+
+### unauthorized
+
+`UNAUTHORIZED` (exit `3`): no key was sent, or it was deleted or mistyped. Set `PXXL_API_KEY` or run `pxxl login --api-key <key>`.
+
+### forbidden
+
+`FORBIDDEN` (exit `4`): you don't have access to this resource.
+
+### not-found
+
+`NOT_FOUND` (exit `5`): the id doesn't exist, or the key can't see it.
+
+### plan-limit
+
+`PLAN_LIMIT` (exit `7`): the call needs a paid plan or a higher limit. The API body includes `requiredPlan` when it applies.
+
+### rate-limited
+
+`RATE_LIMITED` (exit `10`): too many requests. Wait a few seconds and retry with backoff.
+
+### network-error
+
+`NETWORK_ERROR` (exit `8`): the CLI couldn't reach Pxxl. Check your connection.
+
+### pxxl-unavailable
+
+`PXXL_UNAVAILABLE` (exit `8`): Pxxl returned a server error. Retry, and check [status.pxxl.app](https://status.pxxl.app) if it continues.
+
+### usage-error
+
+`USAGE_ERROR` (exit `2`): a missing or wrong argument. Run `pxxl help <command>`.
+
+### bad-request
+
+`BAD_REQUEST` (exit `2`): the API rejected the request's input.
+
+### conflict
+
+`CONFLICT` (exit `1`): another operation on the same resource is running. Wait for it and retry.
+
+### error
+
+`ERROR` (exit `1`): anything not covered above. Read `message`.

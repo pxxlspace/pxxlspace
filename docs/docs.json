@@ -182,7 +182,8 @@
             "group": "AI",
             "pages": [
               "ai/agent",
-              "ai/mcp"
+              "ai/mcp",
+              "ai/agents"
             ],
             "icon": "sparkles"
           },
@@ -238,7 +239,8 @@
             "group": "CLI",
             "pages": [
               "cli/overview",
-              "cli/commands"
+              "cli/commands",
+              "cli/errors"
             ],
             "icon": "terminal"
           },

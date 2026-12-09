@@ -1,0 +1,113 @@
+---
+title: "Using Pxxl with AI agents"
+description: "Let Claude Code, Codex, Cursor or your own agent deploy and debug safely: an MCP connection or a short-lived agent token, JSON output, error codes and llms.txt."
+---
+
+Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke and deploy again. This page covers how to give an agent access without handing it your whole account, and how it reads results without parsing text meant for people.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise (the CLI, API keys and MCP need a paid plan) |
+| **Access** | An [MCP connection](/ai/mcp) or an [agent token](/account/settings#agent-tokens-and-custom-scopes), limited to chosen projects |
+| **Expiry** | Agent tokens: 1 hour to 30 days. MCP connections: optional. |
+| **Output** | `--json` on every CLI command, with a stable [error format and exit codes](/cli/errors) |
+| **Docs for agents** | [`docs.pxxl.app/llms.txt`](https://docs.pxxl.app/llms.txt), [`docs.pxxl.app/llms-full.txt`](https://docs.pxxl.app/llms-full.txt) and [`pxxl.app/llms.txt`](https://pxxl.app/llms.txt) |
+
+## Choose how the agent connects
+
+| | MCP connection | Agent token + CLI |
+| --- | --- | --- |
+| **Best for** | Chat assistants and editors with MCP (Claude, Cursor, Codex) | Agents that run shell commands, CI jobs, your own scripts |
+| **Key** | `pxxl_mcp_…`, made on the **MCP** page | `pxxl_…`, made in **Settings > Developer > API keys** |
+| **Access** | None, Read or Update per area, optionally per project | Deploy, logs and env writes on one project |
+| **Writes** | Need `confirm: true` from the agent | Allowed within the token's scopes |
+
+Each key works only on its own surface: an agent token isn't accepted by the MCP server, and an MCP key isn't accepted by the CLI.
+
+## Option 1: MCP
+
+<Steps>
+  <Step title="Create a connection">
+    Open **Settings > Developer > MCP**, choose **New MCP Connection**, and pick the **Deploy** preset. Under **Projects**, choose only the projects the agent should touch.
+  </Step>
+  <Step title="Add it to your client">
+    ```bash
+    claude mcp add --transport http --scope user pxxl https://mcp.pxxl.app/mcp \
+      --header "Authorization: Bearer pxxl_mcp_YOUR_KEY"
+    ```
+    For Cursor, Codex and others, see [MCP](/ai/mcp#add-it-to-your-client), or run `npx @pxxlapp/pxxl setup agent --mcp-key pxxl_mcp_YOUR_KEY` to register it everywhere.
+  </Step>
+</Steps>
+
+The MCP server enforces the connection's areas and projects on every tool call. A call outside them returns a tool error saying which access is missing; secret values are never returned. To give a connection an expiry, send `expiresIn` (`1h`, `1d`, `7d`, `30d`, `90d`) when you create it through the API.
+
+## Option 2: agent token and the CLI
+
+<Steps>
+  <Step title="Create an agent token">
+    Go to **Settings > Developer > API keys**, choose **Create API Key**, keep **Agent token**, pick the project and an expiry (1 day by default).
+
+    <Frame caption="Agent token is the default: pick the project and how long it lasts.">
+      <img src="/images/agent-tokens/create-agent-token.jpeg" alt="The Create API Key dialog with Agent token selected, the docs-demo-app project chosen and a 1 day expiry." />
+    </Frame>
+  </Step>
+  <Step title="Give it to the agent">
+    Set it as an environment variable in the agent's shell or CI secrets, never in the repository:
+    ```bash
+    export PXXL_API_KEY=pxxl_xxxxxxxxxxxxxxxx
+    pxxl status --json
+    ```
+    `pxxl status --json` shows the token's scopes, project and expiry.
+  </Step>
+  <Step title="Let it deploy">
+    ```bash
+    pxxl deploy --json --yes
+    ```
+    The command waits for the build and prints one JSON result. Exit code `0` means live; `6` means the deployment failed, with the reason in `error`.
+  </Step>
+</Steps>
+
+An agent token can deploy, roll back, cancel, read status and logs, and set environment variables on its project. It can't read variable values or database credentials, change billing or project settings, delete the project, or reach other projects. Those calls return `403` with the code `API_KEY_SCOPE_FORBIDDEN` or `API_KEY_PROJECT_FORBIDDEN`.
+
+Need more? Use **Custom scopes** to pick each area and level. See [API keys](/account/settings#agent-tokens-and-custom-scopes).
+
+## Read results as JSON
+
+Every CLI command takes `--json`. On failure, stdout holds `{ "ok": false, "error": { … } }` with a stable `code`, a `hint` and a `docsUrl`. Branch on `code` and the exit code, not on the message.
+
+```bash
+pxxl deploy --json --yes > result.json
+case $? in
+  0) jq -r .url result.json ;;
+  6) jq -r '.error.code + ": " + .error.message' result.json; pxxl errors "$(jq -r .deploymentId result.json)" --json ;;
+  3|4) echo "the token can't do this: $(jq -r .error.code result.json)" ;;
+  *) jq . result.json ;;
+esac
+```
+
+| Task | Command |
+| --- | --- |
+| Deploy and wait | `pxxl deploy --json --yes` |
+| Start without waiting | `pxxl deploy --json --no-wait` |
+| Status of the linked project | `pxxl status --json` |
+| One deployment, with its error | `pxxl deployments get <id> --json` |
+| Grouped build errors | `pxxl errors <id> --json` |
+| Recent logs | `pxxl logs --json` |
+| Follow logs (one JSON object per line) | `pxxl logs --follow --json` |
+| Set a variable | `pxxl env add KEY value` |
+
+A failed deployment's `error` has a `phase` (`install`, `build`, `deploy` or `runtime`) and a `code` such as `BUILD_FAILED`, `INSTALL_FAILED` or `HEALTH_CHECK_FAILED`. The full list is on [Errors and exit codes](/cli/errors).
+
+## Give the agent the docs
+
+- `https://docs.pxxl.app/llms.txt`: every docs page, one line each.
+- `https://docs.pxxl.app/llms-full.txt`: the full docs in one file.
+- `https://pxxl.app/llms.txt`: a short index of docs, the CLI, MCP and the API reference.
+- Any docs page as Markdown: add `.md` to its URL, for example `https://docs.pxxl.app/cli/errors.md`.
+
+## Keep it safe
+
+- Give each agent its own token, limited to one project, with the shortest expiry that works.
+- Watch **Last used** on the key, and the activity log: every change a key makes is recorded with the key's ID.
+- Delete a key to revoke it. It stops working on the next request.
+- Never paste a key into a prompt that's shared or saved. Put it in an environment variable.
