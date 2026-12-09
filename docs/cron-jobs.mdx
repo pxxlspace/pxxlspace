@@ -182,17 +182,23 @@ A command cron job runs a command in a fresh container of one of your projects, 
       <Step title="Open the project's Jobs tab">
         Open the project, then **Jobs**. Under **Schedules**, click **New schedule**.
 
-        {/* SCREENSHOT: /images/jobs/schedules.png — the Schedules section of the Jobs tab */}
+        <Frame caption="Command cron jobs of the project, with their schedule, timezone and state.">
+          <img src="/images/jobs/schedules.png" alt="The Schedules section of the Jobs tab with three command cron jobs: one active with its next run time, one disabled after failures and one paused." />
+        </Frame>
       </Step>
       <Step title="Describe the job">
         Enter a name, the command, the schedule and its timezone, and a timeout. Choose what happens if a run is still going when the next one is due, and how many times to retry a failed run.
 
-        {/* SCREENSHOT: /images/jobs/new-schedule.png — the New schedule panel: command, schedule, timezone, overlap and retries */}
+        <Frame caption="A schedule that runs every night at 03:00 Lagos time.">
+          <img src="/images/jobs/new-schedule.png" alt="The New schedule panel filled in: name, command node scripts/report.js, schedule 0 3 * * *, time zone Africa/Lagos, a 10-minute timeout, 0 retries and Skip this run." />
+        </Frame>
       </Step>
       <Step title="Create it">
         The schedule is active straight away. Its runs appear in the Jobs tab, and in the cron job's **Runs** tab.
 
-        {/* SCREENSHOT: /images/jobs/cron-runs.png — the cron job's Runs tab with succeeded and skipped runs and exit codes */}
+        <Frame caption="A run that is due while the previous one is still going is skipped.">
+          <img src="/images/jobs/cron-runs.png" alt="The Runs tab of a command cron job: successful runs with exit 0 alternate with skipped runs, one expanded to read Skipped: the previous run is still running." />
+        </Frame>
       </Step>
     </Steps>
   </Tab>
