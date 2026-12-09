@@ -57,11 +57,11 @@ Copy the address and connect to it from your client, for example `psql "host=por
 
 - Connections over the limit are refused, and the client can retry.
 - Ports 25, 137–139 and 445 can't be exposed, to stop spam and attacks on file-sharing ports.
-- If your plan no longer includes TCP ports, they stop accepting connections but stay in your settings. They work again when you upgrade.
+- If you move to a plan without TCP ports, your ports stay in your settings but stop accepting connections within a few minutes. They work again, on the same addresses, when you upgrade. Moving to a paid plan with a lower limit keeps the ports you already have; you just can't add more until you're under the new limit.
 
 ## Remove a port
 
-Click **Remove** next to the port. It stops accepting connections right away, and its public port number goes back to the pool.
+Click **Remove** next to the port, then **Close port** to confirm. It stops accepting connections right away, and its public port number goes back to the pool, so adding the port again gets a new number.
 
 ## Troubleshooting
 
