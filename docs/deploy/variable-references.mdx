@@ -22,7 +22,9 @@ Pxxl fills in the value when it deploys. Change the source and redeploy, and eve
 
 ## Write a reference
 
-{/* SCREENSHOT TODO: images/env-references/autocomplete.png: typing ${{ in a variable value opens the reference picker */}
+<Frame caption="Type ${{ in a value and pick a service, database or shared variable.">
+  <img src="/images/env-references/autocomplete.png" alt="A new variable API_URL in the Secrets tab, with the reference picker listing envref-api's variables after typing ${{envref-api." />
+</Frame>
 
 The form is `${{<name>.<KEY>}}`. A reference can sit inside a longer value, such as `${{api.PXXL_PRIVATE_URL}}/graphql`.
 
@@ -76,7 +78,9 @@ Reset the database password and redeploy the services that reference it. You don
 
 ## Shared variables
 
-{/* SCREENSHOT TODO: images/env-references/shared-variables.png: Shared variables page with a secret and a plain value */}
+<Frame caption="Shared variables show their reference, their environment and who uses them.">
+  <img src="/images/env-references/shared-variables.png" alt="The Shared variables page with APP_MODE as a plain value and SHARED_TOKEN as a hidden secret, each showing its reference and the services that use it." />
+</Frame>
 
 Shared variables belong to the workspace, not to a service. Use them for values many services need, such as a region, a feature flag or a third-party key.
 
@@ -96,7 +100,9 @@ A variable set for an environment wins over the **All environments** one. Secret
 
 ## Check your references
 
-{/* SCREENSHOT TODO: images/env-references/references-panel.png: References panel with resolved status and hidden secret previews */}
+<Frame caption="Secrets > References shows each reference and whether it resolves.">
+  <img src="/images/env-references/references-panel.png" alt="The References panel listing API_URL and DB_URL, each marked Resolves, with the resolved value hidden because it is built from a secret." />
+</Frame>
 
 Choose **References** in the **Secrets** tab. For every variable that uses a reference you see:
 
@@ -108,15 +114,19 @@ Values built from a secret, such as a database URL, are never shown here.
 
 ## When a value changes
 
-{/* SCREENSHOT TODO: images/env-references/redeploy-toast.png: toast offering to redeploy the services that use a changed value */}
+<Frame caption="Changing a shared variable names the services to redeploy.">
+  <img src="/images/env-references/redeploy-toast.png" alt="A Variable updated message saying APP_MODE is used by envref-web and asking to redeploy those services." />
+</Frame>
 
-Running services read variables when they start. When you save or delete a variable that other services reference, Pxxl lists them and offers **Redeploy all**.
+Running services read variables when they start. When you save or delete a project variable that other services reference, Pxxl lists them and offers **Redeploy all**. When you change a shared variable, Pxxl names the services that use it so you can redeploy them.
 
 A service whose referenced values changed since its last deployment also shows the change in its pending-changes banner, so you know it needs a redeploy.
 
 ## When a reference can't be resolved
 
-{/* SCREENSHOT TODO: images/env-references/missing-reference.png: deployment error for a missing reference */}
+<Frame caption="A reference to a key that doesn't exist is flagged before you deploy.">
+  <img src="/images/env-references/missing-reference.png" alt="A References panel entry for MISSING_REF marked Missing key, explaining that envref-api has no variable NOT_A_KEY." />
+</Frame>
 
 The deploy stops before the build and the deployment log says why:
 
@@ -129,6 +139,10 @@ The deploy stops before the build and the deployment log says why:
 | `ENV_REFERENCE_MALFORMED` | The value has `${{…}}` that isn't `${{name.KEY}}`. |
 
 Pxxl also refuses to save a value with a malformed `${{…}}`, so most mistakes show up when you save.
+
+<Frame caption="A malformed reference is refused when you save.">
+  <img src="/images/env-references/malformed-reference.png" alt="An Add Error message saying ${{envref-api}} is not a valid reference and listing the accepted forms." />
+</Frame>
 
 ## Limits
 
