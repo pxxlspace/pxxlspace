@@ -75,6 +75,10 @@ Vault names use capital letters, numbers, and `_`, up to 128 characters. Values 
 
 ## Use another project's value
 
+To read a value from any service, database or shared variable in the same environment, use [variable references](/deploy/variable-references): `${{api.PXXL_PRIVATE_URL}}`, `${{postgres.DATABASE_URL}}`, `${{shared.KEY}}`.
+
+The older form below only reaches projects in the same group:
+
 Reference a variable from another project in the same group (the main project and its services):
 
 ```bash
