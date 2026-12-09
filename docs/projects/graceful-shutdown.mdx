@@ -1,0 +1,106 @@
+---
+title: "Graceful shutdown"
+description: "Let a replaced deployment finish its requests and exit cleanly before Pxxl stops it."
+---
+
+When a new deployment goes live, Pxxl moves traffic to it first. The deployment it replaces keeps running until the requests it was already answering are done. Only then does Pxxl stop it: your app gets `SIGTERM`, and `SIGKILL` if it is still running when the grace period ends.
+
+Graceful shutdown applies when a new deploy, a rollback or a promoted preview replaces the live deployment. Users in the middle of a request don't see an error, and your app gets time to close database connections, flush logs and finish background work.
+
+| | |
+| --- | --- |
+| **Plans** | All plans |
+| **Default grace period** | 30 seconds |
+| **Longest grace period** | Free: 30 seconds. Plus and Pro: 120 seconds. Enterprise: 300 seconds. |
+| **Shortest grace period** | 5 seconds |
+
+## How the grace period is used
+
+The grace period is one budget that starts when traffic moves to the new deployment:
+
+1. Pxxl waits until the old deployment has no requests in flight, or until only 5 seconds of the grace period are left.
+2. Pxxl sends `SIGTERM` to your app.
+3. If your app hasn't exited when the grace period ends, Pxxl sends `SIGKILL`. Your app always gets at least 5 seconds between the two.
+
+Open WebSocket and other upgraded connections don't hold up the shutdown. They close when the old deployment stops, so make your clients reconnect.
+
+When you stop a project from the dashboard, your app also gets `SIGTERM` first, and `SIGKILL` after the grace period, up to 30 seconds.
+
+## Set the grace period
+
+<Steps>
+  <Step title="Open the project's settings">
+    Open the project, then **Settings > Deployments**. The **Graceful shutdown** card shows the current grace period: 30 seconds unless you changed it.
+    <Frame caption="The Graceful shutdown card in Settings > Deployments, set to the default 30 seconds.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-card.png" alt="Graceful shutdown card with a Grace period (seconds) field set to 30 and a hint listing the limit for each plan." />
+    </Frame>
+  </Step>
+  <Step title="Enter the grace period">
+    Enter a whole number of seconds from 5 up to your plan's limit, then choose **Save changes**.
+    <Frame caption="A grace period of 90 seconds, saved.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-saved.png" alt="Graceful shutdown card with the grace period set to 90 seconds and a Saved confirmation." />
+    </Frame>
+    A value outside 5–300, or one that isn't a whole number, shows an error under the field and can't be saved.
+    <Frame caption="2 seconds is below the minimum, so the field shows an error.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-invalid.png" alt="Grace period field set to 2 with the error: Use a whole number from 5 to 300." />
+    </Frame>
+    A value above your plan's limit is refused when you save, and the message names the limit.
+    <Frame caption="120 seconds is the limit on Plus and Pro, so 200 is refused.">
+      <img src="/images/graceful-shutdown-crash-alerts/shutdown-plan-limit.png" alt="Not saved message: the stop grace period must be between 5 and 120 seconds on your plan." />
+    </Frame>
+  </Step>
+  <Step title="Deploy">
+    The next deployment uses the new value, including when it is later replaced. To go back to the default, enter 30 and save.
+  </Step>
+</Steps>
+
+## Handle SIGTERM in your app
+
+Most frameworks stop at once on `SIGTERM`. To finish open work first, catch the signal, stop accepting new connections and exit when you're done.
+
+<CodeGroup>
+
+```js Node.js
+const server = app.listen(process.env.PORT);
+
+process.on("SIGTERM", () => {
+  server.close(async () => {
+    await db.end();
+    process.exit(0);
+  });
+});
+```
+
+```python Python (Gunicorn)
+# gunicorn.conf.py
+graceful_timeout = 25  # a little less than your Pxxl grace period
+```
+
+```go Go
+srv := &http.Server{Addr: ":" + os.Getenv("PORT"), Handler: mux}
+go srv.ListenAndServe()
+
+stop := make(chan os.Signal, 1)
+signal.Notify(stop, syscall.SIGTERM)
+<-stop
+
+ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+defer cancel()
+srv.Shutdown(ctx)
+```
+
+</CodeGroup>
+
+<Tip>
+Keep your app's own shutdown timeout a few seconds below the grace period, so it exits on its own before `SIGKILL`.
+</Tip>
+
+## Limits
+
+- A request still running when the grace period ends is cut off. Raise the grace period, or move long jobs to a worker or a [cron job](/cron-jobs).
+- Raising the grace period doesn't slow down your deploys: the new deployment is live before the old one starts shutting down.
+
+## Related
+
+- [Deployments](/projects/deployments)
+- [Crash alerts](/projects/crash-alerts)
