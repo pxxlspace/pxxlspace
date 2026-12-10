@@ -3,13 +3,9 @@ title: "Servers"
 description: "Link your own Linux server to Pxxl and manage it from the dashboard."
 ---
 
-Bring your own server (BYOS) links a Linux machine you already run, at Hetzner, DigitalOcean, AWS, or anywhere else, to your Pxxl workspace. You get health checks, monitoring, alerts, a browser terminal, and safe maintenance tasks for it in the dashboard.
+Bring your own server (BYOS) links a Linux machine you already run, at Hetzner, DigitalOcean, AWS, or anywhere else, to your Pxxl workspace. You get health checks, monitoring, alerts, a browser terminal, and safe maintenance tasks for it in the dashboard, and you can [deploy projects onto it](#deploy-to-your-server).
 
 A small agent, `pxxl-agent`, runs on the server and only makes **outbound** connections. Pxxl opens no ports and has no SSH access. The server keeps an ed25519 key; Pxxl stores only the public half.
-
-<Note>
-  Deploying your Pxxl projects onto your own server is coming soon. Linked servers already appear in the region picker, greyed out until then.
-</Note>
 
 ## Plans and pricing
 
@@ -51,6 +47,15 @@ pxxl servers add hetzner-fsn-1   # prints the install command
 pxxl servers list
 pxxl servers health
 ```
+
+## Deploy to your server
+
+When you deploy a project, open the region picker and choose your server under **Your servers**. Pxxl builds the app, runs it on your server, and serves it with your domains over HTTPS.
+
+- The server needs an x86_64 (amd64) CPU. You can link and monitor an arm64 server, but it can't take deploys yet.
+- If the server is offline, the deploy waits until it reconnects.
+- The project's **Logs** tab works as usual.
+- Deleting the project removes its container and image from the server.
 
 ## Failover
 
