@@ -72,7 +72,13 @@ Free can't create databases.
         In the sidebar, open **Databases** and choose **Create Database**.
       </Step>
       <Step title="Pick the engine">
-        Choose the engine. For PostgreSQL, pick the **Postgres image**: plain, pgvector or PostGIS. You can't change it later.
+        Choose the engine: PostgreSQL, MySQL, MongoDB, Redis, MariaDB, ClickHouse, KeyDB or DragonflyDB.
+
+        <Frame>
+          <img src="/images/databases/create-engine.jpeg" alt="Step 1 of the Create Database panel: eight engines to choose from, PostgreSQL, MySQL, MongoDB, Redis, MariaDB, ClickHouse, KeyDB and DragonflyDB, each with a one-line description." />
+        </Frame>
+
+        For PostgreSQL, also pick the **Postgres image**: plain, pgvector or PostGIS. You can't change it later, so pick pgvector for embeddings and PostGIS for maps. See [Extensions](/databases/extensions).
 
         <Frame>
           <img src="/images/databases/create-postgres-image.jpeg" alt="The Create Database panel with the Postgres image list open: Postgres 16, Postgres 16 with pgvector and Postgres 16 with PostGIS." />
@@ -80,6 +86,9 @@ Free can't create databases.
       </Step>
       <Step title="Name it">
         Use a name that says what it holds, such as `orders-production`. Letters, numbers, spaces, `_` and `-`, up to 100 characters.
+      </Step>
+      <Step title="Choose Public or Private">
+        **Public** gives the database an address on the internet as well as its private one, so you can connect from your computer and tools. **Private** keeps it reachable only from your apps on Pxxl. You can switch later. See [Private databases](/databases/private).
       </Step>
       <Step title="Turn on daily backups (optional)">
         **Daily encrypted backups** starts backing up from the first day. You can turn it on later in the **Backup** tab. See [Backups](/databases/backups).
@@ -205,5 +214,11 @@ These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `p
   </Card>
   <Card title="Troubleshooting" icon="life-ring" href="/troubleshooting/databases">
     Connection errors and how to fix them.
+  </Card>
+  <Card title="Private databases" icon="lock" href="/databases/private">
+    Connect apps over Pxxl's private network.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/databases/extensions">
+    pgvector, PostGIS, pgcrypto and more.
   </Card>
 </CardGroup>

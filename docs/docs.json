@@ -126,6 +126,8 @@
               "databases/overview",
               "databases/connect",
               "databases/access",
+              "databases/private",
+              "databases/extensions",
               "databases/backups"
             ],
             "icon": "database"

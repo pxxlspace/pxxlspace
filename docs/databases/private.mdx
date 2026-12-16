@@ -1,0 +1,145 @@
+---
+title: "Private databases"
+sidebarTitle: "Private access"
+description: "Connect your apps to a database over Pxxl's private network, and turn off its public address when nothing outside Pxxl needs it."
+---
+
+Every database on Pxxl has two ways in:
+
+- A **public address**, `<id>.pxxldb.pxxl.pro:<port>`, that anyone with the password can reach from the internet (subject to [Allowed IPs](/databases/access#allowed-ips)).
+- A **private address**, `<id>.db.pxxl.internal`, that only your own apps on Pxxl can reach. Traffic to it never leaves Pxxl's network.
+
+Both work at the same time. Making a database **Private** removes the public address, so only the private one is left.
+
+<Frame caption="A database's Overview: the Public access card on the left, the Private network card on the right.">
+  <img src="/images/databases/overview-network.jpeg" alt="A PostgreSQL database's Overview tab. A diagram links the database to two cards: Public access (On, with a switch) and Private network (On), each with a Copy URL button." />
+</Frame>
+
+## When to use which
+
+| | Public address | Private address |
+| --- | --- | --- |
+| **Who can connect** | Anyone with the password, from anywhere, unless [Allowed IPs](/databases/access#allowed-ips) narrows it | Only your apps on Pxxl, in the same workspace and environment as the database |
+| **Host** | `<id>.pxxldb.pxxl.pro` | `<id>.db.pxxl.internal` |
+| **Port** | A port Pxxl assigns, for example `60206` | The engine's normal port: `5432` PostgreSQL, `3306` MySQL and MariaDB, `27017` MongoDB, `6379` Redis, KeyDB and DragonflyDB, `9000` ClickHouse (native protocol) |
+| **TLS** | Yes, with a trusted certificate | Not needed: the traffic stays inside Pxxl |
+| **Works from your computer, a GUI or another cloud** | Yes | No |
+
+Use the private address for every app that runs on Pxxl. Keep the public address only while something outside Pxxl needs the database: your laptop, a database GUI, a BI tool, or an app hosted elsewhere.
+
+## Find the private address
+
+Open the database. The **Private network** card on the **Overview** tab has **Copy private URL**, which copies a full connection URL with the username and password filled in. The **Private** table further down lists the host and port on their own.
+
+<Frame caption="The Public and Private tables on the Overview tab.">
+  <img src="/images/databases/connection-public-private.jpeg" alt="Two tables side by side. Public: Access On, Host 91m0yj78h.pxxldb.pxxl.pro, Port 60206, a hidden URL and TLS Trusted certificate at the edge. Private: Host 91m0yj78h.db.pxxl.internal, Port 5432, a hidden URL, and the apps it's reached from." />
+</Frame>
+
+A private URL looks like this:
+
+```text
+postgresql://USER:PASSWORD@k3x9q2.db.pxxl.internal:5432/DATABASE
+```
+
+PostgreSQL databases with [connection pooling](/databases/connect#connection-pooling-postgresql) on also have a pooled private address: `<id>-pool.db.pxxl.internal:5432`.
+
+## Connect an app over the private network
+
+<Steps>
+  <Step title="Put the private URL in your app's variables">
+    Open your project, go to **Secrets > Variables**, and set `DATABASE_URL` (or whatever name your app reads) to the private URL you copied. You can also reference it with [`${{database.DATABASE_URL}}`](/deploy/variable-references).
+  </Step>
+  <Step title="Make sure private networking is on for the app">
+    Your app needs **private networking** to look up `*.pxxl.internal` addresses. Pxxl turns it on for you: when you deploy an app whose variables use a database's private address, or that has a database linked to it, private networking is switched on before the app starts, and the build log says:
+
+    ```text
+    Private networking turned on for this app so it can reach my-database.
+    ```
+
+    You can also turn it on yourself under **Networking > Private networking > Settings**.
+
+    <Frame caption="Private networking on a project, with its own private address and the projects it can reach.">
+      <img src="/images/databases/app-private-networking.jpeg" alt="A project's Networking tab, Private networking settings: the switch is on, the private address is http://forge-gym-api.pxxl.internal, and three other projects are listed under Reachable from here." />
+    </Frame>
+  </Step>
+  <Step title="Deploy">
+    Redeploy the app. Private networking is set up when the container starts, so a running app picks it up on its next deployment, not before.
+  </Step>
+</Steps>
+
+<Note>
+The app and the database must be in the **same workspace** (your account, or the same team) and the **same environment**. A database that isn't linked to a project counts as part of the workspace's default environment, Production. If the app uses the private address of a database it can't reach, the deployment stops early with a message that says why, instead of the app crashing on start.
+</Note>
+
+## Make a database private
+
+Do this once nothing outside Pxxl connects to the database any more. Every app on Pxxl that uses it should already be on the private address.
+
+<Steps>
+  <Step title="Open the Public access switch">
+    Open the database. On the **Overview** tab, turn off the switch on the **Public access** card.
+
+    <Frame>
+      <img src="/images/databases/overview-access-cards.jpeg" alt="Close-up of the Public access card with its switch on, and the Private network card with Copy private URL." />
+    </Frame>
+  </Step>
+  <Step title="Confirm">
+    Pxxl explains what changes. Choose **Make private**.
+
+    <Frame>
+      <img src="/images/databases/make-private-dialog.jpeg" alt="The Make this database private? panel. Its public address is removed, so external clients and tools stop connecting; apps on Pxxl with private networking connect on its .db.pxxl.internal address. Cancel and Make private buttons." />
+    </Frame>
+  </Step>
+</Steps>
+
+What happens:
+
+- The public host stops answering at once. Connections from your computer, GUIs and services outside Pxxl are refused.
+- The private address keeps working, so your apps on Pxxl don't notice.
+- [Allowed IPs](/databases/access#allowed-ips) no longer matter, because there's no public address left to limit.
+- **Settings > Networking** shows **Access: Private**.
+
+To make it public again, turn the **Public access** switch back on and confirm. The public address comes back, and the connection details on the Overview tab show it.
+
+### Choose Private when you create a database
+
+The **Create Database** panel has an **Access** choice. Pick **Private** and the database never gets a public address.
+
+<Frame caption="Access: Private in the Create Database panel.">
+  <img src="/images/databases/create-private.jpeg" alt="Step 2 of the Create Database panel for PostgreSQL: Postgres image Postgres 16, Database name, Access set to Private with the note Only reachable from inside Pxxl, and the Daily encrypted backups switch." />
+</Frame>
+
+## Reach a private database from your computer
+
+A private database has no address you can reach from outside Pxxl. To inspect or change its data:
+
+- Use the **Visualise** tab or the SQL console on the database page. They run inside Pxxl.
+- Make it public for a while, connect, then make it private again.
+- Download a [backup](/databases/backups#download-a-backup) and restore it locally.
+
+## If it doesn't connect
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| `lookup <id>.db.pxxl.internal: no such host` (or `ENOTFOUND`, `could not translate host name`) | Private networking was off for the app when its container started | Turn on private networking for the app (or deploy again: Pxxl turns it on when the app uses a private address), then redeploy |
+| The deployment stops with "belongs to another team or account" | The database is in a different workspace | Use the public URL, or move the database or the app so they share a workspace |
+| The deployment stops with "in a different environment" | The app deploys to another environment than the database | Use a database from the app's environment, or the public URL |
+| `connection refused` on the private address | The database is stopped | Start it from the database page |
+| Your computer can't connect after making the database private | Private databases have no public address | Make it public again, or use the dashboard's tools |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Connect" icon="plug" href="/databases/connect">
+    URL formats, pooling and TLS.
+  </Card>
+  <Card title="Access and security" icon="shield" href="/databases/access">
+    Allowed IPs, passwords and ownership.
+  </Card>
+  <Card title="Private networking" icon="network-wired" href="/networking/private-networking">
+    App-to-app traffic over `.pxxl.internal`.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/databases/extensions">
+    Turn on PostgreSQL extensions.
+  </Card>
+</CardGroup>

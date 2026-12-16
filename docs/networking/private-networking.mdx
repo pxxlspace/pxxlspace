@@ -77,7 +77,7 @@ Names must be unique within a workspace and environment. If two projects would g
 ## What it supports
 
 - **HTTP on port 80** only. Call `http://<name>.pxxl.internal` without a port. Pxxl sends the request to whatever port the target serves on.
-- It isn't a raw TCP network. Connect to [databases](/databases/overview) with their own host and port.
+- App-to-app traffic is HTTP. Databases are the exception: an app with private networking on connects to a database's private address, `<id>.db.pxxl.internal`, on the engine's own port. See [Private databases](/databases/private).
 - No HTTPS is needed: the traffic never leaves Pxxl.
 
 ## Limits
@@ -119,5 +119,8 @@ If a project's server doesn't support private networking yet, the section says s
   </Card>
   <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
     Every Networking section.
+  </Card>
+  <Card title="Private databases" icon="database" href="/databases/private">
+    Reach your databases without the public internet.
   </Card>
 </CardGroup>
