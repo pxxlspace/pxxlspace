@@ -1,0 +1,134 @@
+---
+title: "WordPress"
+description: "Launch a managed WordPress site from a starter: Blank, Blog, Business, or a WooCommerce store that takes payments with Bachs."
+---
+
+Pxxl runs WordPress for you: the site, its private MariaDB database and its storage are created together and kept connected. Pick a starter and the site comes ready with a theme, pages and plugins, so you start from a working site instead of an empty install.
+
+| | |
+| --- | --- |
+| **Plans** | Paid plans |
+| **Where** | Dashboard **Deploy > WordPress** |
+| **Starters** | Blank, Blog, Business, Store |
+| **Store payments** | [Bachs Payment Gateway for WooCommerce](https://wordpress.org/plugins/bachs-payment-gateway-for-woocommerce/) |
+
+## Starters
+
+| Starter | What the site comes with |
+| --- | --- |
+| **Blank** | A clean WordPress install. |
+| **Blog** | Posts, categories and a reading layout, with an SEO plugin and a contact form. |
+| **Business** | Home, services, about and contact pages, with an SEO plugin and a contact form. |
+| **Store** | WooCommerce on the Storefront theme, the Bachs payment gateway, an SEO plugin, shop, cart, checkout and account pages, and three sample products. |
+
+Every starter also adds a welcome guide, basic security hardening and a "Hosted on Pxxl" footer credit you can remove.
+
+## Launch a site
+
+<Steps>
+  <Step title="Choose WordPress">
+    In the dashboard, open **Deploy** and choose **WordPress**.
+
+    <Frame caption="WordPress is one of the deployment sources.">
+      <img src="/images/wordpress/01-wordpress-source.jpeg" alt="The Pxxl Deploy page, step 1 of 4, with the deployment sources GitHub, GitLab, Pxxl Drop, Import projects, WordPress, Docker image, Dockerfile and One Click." />
+    </Frame>
+  </Step>
+  <Step title="Set up the project">
+    Enter the **Project name**, which becomes the address, and the **Site title** shown in the browser tab. Under **Where it runs**, keep **Pxxl servers** with **Automatic**, or pick a region or your own server. Then choose **Continue**.
+
+    <Frame caption="The name sets the address; here the site goes live at bachs-store-demo.pxxl.pro.">
+      <img src="/images/wordpress/02-project-setup.jpeg" alt="Project setup for WordPress: project name bachs-store-demo with the .pxxl.pro domain, site title Bachs Store Demo, and Pxxl servers with automatic region selected." />
+    </Frame>
+  </Step>
+  <Step title="Pick a starter and the admin account">
+    Choose a **Starter**. Then enter the **Username**, **Email** and **Password** for your first WordPress login, and the **WordPress version** (Latest stable unless you need an older one). Choose **Deploy WordPress**.
+
+    <Frame caption="The Store starter sets up WooCommerce with Bachs checkout.">
+      <img src="/images/wordpress/03-store-starter.jpeg" alt="The WordPress step with four starters, Blank, Blog, Business and Store, with Store selected and described as WooCommerce with Bachs checkout, followed by the admin account fields and the WordPress version." />
+    </Frame>
+  </Step>
+  <Step title="Wait for it to go live">
+    The deployment log shows the database starting, WordPress installing with your admin account, and the starter being applied. A first deploy takes about three minutes.
+
+    <Frame caption="The starter line confirms the theme, pages and plugins were set up.">
+      <img src="/images/wordpress/04-build-log.jpeg" alt="Deployment log lines ending with WordPress installed with the admin account from project setup, WordPress store starter template applied, Traffic switched to the new deployment, and Live at https://bachs-store-demo.pxxl.pro in 3m 03s." />
+    </Frame>
+
+    If a starter step can't finish, the log says which part was skipped. The site still works and you can add that part from the WordPress admin.
+  </Step>
+</Steps>
+
+## Run a store with Bachs
+
+The **Store** starter gives you a WooCommerce shop that is ready to sell once you connect your [Bachs](https://bachs.io) account. Bachs takes cards, bank transfer, mobile money and USDT/USDC stablecoins on its own hosted checkout, so card data never touches your site.
+
+Prices use naira (NGN) or US dollars (USD), picked from where you are when you create the site, the same way Pxxl's own pricing does. Bachs settles in USD or NGN. You can change the store currency later in **WooCommerce > Settings > General**.
+
+<Frame caption="A new Store site: the shop with three sample products, priced in naira here.">
+  <img src="/images/wordpress/05-shop.jpeg" alt="The Bachs Store Demo shop page on the Storefront theme listing Canvas Tote Bag at ₦25,000, Ceramic Mug at ₦8,000 and Classic Tee at ₦15,000, each with an Add to cart button." />
+</Frame>
+
+The Bachs gateway is installed and active, but turned off until you add your keys, so no customer reaches a checkout that can't take payment.
+
+<Steps>
+  <Step title="Get your Bachs keys">
+    Sign up at [bachs.io](https://bachs.io) and open the developer portal. Copy your **API key** for sandbox (test) mode. Use the live key later, once your tests pass.
+  </Step>
+  <Step title="Open the Bachs settings">
+    Sign in to your site's admin at `https://<your-site>/wp-admin`. Go to **WooCommerce > Settings > Payments**. Bachs is listed as **Inactive**. Choose **Manage**.
+
+    <Frame caption="Bachs is installed and waiting for your keys.">
+      <img src="/images/wordpress/06-payments-list.jpeg" alt="WooCommerce Payments settings listing payment providers, with Bachs marked Inactive and Enable and Manage buttons next to it." />
+    </Frame>
+
+    <Frame caption="The settings warn you until a key is added for the current mode.">
+      <img src="/images/wordpress/07-bachs-settings.jpeg" alt="The Bachs settings page with the notices No API key is set for the current mode and Bachs is in test mode, then the Enable Bachs checkbox, the Title and the Description fields." />
+    </Frame>
+  </Step>
+  <Step title="Add the key and the webhook">
+    With **Test mode** on, paste your key, which starts with `sk_sandbox_`, into **Sandbox API Key**. In the Bachs dashboard it's under **Developer > API keys**.
+
+    Copy the **Webhook URL** (`https://<your-site>/wc-api/bachs/`) into the Bachs developer portal as a webhook endpoint. Subscribe it to `collection.succeeded`, `collection.failed`, `collection.underpaid`, `checkout.expired`, `refund.paid` and `refund.failed`. Then paste the endpoint's signing secret into **Sandbox Webhook Signing Secret**.
+
+    Orders are marked paid from this signed webhook, not from the customer's browser, so the webhook must be set up before payments complete.
+
+    <Frame caption="Keys, the webhook URL to copy, and the events to subscribe to.">
+      <img src="/images/wordpress/08-bachs-keys-webhook.jpeg" alt="Bachs settings: Checkout type set to Redirect (hosted checkout page), Enable test (sandbox) mode ticked, empty Sandbox API Key and Sandbox Webhook Signing Secret fields, the Webhook URL https://bachs-store-demo.pxxl.pro/wc-api/bachs/ with the six events to subscribe to, and Save changes." />
+    </Frame>
+  </Step>
+  <Step title="Turn it on and test">
+    Tick **Enable Bachs**. Under **Checkout type**, choose **Redirect (hosted checkout page)** to send customers to Bachs, or **Popup (on-site modal)** to open the checkout over your store. Keep **Test mode** ticked and choose **Save changes**.
+
+    Place an order from your shop and pay in the Bachs sandbox. The order should move to **Processing** in **WooCommerce > Orders** once the webhook arrives.
+  </Step>
+  <Step title="Go live">
+    When test orders complete, untick **Test mode**. Paste your live key (`sk_live_...`) into **Live API Key** and the live endpoint's secret into **Live Webhook Signing Secret**, then save. Live payments need HTTPS, which every Pxxl address has.
+  </Step>
+  <Step title="Open the store to visitors">
+    New stores start in **Coming soon** mode: you see the shop while signed in, but visitors get a "coming soon" page on the store pages. When you're ready to sell, go to **WooCommerce > Settings > Site visibility**, choose **Live** and save.
+
+    <Frame caption="Switch from Coming soon to Live when the store is ready.">
+      <img src="/images/wordpress/09-site-visibility.jpeg" alt="WooCommerce Site visibility settings with Coming soon selected and Apply to store pages only turned on, and the Live option below it." />
+    </Frame>
+  </Step>
+</Steps>
+
+<Note>
+Stores created before December 17, 2026 came with Paystack instead. They keep it. To move one to Bachs, install **Bachs Payment Gateway for WooCommerce** from **Plugins > Add New** and follow the steps above.
+</Note>
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| Order stays **Pending payment** after the customer paid | The webhook isn't arriving. Check the webhook URL and signing secret match the Bachs portal. To see exactly what Bachs sends, point it at a [Pxxl webhook endpoint](/tools/webhooks) first. |
+| Order is **On hold** | The customer paid less than the total. Review it in **WooCommerce > Orders**. |
+| Visitors see "coming soon" | The store is still in Coming soon mode. Choose **Live** in **WooCommerce > Settings > Site visibility**. |
+| Bachs doesn't show at checkout | It's turned off, or your store currency isn't one Bachs supports. The plugin shows a notice in the admin when the currency is the problem. |
+| The log says the starter was skipped in part | The site works. Install the missing plugin from **Plugins > Add New**. |
+
+## Related
+
+- [Deployment sources](/deploy/sources#wordpress)
+- [Pxxl variables for WordPress](/deploy/pxxl-variables#wordpress)
+- [Webhooks](/tools/webhooks)
