@@ -43,7 +43,7 @@ Each key has a permission and an optional folder:
 
 **Limit to folder** scopes a key to one prefix, such as `tenants/acme/`. Requests outside it are refused with `403`. Changing bucket settings (versioning, CORS, lifecycle, policy) needs a `read_write` key with no folder limit.
 
-The access key ID starts with `pxxlak_` and the secret with `pxxlsk_`. **The secret is shown once.** Store it straight away, for example in your project's environment variables or the [Vault](/vault/overview). Afterwards, only its first and last characters are listed.
+The access key ID starts with `pxxlak_` and the secret with `pxxlsk_`. **The secret is shown once.** Store it straight away, for example in your project's environment variables or the [Vault](/secrets/vault). Afterwards, only its first and last characters are listed.
 
 From the CLI:
 

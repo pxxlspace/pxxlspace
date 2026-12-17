@@ -73,7 +73,7 @@ Under **Settings > Networking > Reset password**, type a new password of at leas
 
 You can also reset it with the [API](/integrations/api/databases#reset-the-password) using a key with the `database_credentials` scope.
 
-Every app or tool still using the old password stops connecting at once. Update `DATABASE_URL` in your projects (or the [Vault](/vault/overview) secret they reference) and redeploy.
+Every app or tool still using the old password stops connecting at once. Update `DATABASE_URL` in your projects (or the [Vault](/secrets/vault) secret they reference) and redeploy.
 
 | Engine | Can reset |
 | --- | --- |

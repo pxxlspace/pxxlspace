@@ -123,7 +123,7 @@ pxxl env add PRIVATE_KEY < private-key.pem
 
 Before you push, remove values that belonged to the old host, such as its `DATABASE_URL`, `REDIS_URL` or provider-specific variables (`VERCEL_*`, `RENDER_*`, `RAILWAY_*`, `HEROKU_*`).
 
-Changes apply on the next deploy. See [Environment variables](/deploy/environment-variables).
+Changes apply on the next deploy. See [Environment variables](/secrets/environment-variables).
 
 ## Step 3: Translate the config
 
@@ -136,8 +136,8 @@ Changes apply on the next deploy. See [Environment variables](/deploy/environmen
 | Redirects, rewrites, headers | [`pxxl.toml` routing](/deploy/routing) |
 | Release phase, pre-deploy migrations | **Pre-deploy command** in project **Settings** |
 | Health check path | **Health check** in project **Settings** |
-| Environment variables, config vars | [Environment variables](/deploy/environment-variables) |
-| Shared env groups | [Vault](/deploy/environment-variables#vault) |
+| Environment variables, config vars | [Environment variables](/secrets/environment-variables) |
+| Shared env groups | [Vault](/secrets/vault) |
 | Serverless functions | [Functions](/deploy/functions) |
 | Background worker | A worker service with no public route ([multiple services](/deploy/monorepos)) |
 | Scheduled jobs | [Cron jobs](/cron-jobs) that call a URL |
