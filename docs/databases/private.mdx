@@ -18,9 +18,9 @@ A managed database is **Public** by default: it has a `pxxldb.pxxl.pro` address 
 
 Every database has the private address, Public or Private. Making it Private takes the public one away.
 
-<Warning>
-  **Your app needs [private networking](/networking/private-networking) on to reach the database.** Without it, `<id>.db.pxxl.internal` doesn't resolve and your app fails at start with an error such as `getaddrinfo ENOTFOUND k3x9q2.db.pxxl.internal`, `no such host` or `could not translate host name`. Turn it on in the app's **Networking > Private networking > Settings** and redeploy the app.
-</Warning>
+<Note>
+  **Your app needs [private networking](/networking/private-networking) on to reach the database, and Pxxl turns it on for you.** When an app deploys with a variable that uses `<id>.db.pxxl.internal`, or with a database linked to it, private networking is switched on and the build log says so. Without it, the address doesn't resolve and the app fails at start with `getaddrinfo ENOTFOUND k3x9q2.db.pxxl.internal` or `no such host`, so if you see that, redeploy the app.
+</Note>
 
 ## Make a database private
 
@@ -52,15 +52,6 @@ Every database has the private address, Public or Private. Making it Private tak
 ## Connect your app
 
 <Steps>
-  <Step title="Turn on private networking for the app">
-    Open the app, go to **Networking > Private networking > Settings**, and switch it on.
-
-    <Frame>
-      <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of a project, switched on, showing its private address." />
-    </Frame>
-
-    The database needs nothing: it's always on the private network.
-  </Step>
   <Step title="Set the connection URL">
     In the app's **Secrets** tab, point `DATABASE_URL` at the database's private URL with a [variable reference](/deploy/variable-references):
 
@@ -77,7 +68,13 @@ Every database has the private address, Public or Private. Making it Private tak
     You can also copy the URL from the database's **Overview** with **Copy private URL** and paste it as the value. [Linking](/databases/connect#add-it-to-your-project) a Private database to the app writes the private URL into `DATABASE_URL` for you.
   </Step>
   <Step title="Redeploy the app">
-    Private networking and new variables take effect on the next deployment.
+    New variables take effect on the next deployment. If the app has private networking off, the deployment turns it on and the build log says `Private networking turned on for this app so it can reach postgres.` You'll find it under **Networking > Private networking > Settings**.
+
+    <Frame>
+      <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of a project, switched on, showing its private address." />
+    </Frame>
+
+    The database needs nothing: it's always on the private network.
   </Step>
 </Steps>
 
@@ -147,7 +144,10 @@ To connect from your computer, for a migration or a database GUI, switch **Publi
 
 | Symptom | Fix |
 | --- | --- |
-| `ENOTFOUND`, `no such host`, `could not translate host name` | The app has private networking off, or wasn't redeployed after you turned it on. Turn it on and redeploy. |
+| `ENOTFOUND`, `no such host`, `could not translate host name` | The app is running a deployment from before it used the private address. Redeploy it: the deployment turns private networking on. |
+| Deployment stops: "belongs to another team or account" | Apps only reach databases in their own workspace. Use the public URL, or move the database or the app. |
+| Deployment stops: "is in a different environment" | Use a database from the app's own environment, or its public URL. |
+| Deployment stops: "already uses the private name" | Another app in this workspace and environment has the same private name. Rename one of them and deploy again. |
 | The same error with private networking on | Check the ID in the host. The database must be in the same workspace and environment as the app. |
 | Works in one environment, not another | Each environment has its own databases. Point each app at the database of its own environment. |
 | Your computer or a GUI can't connect | Expected: a Private database has no public address. Switch Public access on to connect from outside Pxxl. |

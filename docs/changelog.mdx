@@ -6,6 +6,20 @@ rss: true
 
 Everything new on Pxxl, newest first. You can also follow updates on the [Pxxl changelog](https://pxxl.app/changelog).
 
+<Update label="December 17, 2026" description="Platform" tags={["Databases", "Networking"]}>
+  ## Postgres 17 and 18
+
+  New PostgreSQL databases can run Postgres 16, 17 or 18, with the plain, pgvector or PostGIS image. 16 stays the default. Pick the version in **Create Database**, or send `"version": "18"` to the API. See [Postgres versions and upgrades](/databases/postgres-versions).
+
+  ## Upgrade with a dry run and a 7-day rollback
+
+  **Settings > Version** upgrades an existing database to a newer Postgres. A dry run copies your data into a scratch database and checks every table first. The upgrade takes a backup, pauses writes, copies and verifies the data, and switches over on the same connection string. The old database is kept for 7 days, so you can roll back with one click. The same steps are on the [Databases API](/integrations/api/databases#upgrade-the-postgres-version).
+
+  ## Private networking turns on by itself for databases
+
+  When an app deploys with a variable that uses a database's private address, `<id>.db.pxxl.internal`, Pxxl turns private networking on for it and says so in the build log, so the address always resolves. If the database belongs to another team or environment, the deployment stops with a clear message instead of failing at start. See [Private databases](/databases/private).
+</Update>
+
 <Update label="December 5, 2026" description="Platform" tags={["Domains"]}>
   ## Wildcard domains on Plus
 

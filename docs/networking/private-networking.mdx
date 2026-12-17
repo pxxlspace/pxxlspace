@@ -20,12 +20,14 @@ The traffic doesn't leave Pxxl, the called project doesn't need a public domain,
 | **Cost** | Included in your plan |
 
 <Warning>
-  An app can only call a `.pxxl.internal` address if **it has private networking on itself**. Without it the name doesn't resolve, and your app fails with an error such as `getaddrinfo ENOTFOUND api.pxxl.internal` or `no such host`. Turn it on for the calling app and redeploy it.
+  An app can only call a `.pxxl.internal` address if **it has private networking on itself**. Without it the name doesn't resolve, and your app fails with an error such as `getaddrinfo ENOTFOUND api.pxxl.internal` or `no such host`.
+
+  For databases Pxxl does this for you: an app whose variables use a database's private address gets private networking turned on when it deploys. For calls between apps, turn it on for both apps and redeploy them.
 </Warning>
 
 ## Turn it on
 
-Turn it on for every project that **calls** a private address, and for every project that **is called** on one. A database needs nothing: it's always on the private network.
+Turn it on for every project that **calls** another project's private address, and for every project that **is called** on one. A database needs nothing: it's always on the private network, and an app that connects to one gets private networking turned on by itself (see [Connect to a database](#connect-to-a-database)).
 
 <Steps>
   <Step title="Open the project's Networking tab">
@@ -104,7 +106,7 @@ Your `api` project can keep its public domain, or take it off the internet with 
 
 ## Connect to a database
 
-Every managed database also has a private address, `<id>.db.pxxl.internal`, on the engine's own port (`5432` for PostgreSQL, `3306` for MySQL, and so on). Your app connects to it like any database host, as long as **the app has private networking on**.
+Every managed database also has a private address, `<id>.db.pxxl.internal`, on the engine's own port (`5432` for PostgreSQL, `3306` for MySQL, and so on). Your app connects to it like any database host. The app needs private networking on, and Pxxl turns it on for you when the app deploys.
 
 The easiest way to use it is a [variable reference](/deploy/variable-references). In the app's **Secrets** tab:
 
@@ -119,6 +121,16 @@ DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
 </Frame>
 
 This works for Public and Private databases alike. A [Private database](/databases/private) has no public address, so this is the only way to reach it.
+
+### Turned on automatically
+
+When an app deploys, Pxxl checks its variables. If one contains a database's private address (`<id>.db.pxxl.internal` or `<id>-pool.db.pxxl.internal`, written out or through a `${{name.KEY}}` reference), or a database is linked to the app, and the app has private networking off:
+
+- **Same workspace and environment:** Pxxl turns private networking on and the deployment carries on. The build log says `Private networking turned on for this app so it can reach <database>.`
+- **The database belongs to another team or account, or to another environment:** the deployment stops before it builds, with a message saying why. Use the database's public URL, or a database from the app's own workspace and environment.
+- **Another app already uses this app's private name:** the deployment stops and asks you to rename one of them.
+
+An app that already has private networking on isn't checked. You can still turn it off afterwards; it comes back on at the next deployment while the app uses a private database address.
 
 ## The name
 
@@ -171,7 +183,7 @@ Over a limit, calls get `429` with a `Retry-After` header. **Networking > Privat
 
 `getaddrinfo ENOTFOUND api.pxxl.internal`, `no such host`, `Name or service not known` or `could not translate host name` mean the **calling** app has private networking off, or hasn't been redeployed since you turned it on. Turn it on in **Networking > Private networking > Settings** and redeploy the app.
 
-For a database, also check the ID in the address, and that the database is in the same workspace and environment as the app.
+For a database, redeploy the app: the deployment turns private networking on for you. If it still fails, check the ID in the address, and that the database is in the same workspace and environment as the app.
 
 ### Refused calls between apps
 

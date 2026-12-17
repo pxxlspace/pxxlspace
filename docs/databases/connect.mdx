@@ -64,7 +64,7 @@ Pxxl only ever sets `DATABASE_URL`, whatever the engine. If your code expects `R
 
 ### Connect privately from your apps
 
-Apps on Pxxl can also reach the database on its private address, `<id>.db.pxxl.internal`, without going over the internet. The app needs [private networking](/networking/private-networking) on, and you set the URL with a reference:
+Apps on Pxxl can also reach the database on its private address, `<id>.db.pxxl.internal`, without going over the internet. Set the URL with a reference; the app's next deployment turns [private networking](/networking/private-networking) on for it:
 
 ```bash
 DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
@@ -250,7 +250,7 @@ Keep the password secret, rotate it if it leaks, and restrict access with [allow
 | Connection refused or timeout | Wrong port, the database is stopped, or your IP isn't on the allowed list. |
 | Password authentication failed | The password was reset, or special characters in it aren't URL-encoded. |
 | Works locally, fails on Pxxl | The app still has an old `DATABASE_URL`. Redeploy after changing it. |
-| `ENOTFOUND` or `no such host` for `<id>.db.pxxl.internal` | The app has [private networking](/networking/private-networking) off. Turn it on and redeploy. |
+| `ENOTFOUND` or `no such host` for `<id>.db.pxxl.internal` | The app's running deployment predates the private address. Redeploy: it turns [private networking](/networking/private-networking) on. |
 | Too many connections | Each app instance opens its own pool. Use the [pooled URL](#connection-pooling-postgresql), lower the pool size or scale the database. |
 
 More in [database troubleshooting](/troubleshooting/databases).
