@@ -69,15 +69,22 @@
               "deploy/previews",
               "deploy/rollbacks",
               "deploy/frameworks",
-              "deploy/environment-variables",
-              "deploy/pxxl-variables",
-              "deploy/variable-references",
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",
               "deploy/functions"
             ],
             "icon": "cloud-arrow-up"
+          },
+          {
+            "group": "Secrets",
+            "pages": [
+              "secrets/environment-variables",
+              "secrets/variable-references",
+              "secrets/vault",
+              "secrets/pxxl-variables"
+            ],
+            "icon": "key"
           },
           {
             "group": "Projects",
@@ -142,13 +149,6 @@
               "storage/bucket-settings"
             ],
             "icon": "box-archive"
-          },
-          {
-            "group": "Vault",
-            "pages": [
-              "vault/overview"
-            ],
-            "icon": "vault"
           },
           {
             "group": "Cron jobs",
@@ -343,7 +343,7 @@
     },
     {
       "source": "/projects/secrets",
-      "destination": "/deploy/environment-variables"
+      "destination": "/secrets/environment-variables"
     },
     {
       "source": "/projects/compute",
@@ -544,6 +544,22 @@
     {
       "source": "/projects/previews",
       "destination": "/deploy/previews"
+    },
+    {
+      "source": "/deploy/environment-variables",
+      "destination": "/secrets/environment-variables"
+    },
+    {
+      "source": "/deploy/pxxl-variables",
+      "destination": "/secrets/pxxl-variables"
+    },
+    {
+      "source": "/deploy/variable-references",
+      "destination": "/secrets/variable-references"
+    },
+    {
+      "source": "/vault/overview",
+      "destination": "/secrets/vault"
     }
   ],
   "fonts": {

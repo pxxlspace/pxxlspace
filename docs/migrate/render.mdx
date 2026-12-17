@@ -13,7 +13,7 @@ Each Render service becomes a Pxxl project, or a service inside one. The importe
 | Private Service | A service reached over [private networking](/networking/private-networking) |
 | Cron Job | A [cron job](/cron-jobs) calling an endpoint |
 | Postgres, Key Value (Redis) | [Databases](/databases/overview) |
-| Environment Groups | [Vault](/deploy/environment-variables#vault) |
+| Environment Groups | [Vault](/secrets/vault) |
 | Secret Files | Environment variables, or a file your build writes from one |
 | `rootDir` | `[build] baseDirectory` |
 | `buildCommand`, `startCommand` | `[build] buildCommand`, `startCommand` |
@@ -75,7 +75,7 @@ Then set the rest in the project:
 | `preDeployCommand: npm run migrate` | **Settings > Pre-deploy command**: `npm run migrate` |
 | `healthCheckPath: /healthz` | **Settings > Health check**: turn on HTTP checks, path `/healthz` |
 | `envVars` | `pxxl env add NODE_ENV production` |
-| `fromGroup` | A [Vault](/deploy/environment-variables#vault) group shared by the projects |
+| `fromGroup` | A [Vault](/secrets/vault) group shared by the projects |
 
 The pre-deploy command runs once in a one-off copy of the new version, with its variables, before it goes live. If it fails, the current version keeps running.
 

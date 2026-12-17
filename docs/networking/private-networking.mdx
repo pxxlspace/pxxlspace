@@ -68,7 +68,7 @@ const res = await fetch("http://api-m9e21r.pxxl.internal/users");
 const users = await res.json();
 ```
 
-Keep the address in a variable. A [variable reference](/deploy/variable-references) fills it in for you, so it stays right in every environment. In **web**'s **Secrets** tab:
+Keep the address in a variable. A [variable reference](/secrets/variable-references) fills it in for you, so it stays right in every environment. In **web**'s **Secrets** tab:
 
 ```bash
 API_URL=${{api.PXXL_PRIVATE_URL}}
@@ -110,7 +110,7 @@ Your `api` project can keep its public domain, or take it off the internet with 
 
 Every managed database also has a private address, `<id>.db.pxxl.internal`, on the engine's own port (`5432` for PostgreSQL, `3306` for MySQL, and so on). Your app connects to it like any database host. The app needs private networking on, and Pxxl turns it on for you when the app deploys.
 
-The easiest way to use it is a [variable reference](/deploy/variable-references). In the app's **Secrets** tab:
+The easiest way to use it is a [variable reference](/secrets/variable-references). In the app's **Secrets** tab:
 
 ```bash
 DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
@@ -224,7 +224,7 @@ If a project's server doesn't support private networking yet, the section says s
   <Card title="Private databases" icon="lock" href="/databases/private">
     Databases with no public address, reached only from your apps.
   </Card>
-  <Card title="Variable references" icon="link" href="/deploy/variable-references">
+  <Card title="Variable references" icon="link" href="/secrets/variable-references">
     Read a database's private URL without copying it.
   </Card>
   <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">

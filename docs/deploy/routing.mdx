@@ -171,7 +171,7 @@ const clientIp = req.get("X-Pxxl-Client-IP");
 
 The header is only set on requests that come from the internet. Requests from your other projects over [private networking](/networking/private-networking) don't have it.
 
-If your app does check the proxy, read [`PXXL_PROXY_PEER`](/deploy/pxxl-variables#pxxl_proxy_peer) from the environment: it is the address every request reaches your app from, and Pxxl updates it on each deploy. Don't copy the value into your own variables, because it can change when you redeploy.
+If your app does check the proxy, read [`PXXL_PROXY_PEER`](/secrets/pxxl-variables#pxxl_proxy_peer) from the environment: it is the address every request reaches your app from, and Pxxl updates it on each deploy. Don't copy the value into your own variables, because it can change when you redeploy.
 
 ## Already have vercel.json?
 

@@ -135,13 +135,13 @@ Free can't create databases.
 
 Open the database and select **Connection**. You'll find the **Database URL**, host, port, username and password. Secrets stay hidden until you reveal them.
 
-Add the URL to your project as an [environment variable](/deploy/environment-variables) named `DATABASE_URL`, then redeploy. It looks like this:
+Add the URL to your project as an [environment variable](/secrets/environment-variables) named `DATABASE_URL`, then redeploy. It looks like this:
 
 ```bash
 DATABASE_URL=postgresql://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34
 ```
 
-To keep the URL in one place for several projects, store it in the [Vault](/vault/overview) and set `DATABASE_URL` to `{{vault.DATABASE_URL}}`.
+To keep the URL in one place for several projects, store it in the [Vault](/secrets/vault) and set `DATABASE_URL` to `{{vault.DATABASE_URL}}`.
 
 Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between 30000 and 60999. It isn't the engine's usual port (5432, 3306, 6379), so always copy the port Pxxl shows.
 

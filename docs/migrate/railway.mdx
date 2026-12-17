@@ -10,8 +10,8 @@ A Railway project is a canvas of services. On Pxxl, each app service becomes a p
 | Project with several services | One project per service, or one project with [multiple services](/deploy/monorepos) |
 | Service from a repo | [Project](/projects/overview) |
 | Service from an image | A **Docker image** project |
-| Variables, shared variables | [Environment variables](/deploy/environment-variables), [Vault](/deploy/environment-variables#vault) |
-| Reference variables `${{Postgres.DATABASE_URL}}` | [Use another project's value](/deploy/environment-variables#use-another-projects-value), or the Pxxl database URL |
+| Variables, shared variables | [Environment variables](/secrets/environment-variables), [Vault](/secrets/vault) |
+| Reference variables `${{Postgres.DATABASE_URL}}` | [Variable references](/secrets/variable-references), or the Pxxl database URL |
 | Private networking `*.railway.internal` | `*.pxxl.internal` ([private networking](/networking/private-networking)) |
 | Postgres, MySQL, Redis, MongoDB | [Databases](/databases/overview) |
 | Volumes | [Volumes](/projects/overview#volumes) |

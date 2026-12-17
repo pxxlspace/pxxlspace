@@ -112,7 +112,7 @@ A service can read another service's variable with a reference, so you set a val
 API_TOKEN=${api.API_TOKEN}
 ```
 
-The form is `${<service>.<KEY>}`. Pxxl fills it in at deploy time. See [Use another project's value](/deploy/environment-variables#use-another-projects-value).
+The form is `${<service>.<KEY>}`. Pxxl fills it in at deploy time. See [Variable references](/secrets/variable-references).
 
 To call a private service from another one, use [private networking](/networking/private-networking) rather than a public URL.
 
