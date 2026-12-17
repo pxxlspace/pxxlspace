@@ -152,6 +152,14 @@ Set only if you haven't set them yourself:
 | `PXXL_PLAN_LANGUAGE`, `PXXL_PLAN_FRAMEWORK`, `PXXL_PLAN_PACKAGE_MANAGER`, `PXXL_PLAN_RUNTIME` | `nextjs` | What Pxxl detected. |
 | `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | `1` | Python apps. Logs show up straight away. |
 
+### Network
+
+Pxxl sets this on every deploy and always replaces a variable with the same name:
+
+| Name | Meaning |
+| --- | --- |
+| `PXXL_PROXY_PEER` | The address every request reaches your app from. It can change when you redeploy, so read it at startup instead of saving a copy. For the visitor's own IP, use the [`X-Pxxl-Client-IP` header](/deploy/routing#the-visitors-ip-address). |
+
 ### Framework defaults at build time
 
 | Name | When | Meaning |

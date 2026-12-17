@@ -155,6 +155,24 @@ has = [{ type = "host", value = "old-example.com" }]
 
 You can set up to 32 headers per rule, but not `Authorization`, `Cookie`, `Set-Cookie`, `Host`, `Content-Length`, `Connection`, `Upgrade`, `Transfer-Encoding`, `Proxy-*` or `X-Pxxl-*`.
 
+## The visitor's IP address
+
+Every request Pxxl sends to your app has an `X-Pxxl-Client-IP` header with the visitor's IP address. Pxxl sets it itself and replaces any value the visitor sends, so you can trust it as it is. You don't need to read `X-Forwarded-For` or check which proxy a request came from.
+
+```python
+# Flask
+client_ip = request.headers.get("X-Pxxl-Client-IP")
+```
+
+```js
+// Express
+const clientIp = req.get("X-Pxxl-Client-IP");
+```
+
+The header is only set on requests that come from the internet. Requests from your other projects over [private networking](/networking/private-networking) don't have it.
+
+If your app does check the proxy, read `PXXL_PROXY_PEER` from the environment: it is the address every request reaches your app from, and Pxxl updates it on each deploy. Don't copy the value into your own variables, because it can change when you redeploy.
+
 ## Already have vercel.json?
 
 If `pxxl.toml` has no routing, Pxxl reads `rewrites`, `redirects`, `headers`, `cleanUrls`, and `has`/`missing` from `vercel.json`. Don't define routing in both files: the deploy fails. The old `routes` key isn't supported.
