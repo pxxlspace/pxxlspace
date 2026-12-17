@@ -181,7 +181,8 @@
             "pages": [
               "tools/tunnels",
               "tools/webhooks",
-              "tools/domain-reseller"
+              "tools/domain-reseller",
+              "tools/wordpress"
             ],
             "icon": "wrench"
           },
