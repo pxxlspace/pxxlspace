@@ -1,0 +1,73 @@
+---
+title: "Qdrant"
+description: "Run a managed Qdrant vector database for semantic search, RAG and recommendations, with an API key, HTTPS and backups."
+---
+
+[Qdrant](https://qdrant.tech) is a vector database. Store embeddings from your AI model with a payload, then search for the nearest ones. Use it for semantic search, retrieval-augmented generation (RAG), recommendations and deduplication.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Version** | Qdrant 1.20 |
+| **Connect** | HTTPS REST API with an API key |
+| **Backups** | Daily and on demand, like every Pxxl database |
+
+<Tip>
+If your app already uses PostgreSQL and you have fewer than a few million vectors, [PostgreSQL with pgvector](/databases/overview#engines) keeps everything in one database. Choose Qdrant for large collections, payload filtering at scale, or when you want a dedicated vector store.
+</Tip>
+
+## Create a Qdrant database
+
+<Steps>
+  <Step title="Choose Qdrant">
+    Open **Databases**, click **Create database**, and choose **Qdrant**.
+
+    <Frame caption="Qdrant sits with the other engines in Create Database.">
+      <img src="/images/qdrant/create.png" alt="Step 1 of Create Database, the engine picker, with Qdrant, a vector database for AI search, RAG and recommendations, listed after DragonflyDB." />
+    </Frame>
+  </Step>
+  <Step title="Copy the URL and API key">
+    When it's running, the database page shows its **URL** and **API key**. Send the key in the `api-key` header on every request.
+
+    <Frame caption="Reveal the API key with the eye icon and send it in the api-key header.">
+      <img src="/images/qdrant/connection.png" alt="The Qdrant database page: Instance shows type Qdrant and status Running; Credentials shows a hidden API key and the header api-key; Public shows the host, port and a hidden URL with a trusted TLS certificate; Private shows the internal host on port 6333." />
+    </Frame>
+  </Step>
+</Steps>
+
+## Connect
+
+```bash
+curl -H "api-key: $QDRANT_API_KEY" "$QDRANT_URL/collections"
+```
+
+```python
+from qdrant_client import QdrantClient
+
+client = QdrantClient(url=os.environ["QDRANT_URL"], api_key=os.environ["QDRANT_API_KEY"])
+client.create_collection("docs", vectors_config={"size": 1536, "distance": "Cosine"})
+```
+
+```ts
+import { QdrantClient } from "@qdrant/js-client-rest";
+
+const client = new QdrantClient({ url: process.env.QDRANT_URL, apiKey: process.env.QDRANT_API_KEY });
+```
+
+- Use the `https://` URL. Plain `http://` is refused, so your API key never travels unencrypted.
+- The REST API is available. gRPC isn't available yet; the official clients use REST by default.
+- When you link the database to a project and choose **Add connection variables**, Pxxl sets `QDRANT_URL` and `QDRANT_API_KEY` (as a secret).
+
+## Private access
+
+Like other Pxxl databases, you can make Qdrant [private](/databases/access) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`.
+
+## Backups and restore
+
+Backups contain a snapshot of every collection. Restoring replaces the collections in the backup and keeps the API key of the database you restore into. See [Backups](/databases/backups).
+
+## Limits
+
+- Each Qdrant database counts towards your plan's databases, like any other engine.
+- It starts with 1 GB of memory. Collections are stored on disk; keep the memory in mind for large in-memory indexes.
+- The API key can't be changed yet. To get a new key, create a new database and restore a backup into it.
