@@ -1,0 +1,137 @@
+---
+title: "Postgres versions and upgrades"
+description: "Pick Postgres 16, 17 or 18 for a new database, and upgrade an existing one to a newer version with a dry run first and 7 days to roll back."
+---
+
+New PostgreSQL databases can run Postgres **16**, **17** or **18**. You pick the version when you create the database, and you can move an existing database to a newer version later from **Settings > Version**.
+
+| | |
+| --- | --- |
+| **Versions** | 16 (the default), 17 and 18 |
+| **Images** | Plain, pgvector or PostGIS on every version |
+| **Upgrade** | To any newer version. Your connection URL stays the same. |
+| **Rollback** | For 7 days after an upgrade |
+| **Plans** | Plus, Pro and Enterprise |
+
+Each version comes with the same extensions, backups, point-in-time recovery, connection pooling and TLS.
+
+## Pick a version for a new database
+
+<Tabs>
+  <Tab title="Dashboard">
+    In **Create Database**, choose **PostgreSQL**, then pick a **Postgres version**. The **Postgres image** list follows it, for example **Postgres 18 with pgvector**.
+
+    <Frame>
+      <img src="/images/databases/create-postgres-version.jpeg" alt="The Create Database panel with the Postgres version list open: Postgres 16 (default), Postgres 17 and Postgres 18 (latest)." />
+    </Frame>
+  </Tab>
+  <Tab title="API">
+    Send `version` with `"type": "postgres"`. Leave it out to get the default, 16.
+
+    ```bash
+    curl --request POST https://server.pxxl.app/api/v3/databases \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"name":"orders","type":"postgres","version":"18","flavor":"pgvector"}'
+    ```
+  </Tab>
+</Tabs>
+
+The database's **Overview** shows the version, for example **PostgreSQL 18 · pgvector**.
+
+## Which version to choose
+
+- **New project**: Postgres 18. It's the newest and gets fixes the longest.
+- **Moving an existing app over**: the version it runs today, so nothing behaves differently. Upgrade later.
+- **Not sure**: 16 is the default and works with every tool and ORM.
+
+## Upgrade a database
+
+An upgrade copies your data into a new database on the newer version, checks that every table matches, and switches your connection over to it. Your host, port, username, password and database name stay the same, so you don't change anything in your app.
+
+<Steps>
+  <Step title="Open Settings > Version">
+    Open the database, then **Settings > Version**. It shows the current version, how much data there is to copy, an estimate of how long it takes, and the extensions you use.
+
+    <Frame>
+      <img src="/images/databases/upgrade-check.jpeg" alt="The Postgres version card: current version Postgres 16, Postgres 18 picked, 14 MB in 2 tables to copy, about a minute, extension pg_trgm, and the Run a dry run button." />
+    </Frame>
+
+    If you're more than one version behind, pick the one to upgrade to. You can go straight from 16 to 18.
+  </Step>
+  <Step title="Run a dry run">
+    Choose **Run a dry run**. Pxxl copies your data into a scratch database on the new version and checks every table, without touching your database. Your app keeps running and writing as normal.
+
+    The upgrade button stays off until a dry run to that version has passed in the last 24 hours.
+  </Step>
+  <Step title="Confirm and upgrade">
+    Tick the box and choose **Upgrade to Postgres 18**.
+
+    <Frame>
+      <img src="/images/databases/upgrade-confirm.jpeg" alt="The card after a passed dry run: 2 tables and 85,000 rows matched, the confirmation ticked, and Upgrade to Postgres 18 ready." />
+    </Frame>
+  </Step>
+  <Step title="Wait for it to finish">
+    The card shows each step as it runs. The same steps are in the database's activity log.
+
+    <Frame>
+      <img src="/images/databases/upgrade-running.jpeg" alt="The Postgres version card while the upgrade runs, on the step Pausing writes." />
+    </Frame>
+  </Step>
+</Steps>
+
+### What happens during an upgrade
+
+1. **Backup**: Pxxl takes a backup first. You can download it from the **Backup** tab.
+2. **Writes pause**: the database goes read-only so nothing written during the copy is lost. Reads keep working. Writes fail with a read-only error until the switch.
+3. **Copy**: your data goes into a new database on the new version, with the same user, password, extensions and pooling.
+4. **Check**: Pxxl compares the row count and a checksum of every table. If anything differs, the upgrade stops, your database goes back to writable, and nothing is switched.
+5. **Switch**: your connection URL now points at the new database. Apps linked to the database redeploy so they open fresh connections.
+6. **Old database kept**: the old database stays stopped for 7 days, for a rollback. You aren't billed twice for it.
+
+Writes are paused for about as long as the estimate. Plan an upgrade for a quiet time, like any other maintenance.
+
+## Roll back
+
+For 7 days after an upgrade, **Settings > Version** shows **Roll back**. It switches your connection back to the old database, as it was just before the upgrade.
+
+<Frame>
+  <img src="/images/databases/upgrade-rollback.jpeg" alt="The Roll back card: switch back to Postgres 16 as it was before the upgrade, a confirmation checkbox and the Roll back to Postgres 16 button." />
+</Frame>
+
+<Warning>
+  Anything written after the upgrade isn't carried back. If you need those rows, export them from the new database before you roll back.
+</Warning>
+
+After 7 days the old database is deleted, and the upgrade can't be undone. To go back to an older version after that, create a database on that version and restore a backup into it.
+
+## When an upgrade can't start
+
+| Message | What to do |
+| --- | --- |
+| An extension isn't on the new version | Drop the extension, or stay on your version. The card lists which ones. |
+| Start the database first | Start it in **Settings > Lifecycle**. |
+| Run a dry run first | Run a dry run to that version. It must have passed in the last 24 hours. |
+| The previous upgrade can still be rolled back | Wait until its 7-day window ends, then upgrade again. |
+| This database already runs the newest Postgres | Nothing to do. |
+
+## Upgrade with the API
+
+Every step is also in the [Databases API](/integrations/api/databases#upgrade-the-postgres-version): check, dry run, upgrade and rollback.
+
+## Questions
+
+<AccordionGroup>
+  <Accordion title="Does my connection string change?">
+    No. The host, port, username, password and database name stay the same.
+  </Accordion>
+  <Accordion title="Can I go back to an older version?">
+    Yes, with **Roll back**, for 7 days after an upgrade. After that, create a database on the older version and restore a backup into it.
+  </Accordion>
+  <Accordion title="Why not upgrade in place?">
+    Copying into a new database lets Pxxl check every table before switching, and keeps your old database untouched until you're sure. An in-place upgrade changes your only copy.
+  </Accordion>
+  <Accordion title="Can I change plain Postgres to pgvector or PostGIS?">
+    Not with an upgrade: the image stays the same. Create a new database with the image you want and move your data.
+  </Accordion>
+</AccordionGroup>

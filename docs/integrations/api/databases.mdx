@@ -19,6 +19,14 @@ Revealing a credential and resetting the password need a key with the `database_
   `postgres`, `mysql`, `mariadb`, `mongodb`, `redis`, `dragonfly`, `keydb`, or `clickhouse`.
 </ParamField>
 
+<ParamField body="version" type="string" default="16">
+  PostgreSQL only: `16`, `17` or `18`. Any other value returns `400` with the allowed list. See [Postgres versions and upgrades](/databases/postgres-versions).
+</ParamField>
+
+<ParamField body="flavor" type="string">
+  PostgreSQL only: `pgvector` or `postgis`. Left out, you get plain PostgreSQL. It can't change later.
+</ParamField>
+
 <ParamField body="description" type="string">
   Short description, up to 500 characters.
 </ParamField>
@@ -113,8 +121,83 @@ An unsupported `type` returns `400` with an `allowed` list.
 | `GET` | `/databases/{databaseId}/settings` | `teamId?` | `{ success, settings }` |
 | `PATCH` | `/databases/{databaseId}/scaling` | `memory?`, `cpu?` | `{ success, message, settings }` |
 | `PATCH` | `/databases/{databaseId}/ssl` | `enabled` | `{ success, message, settings }` |
+| `GET` | `/databases/{databaseId}/upgrade` | `version?` | `{ success, version, upgradeVersions, check, blockers, dryRunPassed, dryRun, upgrade }` |
+| `POST` | `/databases/{databaseId}/upgrade/dry-run` | `version` | `{ success, upgrade }` |
+| `POST` | `/databases/{databaseId}/upgrade` | `version`, `confirm` | `{ success, upgrade }` |
+| `POST` | `/databases/{databaseId}/upgrade/rollback` | `confirm` | `{ success, message, upgrade }` |
 | `GET` | `/databases/{databaseId}/credentials/{field}` | `field`: `password`, `database-url`, `pool-url` | `{ success, field, value }` |
 | `POST` | `/databases/{databaseId}/password` | `password?` | `{ success, dbUser, password, databaseUrl, note }` |
+
+## Upgrade the Postgres version
+
+Moves a PostgreSQL database to a newer major version by copying it into a new database, checking every table and switching over. The connection URL stays the same. See [Postgres versions and upgrades](/databases/postgres-versions) for what happens at each step.
+
+Checking needs `read`; the dry run, upgrade and rollback need `read_write`.
+
+**1. Check.** `version` is optional and defaults to the newest version.
+
+```bash
+curl https://server.pxxl.app/api/v3/databases/db_123/upgrade?version=18 \
+  --header "Authorization: Bearer $PXXL_API_KEY"
+```
+
+```json
+{
+  "success": true,
+  "version": "16",
+  "upgradeVersions": ["17", "18"],
+  "targetVersion": "18",
+  "rollbackWindowDays": 7,
+  "check": {
+    "size_bytes": 14680064,
+    "tables": 2,
+    "estimated_seconds": 30,
+    "extensions": [{ "name": "pg_trgm", "version": "1.6", "on_target": true, "installable": true }]
+  },
+  "blockers": [],
+  "dryRunPassed": false
+}
+```
+
+Anything in `blockers` stops the upgrade, for example an extension the new version doesn't have.
+
+**2. Dry run.** Copies into a scratch database and checks every table. Your database isn't touched.
+
+```bash
+curl --request POST https://server.pxxl.app/api/v3/databases/db_123/upgrade/dry-run \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"version":"18"}'
+```
+
+It answers `202` and runs in the background. Call the check again until `dryRun.status` is `succeeded` or `failed`.
+
+**3. Upgrade.** Needs a dry run to the same version that passed in the last 24 hours.
+
+```bash
+curl --request POST https://server.pxxl.app/api/v3/databases/db_123/upgrade \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"version":"18","confirm":true}'
+```
+
+It answers `202`. Follow `upgrade.status` (`running`, `succeeded`, `failed`) and `upgrade.step` with the check endpoint.
+
+| Error | Code | Meaning |
+| --- | --- | --- |
+| `400` | `confirm_required` | Send `"confirm": true`. |
+| `409` | `dry_run_required` | Run a dry run to this version first. |
+| `409` | `previous_upgrade_open` | The last upgrade can still be rolled back. Wait for its window to end. |
+| `409` | | The database is stopped, or a dry run or upgrade is already running. |
+
+**4. Roll back.** Within 7 days of an upgrade. Writes made since the upgrade are not carried back.
+
+```bash
+curl --request POST https://server.pxxl.app/api/v3/databases/db_123/upgrade/rollback \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"confirm":true}'
+```
 
 ## Runtime actions
 

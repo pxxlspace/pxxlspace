@@ -127,7 +127,8 @@
               "databases/connect",
               "databases/access",
               "databases/private",
-              "databases/backups"
+              "databases/backups",
+              "databases/postgres-versions"
             ],
             "icon": "database"
           },
