@@ -62,6 +62,16 @@ If your password contains characters such as `@`, `/` or `#`, URL-encode them (`
 
 Pxxl only ever sets `DATABASE_URL`, whatever the engine. If your code expects `REDIS_URL` or `MONGODB_URI`, add that variable yourself with the same value.
 
+### Connect privately from your apps
+
+Apps on Pxxl can also reach the database on its private address, `<id>.db.pxxl.internal`, without going over the internet. The app needs [private networking](/networking/private-networking) on, and you set the URL with a reference:
+
+```bash
+DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
+```
+
+A [Private database](/databases/private) has only this address. See [Private databases](/databases/private) for the steps and screenshots.
+
 <Warning>
   Don't use `localhost` or `127.0.0.1`. Inside your app's container, `localhost` is the container itself. Use the host Pxxl shows.
 </Warning>
@@ -201,7 +211,7 @@ redis-cli --tls -h k3x9q2.pxxldb.pxxl.pro -p 41873 -a PASSWORD
 mongosh "mongodb://pxxluser_ab12:PASSWORD@k3x9q2.pxxldb.pxxl.pro:41873/pxxldb_cd34?authSource=admin&tls=true"
 ```
 
-If you've set [allowed IPs](/databases/access#allowed-ips), add your own address first, or the connection is refused.
+If you've set [allowed IPs](/databases/access#allowed-ips), add your own address first, or the connection is refused. A [Private database](/databases/private) has no public address, so switch Public access on first.
 
 ## Encryption in transit
 
@@ -240,6 +250,7 @@ Keep the password secret, rotate it if it leaks, and restrict access with [allow
 | Connection refused or timeout | Wrong port, the database is stopped, or your IP isn't on the allowed list. |
 | Password authentication failed | The password was reset, or special characters in it aren't URL-encoded. |
 | Works locally, fails on Pxxl | The app still has an old `DATABASE_URL`. Redeploy after changing it. |
+| `ENOTFOUND` or `no such host` for `<id>.db.pxxl.internal` | The app has [private networking](/networking/private-networking) off. Turn it on and redeploy. |
 | Too many connections | Each app instance opens its own pool. Use the [pooled URL](#connection-pooling-postgresql), lower the pool size or scale the database. |
 
 More in [database troubleshooting](/troubleshooting/databases).
