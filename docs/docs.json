@@ -126,6 +126,7 @@
               "databases/overview",
               "databases/connect",
               "databases/access",
+              "databases/private",
               "databases/backups",
               "databases/postgres-versions"
             ],

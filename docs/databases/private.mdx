@@ -1,0 +1,171 @@
+---
+title: "Private databases"
+description: "A database with no public address. Only your apps on Pxxl reach it, over private networking."
+---
+
+A managed database is **Public** by default: it has a `pxxldb.pxxl.pro` address that anyone with the password can connect to. A **Private** database has no public address at all. Only your apps on Pxxl reach it, at its private address:
+
+```text
+<id>.db.pxxl.internal
+```
+
+| | Public | Private |
+| --- | --- | --- |
+| **Address** | `<id>.pxxldb.pxxl.pro`, its own port | `<id>.db.pxxl.internal`, the engine's port |
+| **Who can connect** | Anyone with the password, limited by [Allowed IPs](/databases/access#allowed-ips) | Your apps with private networking on, in the same workspace and environment |
+| **Your computer, GUIs, services outside Pxxl** | Yes | No |
+| **Private address for your apps** | Yes | Yes |
+
+Every database has the private address, Public or Private. Making it Private takes the public one away.
+
+<Warning>
+  **Your app needs [private networking](/networking/private-networking) on to reach the database.** Without it, `<id>.db.pxxl.internal` doesn't resolve and your app fails at start with an error such as `getaddrinfo ENOTFOUND k3x9q2.db.pxxl.internal`, `no such host` or `could not translate host name`. Turn it on in the app's **Networking > Private networking > Settings** and redeploy the app.
+</Warning>
+
+## Make a database private
+
+<Tabs>
+  <Tab title="When you create it">
+    In **Create Database**, set **Access** to **Private**. The database starts without a public address.
+  </Tab>
+  <Tab title="An existing database">
+    Open the database, go to **Settings > Networking**, and switch **Public access** off. Confirm with **Make private**.
+
+    <Frame caption="Public access off: the database only has its private host and port.">
+      <img src="/images/databases/private-database-settings.jpeg" alt="The Networking settings of a database with Public access switched off. The description reads: Private: no public address. Only your apps on Pxxl with private networking on can connect. Host hf005q6em.db.pxxl.internal, port 5432." />
+    </Frame>
+
+    Its public address is removed at once, so clients outside Pxxl (your computer, database GUIs, other hosts) stop connecting. Switch Public access back on to get the public address back.
+  </Tab>
+  <Tab title="API">
+    ```bash
+    curl --request PATCH https://server.pxxl.app/api/v3/databases/<id>/public-access \
+      --header "Authorization: Bearer $PXXL_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{"publicAccess":false}'
+    ```
+
+    To create a Private database, send `"publicAccess": false` with [Create a database](/integrations/api/databases).
+  </Tab>
+</Tabs>
+
+## Connect your app
+
+<Steps>
+  <Step title="Turn on private networking for the app">
+    Open the app, go to **Networking > Private networking > Settings**, and switch it on.
+
+    <Frame>
+      <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of a project, switched on, showing its private address." />
+    </Frame>
+
+    The database needs nothing: it's always on the private network.
+  </Step>
+  <Step title="Set the connection URL">
+    In the app's **Secrets** tab, point `DATABASE_URL` at the database's private URL with a [variable reference](/deploy/variable-references):
+
+    ```bash
+    DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
+    ```
+
+    `postgres` is the database's name. Pxxl fills in the URL, with the username and password, when the app deploys. After a password reset, redeploy the app and it gets the new one.
+
+    <Frame>
+      <img src="/images/databases/private-database-variable.jpeg" alt="The Secrets tab with a DATABASE_URL variable that references postgres.DATABASE_PRIVATE_URL." />
+    </Frame>
+
+    You can also copy the URL from the database's **Overview** with **Copy private URL** and paste it as the value. [Linking](/databases/connect#add-it-to-your-project) a Private database to the app writes the private URL into `DATABASE_URL` for you.
+  </Step>
+  <Step title="Redeploy the app">
+    Private networking and new variables take effect on the next deployment.
+  </Step>
+</Steps>
+
+Your code doesn't change: it reads `DATABASE_URL` as before.
+
+```js
+import pg from "pg";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+```
+
+## Find the private address
+
+The database's **Overview** shows the private address in the **Private network** card, and the host, port and URL in the **Private** panel below it.
+
+<Frame caption="The Overview of a Private database: public access off, private network on.">
+  <img src="/images/databases/private-database-diagram.jpeg" alt="The network diagram on a database's Overview. Public access is off with no public address; the Private network card is on, reached by your apps with private networking, with a Copy private URL button." />
+</Frame>
+
+<Frame>
+  <img src="/images/databases/private-database-connection.jpeg" alt="The Private panel of a database: host hf005q6em.db.pxxl.internal, port 5432, a hidden URL, reached from your apps with private networking, linked app None." />
+</Frame>
+
+The private address uses the engine's own port, not the per-database port of the public address:
+
+| Engine | Private address |
+| --- | --- |
+| PostgreSQL | `<id>.db.pxxl.internal:5432` |
+| PostgreSQL, [pooled](/databases/connect#connection-pooling-postgresql) | `<id>-pool.db.pxxl.internal:5432` |
+| MySQL, MariaDB | `<id>.db.pxxl.internal:3306` |
+| Redis, KeyDB, DragonflyDB | `<id>.db.pxxl.internal:6379` |
+| MongoDB | `<id>.db.pxxl.internal:27017` |
+| ClickHouse | `<id>.db.pxxl.internal:9000` |
+
+The username, password and database name are the same as on the public address.
+
+## Variables for the private address
+
+A [variable reference](/deploy/variable-references#database-values) can read these from any database:
+
+| Key | Value |
+| --- | --- |
+| `DATABASE_PRIVATE_URL` | The full URL on the private address |
+| `DATABASE_PRIVATE_HOST` | `<id>.db.pxxl.internal` |
+| `DATABASE_URL` | The URL linking writes: the private one for a Private database, the public one otherwise |
+| `DATABASE_POOL_URL` | The pooled URL, when connection pooling is on |
+
+## Who can connect
+
+- Apps in the **same workspace** and **environment** as the database, with private networking on. A team's projects and databases form one workspace; your personal ones form another.
+- A database linked to a project is in that project's environment. A database linked to no project belongs to the workspace's production environment.
+- Never apps of other accounts or teams.
+
+The private address needs no TLS: the traffic never leaves Pxxl's network, and the URL has no TLS setting.
+
+## What still works on a Private database
+
+- The dashboard's **SQL console**.
+- [Backups](/databases/backups) and restores.
+- [Connection pooling](/databases/connect#connection-pooling-postgresql), on `<id>-pool.db.pxxl.internal:5432`.
+
+[Allowed IPs](/databases/access#allowed-ips) don't apply: they limit the public address, and a Private database has none.
+
+To connect from your computer, for a migration or a database GUI, switch **Public access** on for the time you need it, ideally with Allowed IPs set to your own IP, then switch it off again.
+
+## If it doesn't connect
+
+| Symptom | Fix |
+| --- | --- |
+| `ENOTFOUND`, `no such host`, `could not translate host name` | The app has private networking off, or wasn't redeployed after you turned it on. Turn it on and redeploy. |
+| The same error with private networking on | Check the ID in the host. The database must be in the same workspace and environment as the app. |
+| Works in one environment, not another | Each environment has its own databases. Point each app at the database of its own environment. |
+| Your computer or a GUI can't connect | Expected: a Private database has no public address. Switch Public access on to connect from outside Pxxl. |
+| Password authentication failed | The password was reset. With a reference, redeploy the app; with a pasted URL, copy the new one. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Private networking" icon="network-wired" href="/networking/private-networking">
+    Turn it on for your apps, and let them call each other.
+  </Card>
+  <Card title="Connect to a database" icon="plug" href="/databases/connect">
+    URL formats and code for every engine.
+  </Card>
+  <Card title="Access and security" icon="shield-halved" href="/databases/access">
+    Allowed IPs, passwords and SSL for public databases.
+  </Card>
+  <Card title="Variable references" icon="link" href="/deploy/variable-references">
+    Read a database's URL without copying it.
+  </Card>
+</CardGroup>

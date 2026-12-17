@@ -4,7 +4,7 @@ sidebarTitle: "Access and security"
 description: "Limit which IP addresses can reach a database, reset its password, and transfer it."
 ---
 
-By default, anyone with a database's host, port and password can connect to it. That's convenient while you build, and it's how most apps on Pxxl reach their database. For production, you can narrow it down: allow only certain IP addresses, rotate the password, and move the database to a team.
+By default, anyone with a database's host, port and password can connect to it. That's convenient while you build, and it's how most apps on Pxxl reach their database. For production, you can narrow it down: allow only certain IP addresses, rotate the password, and move the database to a team. To take the database off the internet completely, make it [Private](/databases/private): only your apps on Pxxl can reach it then.
 
 All of this is in the database's **Settings > Networking** and **Settings > Ownership**.
 
@@ -89,5 +89,8 @@ Connections are already encrypted when the client asks for TLS, which the URLs f
   </Card>
   <Card title="Backups" icon="clock-rotate-left" href="/databases/backups">
     Keep restorable copies of your data.
+  </Card>
+  <Card title="Private databases" icon="lock" href="/databases/private">
+    No public address; only your apps connect.
   </Card>
 </CardGroup>

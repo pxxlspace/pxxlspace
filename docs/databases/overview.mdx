@@ -78,6 +78,9 @@ Free can't create databases.
           <img src="/images/databases/create-postgres-image.jpeg" alt="The Create Database panel with the Postgres image list open: Postgres 16, Postgres 16 with pgvector and Postgres 16 with PostGIS." />
         </Frame>
       </Step>
+      <Step title="Choose the access">
+        **Public** gives the database an address anyone with the password can reach. **Private** gives it none: only your apps on Pxxl with [private networking](/networking/private-networking) on can connect. See [Private databases](/databases/private).
+      </Step>
       <Step title="Name it">
         Use a name that says what it holds, such as `orders-production`. Letters, numbers, spaces, `_` and `-`, up to 100 characters.
       </Step>
@@ -202,6 +205,9 @@ These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `p
   </Card>
   <Card title="Access and security" icon="shield-halved" href="/databases/access">
     Limit who can connect, reset the password, and SSL.
+  </Card>
+  <Card title="Private databases" icon="lock" href="/databases/private">
+    No public address; only your apps on Pxxl connect.
   </Card>
   <Card title="Backups" icon="clock-rotate-left" href="/databases/backups">
     Daily backups, your own S3 bucket, and restores.
