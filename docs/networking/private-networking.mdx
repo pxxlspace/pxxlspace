@@ -127,6 +127,10 @@ This works for Public and Private databases alike. A [Private database](/databas
 When an app deploys, Pxxl checks its variables. If one contains a database's private address (`<id>.db.pxxl.internal` or `<id>-pool.db.pxxl.internal`, written out or through a `${{name.KEY}}` reference), or a database is linked to the app, and the app has private networking off:
 
 - **Same workspace and environment:** Pxxl turns private networking on and the deployment carries on. The build log says `Private networking turned on for this app so it can reach <database>.`
+
+  <Frame caption="The first line of the build log when a deploy turns private networking on.">
+    <img src="/images/networking/private-networking-auto-log.jpeg" alt="A build log whose first line reads: Private networking turned on for this app so it can reach postgres." />
+  </Frame>
 - **The database belongs to another team or account, or to another environment:** the deployment stops before it builds, with a message saying why. Use the database's public URL, or a database from the app's own workspace and environment.
 - **Another app already uses this app's private name:** the deployment stops and asks you to rename one of them.
 

@@ -68,7 +68,13 @@ Every database has the private address, Public or Private. Making it Private tak
     You can also copy the URL from the database's **Overview** with **Copy private URL** and paste it as the value. [Linking](/databases/connect#add-it-to-your-project) a Private database to the app writes the private URL into `DATABASE_URL` for you.
   </Step>
   <Step title="Redeploy the app">
-    New variables take effect on the next deployment. If the app has private networking off, the deployment turns it on and the build log says `Private networking turned on for this app so it can reach postgres.` You'll find it under **Networking > Private networking > Settings**.
+    New variables take effect on the next deployment. If the app has private networking off, the deployment turns it on and the build log says so:
+
+    <Frame caption="The first line of the build log when a deploy turns private networking on.">
+      <img src="/images/networking/private-networking-auto-log.jpeg" alt="A build log whose first line reads: Private networking turned on for this app so it can reach postgres." />
+    </Frame>
+
+    You'll then find it on under **Networking > Private networking > Settings**.
 
     <Frame>
       <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of a project, switched on, showing its private address." />
