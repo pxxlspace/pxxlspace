@@ -1,0 +1,170 @@
+---
+title: "Pxxl variables"
+description: "The environment variables Pxxl sets for your app: its port, its hostname, the proxy address, what was detected, and the variables for functions, services and pxxl dev."
+---
+
+Pxxl sets some environment variables for you, so your app knows its port, its own hostname and where its traffic comes from. You don't have to add them in **Secrets**.
+
+Your own variables are covered in [Environment variables](/deploy/environment-variables).
+
+## At a glance
+
+| Name | Set | Can you override it? |
+| --- | --- | --- |
+| [`PORT`, `EXPOSE_PORT`](#port) | Every app | Yes |
+| [`PXXL_ENV`](#pxxl_env) | Every new project | Yes |
+| [`PXXL_APP_HOST`](#pxxl_app_host) | Every app with a domain | Yes |
+| [`PXXL_PROXY_PEER`](#pxxl_proxy_peer) | Every app, on every deploy | No |
+| [`PXXL_PLAN_*`](#detected-stack) | Apps built without a Dockerfile | Yes |
+| [`PXXL_FUNCTION_*`, `PXXL_DEPLOYMENT_ID`](#functions) | [Functions](/deploy/functions) | No |
+| [`PXXL_DEV`](#pxxl-dev) | `pxxl dev` on your machine | Yes |
+
+## Your app
+
+### PORT
+
+The port your app must listen on, for example `3000`. Pxxl saves `PORT` and `EXPOSE_PORT` (the same value) in **Secrets** when you create the project, so you can see and change them there.
+
+When the app has one routed port, Pxxl also sets `LISTEN_PORT`, `SERVER_PORT` and `NGINX_HTTP_PORT` to it, unless you set them yourself. Frameworks that read those instead of `PORT` then listen on the right port.
+
+```js
+app.listen(process.env.PORT || 3000, "0.0.0.0");
+```
+
+Listen on `0.0.0.0`, not `localhost`, or requests can't reach your app.
+
+### PXXL_ENV
+
+The project's environment name, `production` unless you chose another when you created the project. It's saved in **Secrets** with `PORT`, so you can change it.
+
+Pxxl doesn't set `NODE_ENV`. Set it yourself if your framework needs it.
+
+### PXXL_APP_HOST
+
+Your app's hostname, without `https://`, for example `my-app.pxxl.click`. It's the first address the app is served on: usually its Pxxl address, or the preview address on a [preview deployment](/deploy/previews).
+
+Use it to build links back to your app, or for a framework's list of allowed hosts:
+
+```js
+const baseUrl = `https://${process.env.PXXL_APP_HOST}`;
+```
+
+If you want links on your custom domain, set your own variable, such as `PUBLIC_URL=https://example.com`. You can also set `PXXL_APP_HOST` yourself in **Secrets**, and Pxxl leaves it alone.
+
+<Note>
+**Vite dev servers.** Vite only answers hosts it knows. For apps that run `vite` or `vite preview`, Pxxl passes `PXXL_APP_HOST` to Vite as its allowed host. To allow a different one, such as your custom domain, set `PXXL_ALLOWED_HOSTS=shop.example.com`. Vite takes one extra host, so only the first is used.
+</Note>
+
+### PXXL_PROXY_PEER
+
+The address every request reaches your app from. All traffic to your app comes through Pxxl's proxy, so the TCP address your app sees on every request is this one, never the visitor's.
+
+Pxxl sets it on every deploy and always replaces a value with the same name, because the address can change when you redeploy. Read it from the environment at startup. Don't copy the value into your code or into **Secrets**.
+
+You need it if your app only trusts `X-Forwarded-For` from a known proxy:
+
+```python
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+PROXY = os.environ.get("PXXL_PROXY_PEER")
+
+@app.before_request
+def only_through_pxxl():
+    if PROXY and request.remote_addr != PROXY:
+        return "Forbidden", 403
+```
+
+```js
+// Express
+app.set("trust proxy", process.env.PXXL_PROXY_PEER || "loopback");
+```
+
+For the visitor's own IP, you don't need this: read the [`X-Pxxl-Client-IP` header](/deploy/routing#the-visitors-ip-address). Pxxl sets it on every request and replaces any value the visitor sent.
+
+Apps that call each other over [private networking](/networking/private-networking) don't come through the proxy, so those requests come from a different address.
+
+### Detected stack
+
+Apps built without a Dockerfile get what Pxxl detected, for example:
+
+| Name | Example |
+| --- | --- |
+| `PXXL_PLAN_LANGUAGE` | `node` |
+| `PXXL_PLAN_FRAMEWORK` | `nextjs` |
+| `PXXL_PLAN_PACKAGE_MANAGER` | `pnpm` |
+| `PXXL_PLAN_RUNTIME` | `node` |
+
+## Defaults for frameworks
+
+Apps built without a Dockerfile also get listen defaults, set only if you haven't set them yourself. They make most frameworks listen on `PORT` on all interfaces without any config.
+
+| Name | Value | For |
+| --- | --- | --- |
+| `HOST`, `LISTEN_HOST`, `SERVER_HOST` | `0.0.0.0` | Most frameworks. |
+| `ASPNETCORE_URLS`, `DOTNET_URLS` | `http://0.0.0.0:<PORT>` | .NET |
+| `QUARKUS_HTTP_HOST`, `QUARKUS_HTTP_PORT` | `0.0.0.0`, `<PORT>` | Quarkus |
+| `MICRONAUT_SERVER_HOST`, `MICRONAUT_SERVER_PORT` | `0.0.0.0`, `<PORT>` | Micronaut |
+| `ROCKET_ADDRESS`, `ROCKET_PORT` | `0.0.0.0`, `<PORT>` | Rust Rocket |
+| `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | `1` | Python. Logs show up straight away. |
+| `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN` | `false` | pnpm apps. Starts without checking dependencies again. |
+
+With a Dockerfile, your image is used as it is: you get `PORT`, `PXXL_APP_HOST`, `PXXL_PROXY_PEER` and your own variables, but none of these defaults.
+
+### At build time
+
+| Name | When | Meaning |
+| --- | --- | --- |
+| `NEXT_TELEMETRY_DISABLED=1` | Next.js | Turns off the telemetry notice. |
+| `NITRO_PRESET=node-server`, `NITRO_HOST=0.0.0.0` | TanStack Start | Builds a Node server. |
+| `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | Laravel, if unset | Safe defaults. |
+| `APP_KEY` | Laravel, if unset | A generated key. Set your own to keep it stable. |
+
+## Functions
+
+[Functions](/deploy/functions) deploys get these. They always replace a variable with the same name.
+
+| Name | Example | Meaning |
+| --- | --- | --- |
+| `PXXL_FUNCTION_TIMEOUT_SECONDS` | `10` | Time limit per request. |
+| `PXXL_FUNCTION_CONCURRENCY` | `10` | Requests at once. |
+| `PXXL_FUNCTION_MAX_BODY_BYTES` | `4194304` | Largest request body. |
+| `PXXL_FUNCTION_POLICY_JSON` | `{"timeoutSeconds":10,...}` | All limits as JSON. |
+| `PXXL_DEPLOYMENT_ID` | `cm3x...` | The deployment id. |
+
+## Databases
+
+Choosing **Add DATABASE_URL** when you attach a database saves `DATABASE_URL` as a secret **global** variable, for example `postgresql://user:pass@host:5432/db`. A project-level `DATABASE_URL` overrides it.
+
+## Multiple services in one container
+
+Each service process gets its own `PORT`, `EXPOSE_PORT`, `LISTEN_PORT`, `SERVER_PORT`, and `HOST=0.0.0.0`. These can't be overridden for that process.
+
+## WordPress
+
+WordPress projects get `WORDPRESS_DB_HOST`, `WORDPRESS_DB_NAME`, `WORDPRESS_DB_USER`, `WORDPRESS_DB_PASSWORD`, and `WORDPRESS_CONFIG_EXTRA` set for you. Your own values for these, and `MYSQL_*` or `MARIADB_*`, are ignored.
+
+## pxxl dev
+
+[`pxxl dev`](/cli/commands) runs your app on your machine with the project's variables, plus:
+
+| Name | Value |
+| --- | --- |
+| `PXXL_DEV` | `1`, so your code can tell it's running locally. |
+| `PORT` | Your shell's `PORT`, else `--port`, else `3000`. The project's `PORT` isn't used. |
+
+Your shell's variables beat the project's.
+
+## What Pxxl doesn't set
+
+There's no `NODE_ENV`, `CI`, commit SHA, branch name, project id or region variable. Set the ones you need yourself in **Secrets**:
+
+```bash
+NODE_ENV=production
+PUBLIC_URL=https://example.com
+```
+
+## Names to avoid
+
+Names starting with `PXXL_` are for Pxxl. You can set `PXXL_ENV`, `PXXL_APP_HOST` and `PXXL_ALLOWED_HOSTS` yourself, but don't make up new `PXXL_` names: Pxxl may use them later.
