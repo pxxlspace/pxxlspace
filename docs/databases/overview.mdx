@@ -20,9 +20,9 @@ Every engine is available on every paid plan.
 
 | Engine | API `type` | Version | Good for |
 | --- | --- | --- | --- |
-| **PostgreSQL** | `postgres` | 16 | Most apps and APIs. The safe default. |
-| **PostgreSQL with pgvector** | `postgres` + flavor `pgvector` | 16, pgvector 0.8 | Embeddings and vector search for AI features. |
-| **PostgreSQL with PostGIS** | `postgres` + flavor `postgis` | 16, PostGIS 3.5 | Maps, locations and geospatial queries. |
+| **PostgreSQL** | `postgres` | 16, 17 or 18 | Most apps and APIs. The safe default. |
+| **PostgreSQL with pgvector** | `postgres` + flavor `pgvector` | 16, 17 or 18, pgvector 0.8 | Embeddings and vector search for AI features. |
+| **PostgreSQL with PostGIS** | `postgres` + flavor `postgis` | 16, 17 or 18, PostGIS 3.5 | Maps, locations and geospatial queries. |
 | **MySQL** | `mysql` | 8.4 | Apps built for MySQL, such as Laravel or WordPress. |
 | **MariaDB** | `mariadb` | 11.4 | MySQL-compatible apps. |
 | **MongoDB** | `mongodb` | 7 | Document data. |
@@ -31,7 +31,7 @@ Every engine is available on every paid plan.
 | **DragonflyDB** | `dragonfly` | 1.27 | Redis-compatible, for large caches and queues. |
 | **ClickHouse** | `clickhouse` | 24.8 | Analytics and large column scans. |
 
-The PostgreSQL image is chosen once, when you create the database. You can't switch a plain database to pgvector or PostGIS later; create a new one and move the data.
+For PostgreSQL you pick the version (16 by default) and the image when you create the database. You can [upgrade to a newer version](/databases/postgres-versions) later. You can't switch a plain database to pgvector or PostGIS; create a new one and move the data.
 
 ## Plans and limits
 
@@ -72,7 +72,7 @@ Free can't create databases.
         In the sidebar, open **Databases** and choose **Create Database**.
       </Step>
       <Step title="Pick the engine">
-        Choose the engine. For PostgreSQL, pick the **Postgres image**: plain, pgvector or PostGIS. You can't change it later.
+        Choose the engine. For PostgreSQL, pick the **Postgres version** (16, 17 or 18) and the **Postgres image**: plain, pgvector or PostGIS. You can upgrade the version later; the image can't change.
 
         <Frame>
           <img src="/images/databases/create-postgres-image.jpeg" alt="The Create Database panel with the Postgres image list open: Postgres 16, Postgres 16 with pgvector and Postgres 16 with PostGIS." />
@@ -105,14 +105,14 @@ Free can't create databases.
     | `--daily-backups` | Turn on daily backups. |
     | `--team <id>` | Create it in a team. |
 
-    The CLI creates plain PostgreSQL. To get pgvector or PostGIS, use the dashboard or the API's `flavor` field.
+    The CLI creates plain PostgreSQL 16. To pick another version, or pgvector or PostGIS, use the dashboard or the API's `version` and `flavor` fields.
   </Tab>
   <Tab title="API">
     ```bash
     curl --request POST https://server.pxxl.app/api/v3/databases \
       --header "Authorization: Bearer $PXXL_API_KEY" \
       --header "Content-Type: application/json" \
-      --data '{"name":"orders","type":"postgres","flavor":"pgvector","projectId":"proj_123","setDatabaseUrlEnv":true,"dailyBackupsEnabled":true}'
+      --data '{"name":"orders","type":"postgres","version":"18","flavor":"pgvector","projectId":"proj_123","setDatabaseUrlEnv":true,"dailyBackupsEnabled":true}'
     ```
 
     See the [Databases API](/integrations/api/databases) for every field.
@@ -144,7 +144,7 @@ Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between
 | **Visualise** | A diagram of your tables, columns and keys (ERD). PostgreSQL, MySQL and MariaDB. |
 | **Monitoring** | Connections, network transfer, connection time, latency and errors. On Pro and Enterprise, **Insights** for PostgreSQL, MySQL and MariaDB: slowest queries, queries running now, connections, index candidates, dead rows and largest tables. |
 | **Backup** | Daily backups, **Back up now**, download and restore. |
-| **Settings** | General, Lifecycle (start, stop, restart), Compute (scaling), Networking (host, port, allowed IPs, password reset), Ownership (transfer) and Danger zone (delete). |
+| **Settings** | General, Lifecycle (start, stop, restart), Version (PostgreSQL upgrades), Compute (scaling), Networking (host, port, allowed IPs, password reset), Ownership (transfer) and Danger zone (delete). |
 
 ## Insights
 
@@ -194,6 +194,9 @@ These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `p
 ## Where to go next
 
 <CardGroup cols={2}>
+  <Card title="Postgres versions and upgrades" icon="arrow-up-right-dots" href="/databases/postgres-versions">
+    Pick 16, 17 or 18, and upgrade with a dry run and rollback.
+  </Card>
   <Card title="Connect to a database" icon="plug" href="/databases/connect">
     URL formats per engine, and code for common frameworks.
   </Card>
