@@ -153,7 +153,7 @@ To connect from your computer, for a migration or a database GUI, switch **Publi
 | `ENOTFOUND`, `no such host`, `could not translate host name` | The app is running a deployment from before it used the private address. Redeploy it: the deployment turns private networking on. |
 | Deployment stops: "belongs to another team or account" | Apps only reach databases in their own workspace. Use the public URL, or move the database or the app. |
 | Deployment stops: "is in a different environment" | Use a database from the app's own environment, or its public URL. |
-| Deployment stops: "already uses the private name" | Another app in this workspace and environment has the same private name. Rename one of them and deploy again. |
+| Another app has the same name | Not a problem: each app has its own `<name>-<id>.pxxl.internal` address, and the deployment goes ahead. Only the first app keeps the shorter `<name>.pxxl.internal`. |
 | The same error with private networking on | Check the ID in the host. The database must be in the same workspace and environment as the app. |
 | Works in one environment, not another | Each environment has its own databases. Point each app at the database of its own environment. |
 | Your computer or a GUI can't connect | Expected: a Private database has no public address. Switch Public access on to connect from outside Pxxl. |

@@ -6,8 +6,10 @@ description: "Let your projects call each other, and your databases, over a priv
 Private networking gives each project a private address that only your other projects can reach:
 
 ```text
-http://<name>.pxxl.internal
+http://<name>-<id>.pxxl.internal
 ```
+
+`<id>` is the start of the project's ID, so the address is unique: `http://api-m9e21r.pxxl.internal`. The first project to use a name also answers at the shorter `http://<name>.pxxl.internal` (see [The name](#the-name)).
 
 The traffic doesn't leave Pxxl, the called project doesn't need a public domain, and nobody outside your workspace can reach it. Use it when a frontend calls an API, an API calls an internal service, or an app connects to a [private database](/databases/private).
 
@@ -15,7 +17,7 @@ The traffic doesn't leave Pxxl, the called project doesn't need a public domain,
 | --- | --- |
 | **Plans** | All, with limits per plan |
 | **Scope** | Projects and databases in the same workspace and the same environment |
-| **Apps** | HTTP on port 80, at `http://<name>.pxxl.internal` |
+| **Apps** | HTTP on port 80, at `http://<name>-<id>.pxxl.internal` |
 | **Databases** | The engine's own port, at `<id>.db.pxxl.internal` |
 | **Cost** | Included in your plan |
 
@@ -38,9 +40,9 @@ Turn it on for every project that **calls** another project's private address, a
     </Frame>
   </Step>
   <Step title="Switch it on">
-    Switch **Private networking** on. The card now shows the project's **Private address**, and under **Reachable from here** the projects it can call.
+    Switch **Private networking** on. The card now shows the project's **Private address**, and under **Reachable from here** the projects it can call. If the project holds the shorter `<name>.pxxl.internal` too, the card shows it as an alias.
 
-    <Frame caption="Private networking on for web: its own address is http://web.pxxl.internal, and it can call api at http://api.pxxl.internal.">
+    <Frame caption="Private networking on for web: the card shows its own private address, and the api project it can call.">
       <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of the web project, switched on. Private address http://web.pxxl.internal, with api listed under Reachable from here at http://api.pxxl.internal." />
     </Frame>
 
@@ -58,18 +60,18 @@ Turning it off also takes effect on the next deployment.
 
 ## Call another project
 
-Two projects, `web` and `api`, in the same workspace and environment, both with private networking on:
+Two projects, `web` and `api`, in the same workspace and environment, both with private networking on. `api`'s private address is `http://api-m9e21r.pxxl.internal`:
 
 ```js
 // inside "web"
-const res = await fetch("http://api.pxxl.internal/users");
+const res = await fetch("http://api-m9e21r.pxxl.internal/users");
 const users = await res.json();
 ```
 
-Keep the address in a variable so it can change per environment. In **web**'s **Secrets** tab:
+Keep the address in a variable. A [variable reference](/deploy/variable-references) fills it in for you, so it stays right in every environment. In **web**'s **Secrets** tab:
 
 ```bash
-API_URL=http://api.pxxl.internal
+API_URL=${{api.PXXL_PRIVATE_URL}}
 ```
 
 <Tabs>
@@ -132,22 +134,35 @@ When an app deploys, Pxxl checks its variables. If one contains a database's pri
     <img src="/images/networking/private-networking-auto-log.jpeg" alt="A build log whose first line reads: Private networking turned on for this app so it can reach postgres." />
   </Frame>
 - **The database belongs to another team or account, or to another environment:** the deployment stops before it builds, with a message saying why. Use the database's public URL, or a database from the app's own workspace and environment.
-- **Another app already uses this app's private name:** the deployment stops and asks you to rename one of them.
+
+Another app with the same name doesn't stop the deployment: this app gets its own unique address (see [The name](#the-name)).
 
 An app that already has private networking on isn't checked. You can still turn it off afterwards; it comes back on at the next deployment while the app uses a private database address.
 
 ## The name
 
-A project's private name comes from the project name:
+A project's private address is its name, a `-`, and the first 6 characters of its project ID (without `proj_`):
+
+```text
+http://<name>-<id>.pxxl.internal
+```
+
+The name part is the project name:
 
 - lowercased,
 - every run of characters other than `a-z`, `0-9` and `-` becomes one `-`,
 - leading and trailing `-` removed,
-- cut to 63 characters.
+- cut so the whole name fits in 63 characters.
 
-**My API** becomes `my-api.pxxl.internal`. A name with no letters or numbers is refused.
+**My API**, with project ID `proj_m9e21r3wa6kpvrfzcv97`, becomes `my-api-m9e21r.pxxl.internal`. A name with no letters or numbers becomes `app-<id>`. The address never changes unless you rename the project. Two projects with the same name always get different addresses.
 
-Names must be unique within a workspace and environment. If two projects would get the same name, turning it on fails with "already uses X.pxxl.internal. Rename one of them first." Rename one in [Settings > General](/projects/settings#general).
+### The shorter name
+
+Each name also has a shorter address without the ID, such as `http://my-api.pxxl.internal`. It belongs to the **first** project in the workspace and environment to turn private networking on with that name. Apps that used it before keep working.
+
+If another project already holds the shorter name, your project still turns on: other apps reach it at its full `<name>-<id>` address. **Networking > Private networking** shows which shorter name a project holds, or which project holds its name. Renaming a project frees its shorter name, and the project takes its new one if no other project holds it.
+
+Use the full address, or `${{<name>.PXXL_PRIVATE_URL}}`, in new code. It's the one that always works.
 
 A database's private name is its ID, not its name: `k3x9q2.db.pxxl.internal`. Renaming the database doesn't change it.
 
@@ -195,9 +210,9 @@ Pxxl answers refused calls itself, with a body that starts with `pxxl private ne
 
 | Status | Meaning | Fix |
 | --- | --- | --- |
-| `400` | Wrong host. | Call `http://<project>.pxxl.internal`. |
+| `400` | Wrong host. | Call `http://<name>-<id>.pxxl.internal`. |
 | `403` | The caller has private networking off. | Turn it on and redeploy the caller. |
-| `403` | The target is unavailable, not running, has no route, or there's no project with that name in this workspace and environment. | Check the name, turn it on for the target, and redeploy it. |
+| `403` | The target is unavailable, not running, has no route, or there's no project with that name in this workspace and environment. | Copy the address from the target's **Networking > Private networking**, turn it on for the target, and redeploy it. A shorter `<name>.pxxl.internal` only reaches the project that holds it. |
 | `429` | Over the rate or transfer limit. | Wait for `Retry-After`, or upgrade. |
 | `502` | The target, or its server, didn't answer. | Check the target's **Live Logs**. |
 
