@@ -133,6 +133,7 @@
             "pages": [
               "databases/overview",
               "databases/connect",
+              "databases/qdrant",
               "databases/access",
               "databases/private",
               "databases/extensions",
