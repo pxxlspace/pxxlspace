@@ -20,28 +20,66 @@ If your app already uses PostgreSQL and you have fewer than a few million vector
 
 <Steps>
   <Step title="Choose Qdrant">
-    Open **Databases**, click **Create database**, and choose **Qdrant**.
+    Open **Databases**, choose **Create Database**, and pick **Qdrant**.
 
     <Frame caption="Qdrant sits with the other engines in Create Database.">
-      <img src="/images/qdrant/create.png" alt="Step 1 of Create Database, the engine picker, with Qdrant, a vector database for AI search, RAG and recommendations, listed after DragonflyDB." />
+      <img src="/images/qdrant/create-engine.jpeg" alt="Step 1 of Create Database, the engine picker, with PostgreSQL, MySQL, MongoDB, Redis, MariaDB, ClickHouse, KeyDB, DragonflyDB and Qdrant, a vector database for AI search, RAG and recommendations." />
+    </Frame>
+  </Step>
+  <Step title="Name it and choose access">
+    Enter a name. Under **Access**, **Public** lets you connect from anywhere with the API key, over HTTPS. **Private** keeps it reachable only from your Pxxl apps. Turn on **Daily encrypted backups** if you want them from day one, then choose **Create database**.
+
+    <Frame caption="Public is the default; you can switch to Private later.">
+      <img src="/images/qdrant/create-details.jpeg" alt="Step 2 of Create Database for Qdrant: database name qdrant-demo, Access set to Public with the note Anyone with the API key can connect from the internet, Daily encrypted backups off, and the Create database button." />
+    </Frame>
+  </Step>
+  <Step title="Wait for Running">
+    The database starts in a few seconds. Its page shows the status, the public and private access, and the connections on each.
+
+    <Frame caption="A new Qdrant database, running, with public access over TLS and private networking on.">
+      <img src="/images/qdrant/overview.jpeg" alt="The qdrant-demo Overview: status Running, Public access on for anyone with the API key subject to Allowed IPs with TLS, Private network on for your apps with private networking, and Copy public URL and Copy private URL buttons." />
     </Frame>
   </Step>
   <Step title="Copy the URL and API key">
-    When it's running, the database page shows its **URL** and **API key**. Send the key in the `api-key` header on every request.
+    Under **Credentials**, reveal or copy the **API key**. Under **Public**, copy the **URL** (`https://<id>.pxxldb.pxxl.pro:<port>`). Send the key in the `api-key` header on every request.
 
-    <Frame caption="Reveal the API key with the eye icon and send it in the api-key header.">
-      <img src="/images/qdrant/connection.png" alt="The Qdrant database page: Instance shows type Qdrant and status Running; Credentials shows a hidden API key and the header api-key; Public shows the host, port and a hidden URL with a trusted TLS certificate; Private shows the internal host on port 6333." />
+    <Frame caption="The API key goes in the api-key header. Public connections use a trusted certificate at the edge.">
+      <img src="/images/qdrant/connection.jpeg" alt="The Qdrant database details: Instance shows type Qdrant, Running, 1 CPU and 1 GB, 25 GB storage; Credentials shows a hidden API key and the header api-key; Public shows the host, port, a hidden URL and Trusted certificate at the edge; Private shows the host e000exoi5.db.pxxl.internal on port 6333." />
     </Frame>
   </Step>
 </Steps>
 
 ## Connect
 
+Check the connection:
+
 ```bash
 curl -H "api-key: $QDRANT_API_KEY" "$QDRANT_URL/collections"
 ```
 
+Create a collection, add two points and search for the closest:
+
+```bash
+curl -X PUT "$QDRANT_URL/collections/docs" \
+  -H "api-key: $QDRANT_API_KEY" -H "content-type: application/json" \
+  -d '{"vectors": {"size": 4, "distance": "Cosine"}}'
+
+curl -X PUT "$QDRANT_URL/collections/docs/points?wait=true" \
+  -H "api-key: $QDRANT_API_KEY" -H "content-type: application/json" \
+  -d '{"points": [
+        {"id": 1, "vector": [0.9, 0.1, 0.1, 0.1], "payload": {"title": "Pricing"}},
+        {"id": 2, "vector": [0.1, 0.9, 0.1, 0.1], "payload": {"title": "Databases"}}
+      ]}'
+
+curl -X POST "$QDRANT_URL/collections/docs/points/query" \
+  -H "api-key: $QDRANT_API_KEY" -H "content-type: application/json" \
+  -d '{"query": [0.85, 0.15, 0.1, 0.1], "limit": 1, "with_payload": true}'
+```
+
+The search returns point `1`, "Pricing", with a score close to 1. Real vectors come from your embedding model, with its size (for example 1536) instead of 4.
+
 ```python
+import os
 from qdrant_client import QdrantClient
 
 client = QdrantClient(url=os.environ["QDRANT_URL"], api_key=os.environ["QDRANT_API_KEY"])
@@ -54,13 +92,14 @@ import { QdrantClient } from "@qdrant/js-client-rest";
 const client = new QdrantClient({ url: process.env.QDRANT_URL, apiKey: process.env.QDRANT_API_KEY });
 ```
 
-- Use the `https://` URL. Plain `http://` is refused, so your API key never travels unencrypted.
+- Use the `https://` URL. Plain `http://` gets `Use https:// - this Qdrant endpoint requires TLS.`, so your API key never travels unencrypted.
+- A request without the key gets `401`.
 - The REST API is available. gRPC isn't available yet; the official clients use REST by default.
 - When you link the database to a project and choose **Add connection variables**, Pxxl sets `QDRANT_URL` and `QDRANT_API_KEY` (as a secret).
 
 ## Private access
 
-Like other Pxxl databases, you can make Qdrant [private](/databases/access) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`.
+Like other Pxxl databases, you can make Qdrant [private](/databases/private) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`.
 
 ## Backups and restore
 
