@@ -34,7 +34,7 @@
       },
       {
         "label": "Changelog",
-        "href": "/changelog"
+        "href": "https://pxxl.app/changelog"
       },
       {
         "label": "Status",
@@ -70,6 +70,7 @@
               "deploy/rollbacks",
               "deploy/frameworks",
               "deploy/environment-variables",
+              "deploy/pxxl-variables",
               "deploy/variable-references",
               "deploy/monorepos",
               "deploy/routing",
@@ -128,7 +129,8 @@
               "databases/access",
               "databases/private",
               "databases/extensions",
-              "databases/backups"
+              "databases/backups",
+              "databases/postgres-versions"
             ],
             "icon": "database"
           },
@@ -180,7 +182,8 @@
             "pages": [
               "tools/tunnels",
               "tools/webhooks",
-              "tools/domain-reseller"
+              "tools/domain-reseller",
+              "tools/wordpress"
             ],
             "icon": "wrench"
           },

@@ -1,6 +1,6 @@
 ---
 title: "Private networking"
-description: "Let your projects call each other over a private .pxxl.internal address, without the public internet."
+description: "Let your projects call each other, and your databases, over a private .pxxl.internal address, without the public internet."
 ---
 
 Private networking gives each project a private address that only your other projects can reach:
@@ -9,34 +9,56 @@ Private networking gives each project a private address that only your other pro
 http://<name>.pxxl.internal
 ```
 
-The traffic doesn't leave Pxxl, the called project doesn't need a public domain, and nobody outside your workspace can reach it. Use it when a frontend calls an API, an API calls an internal service, or a worker calls a service it shouldn't expose to the internet.
+The traffic doesn't leave Pxxl, the called project doesn't need a public domain, and nobody outside your workspace can reach it. Use it when a frontend calls an API, an API calls an internal service, or an app connects to a [private database](/databases/private).
 
 | | |
 | --- | --- |
 | **Plans** | All, with limits per plan |
-| **Scope** | Projects in the same workspace and the same environment |
-| **Protocol** | HTTP on port 80 |
+| **Scope** | Projects and databases in the same workspace and the same environment |
+| **Apps** | HTTP on port 80, at `http://<name>.pxxl.internal` |
+| **Databases** | The engine's own port, at `<id>.db.pxxl.internal` |
 | **Cost** | Included in your plan |
+
+<Warning>
+  An app can only call a `.pxxl.internal` address if **it has private networking on itself**. Without it the name doesn't resolve, and your app fails with an error such as `getaddrinfo ENOTFOUND api.pxxl.internal` or `no such host`.
+
+  For databases Pxxl does this for you: an app whose variables use a database's private address gets private networking turned on when it deploys. For calls between apps, turn it on for both apps and redeploy them.
+</Warning>
 
 ## Turn it on
 
+Turn it on for every project that **calls** another project's private address, and for every project that **is called** on one. A database needs nothing: it's always on the private network, and an app that connects to one gets private networking turned on by itself (see [Connect to a database](#connect-to-a-database)).
+
 <Steps>
-  <Step title="Enable it on both projects">
-    Open each project, go to **Networking > Private networking > Settings**, and switch it on. Both the caller and the target must have it on.
+  <Step title="Open the project's Networking tab">
+    Open the project, go to **Networking**, and pick **Private networking > Settings** in the side menu.
+
+    <Frame caption="Private networking is off: the project has no private address and can't call one.">
+      <img src="/images/networking/private-networking-off.jpeg" alt="The Private networking settings of a project, with the Private networking switch off." />
+    </Frame>
   </Step>
-  <Step title="Redeploy both">
-    It takes effect on each project's next deployment, because the private address is set up when the container starts.
+  <Step title="Switch it on">
+    Switch **Private networking** on. The card now shows the project's **Private address**, and under **Reachable from here** the projects it can call.
+
+    <Frame caption="Private networking on for web: its own address is http://web.pxxl.internal, and it can call api at http://api.pxxl.internal.">
+      <img src="/images/networking/private-networking-settings.jpeg" alt="The Private networking settings of the web project, switched on. Private address http://web.pxxl.internal, with api listed under Reachable from here at http://api.pxxl.internal." />
+    </Frame>
+
+    A project only shows up under **Reachable from here** once it has private networking on too.
+  </Step>
+  <Step title="Redeploy">
+    Redeploy the project. The private address is set up when the container starts, so the setting takes effect on the next deployment. Do this for every project you turned it on for.
   </Step>
   <Step title="Call the address">
-    The section shows the project's **Private address** and the projects **Reachable from here**.
+    Use the address from the card in your code, as in the examples below.
   </Step>
 </Steps>
 
 Turning it off also takes effect on the next deployment.
 
-## Example
+## Call another project
 
-Two projects, `web` and `api`, in the same workspace and environment:
+Two projects, `web` and `api`, in the same workspace and environment, both with private networking on:
 
 ```js
 // inside "web"
@@ -44,21 +66,79 @@ const res = await fetch("http://api.pxxl.internal/users");
 const users = await res.json();
 ```
 
-Keep the address in a variable so it can change per environment:
+Keep the address in a variable so it can change per environment. In **web**'s **Secrets** tab:
 
 ```bash
 API_URL=http://api.pxxl.internal
 ```
 
-```js
-const res = await fetch(`${process.env.API_URL}/users`);
-```
+<Tabs>
+  <Tab title="Node.js">
+    ```js
+    const res = await fetch(`${process.env.API_URL}/users`);
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import os, requests
+
+    users = requests.get(f"{os.environ['API_URL']}/users", timeout=10).json()
+    ```
+  </Tab>
+  <Tab title="Go">
+    ```go
+    resp, err := http.Get(os.Getenv("API_URL") + "/users")
+    ```
+  </Tab>
+  <Tab title="Next.js">
+    ```ts
+    // app/page.tsx: a server component, so the private address works
+    const res = await fetch(`${process.env.API_URL}/users`, { cache: "no-store" });
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Private addresses work **from your server code only**. A visitor's browser can't reach `*.pxxl.internal`. Make the call in an API route, a server component or your backend, not in code that runs in the browser.
+</Note>
 
 Your `api` project can keep its public domain, or take it off the internet with [Public access](/networking/cloudflare-tunnels#public-access) off. Private calls keep working either way.
 
+## Connect to a database
+
+Every managed database also has a private address, `<id>.db.pxxl.internal`, on the engine's own port (`5432` for PostgreSQL, `3306` for MySQL, and so on). Your app connects to it like any database host. The app needs private networking on, and Pxxl turns it on for you when the app deploys.
+
+The easiest way to use it is a [variable reference](/deploy/variable-references). In the app's **Secrets** tab:
+
+```bash
+DATABASE_URL=${{postgres.DATABASE_PRIVATE_URL}}
+```
+
+`postgres` is the database's name. When the app deploys, Pxxl fills in the private URL with the username and password.
+
+<Frame caption="DATABASE_URL reads the database's private URL. The value is filled in at deploy time.">
+  <img src="/images/databases/private-database-variable.jpeg" alt="The Secrets tab of the api project with a DATABASE_URL variable whose value is a reference to postgres.DATABASE_PRIVATE_URL." />
+</Frame>
+
+This works for Public and Private databases alike. A [Private database](/databases/private) has no public address, so this is the only way to reach it.
+
+### Turned on automatically
+
+When an app deploys, Pxxl checks its variables. If one contains a database's private address (`<id>.db.pxxl.internal` or `<id>-pool.db.pxxl.internal`, written out or through a `${{name.KEY}}` reference), or a database is linked to the app, and the app has private networking off:
+
+- **Same workspace and environment:** Pxxl turns private networking on and the deployment carries on. The build log says `Private networking turned on for this app so it can reach <database>.`
+
+  <Frame caption="The first line of the build log when a deploy turns private networking on.">
+    <img src="/images/networking/private-networking-auto-log.jpeg" alt="A build log whose first line reads: Private networking turned on for this app so it can reach postgres." />
+  </Frame>
+- **The database belongs to another team or account, or to another environment:** the deployment stops before it builds, with a message saying why. Use the database's public URL, or a database from the app's own workspace and environment.
+- **Another app already uses this app's private name:** the deployment stops and asks you to rename one of them.
+
+An app that already has private networking on isn't checked. You can still turn it off afterwards; it comes back on at the next deployment while the app uses a private database address.
+
 ## The name
 
-The name comes from the project name:
+A project's private name comes from the project name:
 
 - lowercased,
 - every run of characters other than `a-z`, `0-9` and `-` becomes one `-`,
@@ -69,20 +149,24 @@ The name comes from the project name:
 
 Names must be unique within a workspace and environment. If two projects would get the same name, turning it on fails with "already uses X.pxxl.internal. Rename one of them first." Rename one in [Settings > General](/projects/settings#general).
 
+A database's private name is its ID, not its name: `k3x9q2.db.pxxl.internal`. Renaming the database doesn't change it.
+
 ## Who can reach whom
 
-- Only projects in the **same workspace** and the **same environment**. A team's projects form one workspace; your personal projects (not in any team) form another.
+- Only projects and databases in the **same workspace** and the **same environment**. A team's projects form one workspace; your personal projects (not in any team) form another.
 - Never across accounts or teams.
+- The calling app needs private networking on. A project it calls needs it on too. A database doesn't.
 
 ## What it supports
 
-- **HTTP on port 80** only. Call `http://<name>.pxxl.internal` without a port. Pxxl sends the request to whatever port the target serves on.
-- App-to-app traffic is HTTP. Databases are the exception: an app with private networking on connects to a database's private address, `<id>.db.pxxl.internal`, on the engine's own port. See [Private databases](/databases/private).
+- **Apps: HTTP on port 80** only. Call `http://<name>.pxxl.internal` without a port. Pxxl sends the request to whatever port the target serves on.
+- **Databases: the engine's own protocol and port**, at `<id>.db.pxxl.internal`.
+- It isn't a general TCP network: an app can't open a raw TCP connection to another app.
 - No HTTPS is needed: the traffic never leaves Pxxl.
 
 ## Limits
 
-Per calling project:
+Per calling project, for calls to other projects:
 
 | Plan | Requests per minute | Transfer per month |
 | --- | --- | --- |
@@ -99,6 +183,14 @@ Over a limit, calls get `429` with a `Retry-After` header. **Networking > Privat
 
 ## Errors
 
+### The name doesn't resolve
+
+`getaddrinfo ENOTFOUND api.pxxl.internal`, `no such host`, `Name or service not known` or `could not translate host name` mean the **calling** app has private networking off, or hasn't been redeployed since you turned it on. Turn it on in **Networking > Private networking > Settings** and redeploy the app.
+
+For a database, redeploy the app: the deployment turns private networking on for you. If it still fails, check the ID in the address, and that the database is in the same workspace and environment as the app.
+
+### Refused calls between apps
+
 Pxxl answers refused calls itself, with a body that starts with `pxxl private network:` and says why.
 
 | Status | Meaning | Fix |
@@ -114,13 +206,16 @@ If a project's server doesn't support private networking yet, the section says s
 ## Where to go next
 
 <CardGroup cols={2}>
+  <Card title="Private databases" icon="lock" href="/databases/private">
+    Databases with no public address, reached only from your apps.
+  </Card>
+  <Card title="Variable references" icon="link" href="/deploy/variable-references">
+    Read a database's private URL without copying it.
+  </Card>
   <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">
     Reach a private app from your Cloudflare account.
   </Card>
   <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
     Every Networking section.
-  </Card>
-  <Card title="Private databases" icon="database" href="/databases/private">
-    Reach your databases without the public internet.
   </Card>
 </CardGroup>

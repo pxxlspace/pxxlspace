@@ -91,7 +91,7 @@ The value field on **Secrets** has a picker for Vault secrets and other services
 - Names start with a letter or `_`, then letters, numbers, and `_`. Up to 256 characters.
 - Values can be up to 32,768 characters.
 - **Bulk Edit** strips one pair of quotes around a value.
-- No names are reserved. You can override `PORT` and most variables Pxxl sets (see below).
+- No names are reserved. You can override `PORT` and most [variables Pxxl sets](/deploy/pxxl-variables).
 
 ## From the CLI
 
@@ -127,83 +127,7 @@ At runtime your variables always beat the defaults built into the image.
 
 ## Variables Pxxl sets
 
-### Every project
-
-These are saved as normal variables when the project is created. You can see and edit them in **Secrets**.
-
-| Name | Example | Meaning |
-| --- | --- | --- |
-| `PORT` | `3000` | The port your app must listen on. |
-| `EXPOSE_PORT` | `3000` | Same as `PORT`. |
-| `PXXL_ENV` | `production` | The environment name. |
-
-### Defaults in the running app
-
-Set only if you haven't set them yourself:
-
-| Name | Example | Meaning |
-| --- | --- | --- |
-| `HOST`, `LISTEN_HOST`, `SERVER_HOST` | `0.0.0.0` | Listen on all interfaces. |
-| `LISTEN_PORT`, `SERVER_PORT` | `3000` | Same as `PORT`, for frameworks that read these. |
-| `ASPNETCORE_URLS`, `DOTNET_URLS` | `http://0.0.0.0:3000` | .NET listen address. |
-| `QUARKUS_HTTP_HOST`, `QUARKUS_HTTP_PORT` | `0.0.0.0`, `3000` | Quarkus. |
-| `MICRONAUT_SERVER_HOST`, `MICRONAUT_SERVER_PORT` | `0.0.0.0`, `3000` | Micronaut. |
-| `ROCKET_ADDRESS`, `ROCKET_PORT` | `0.0.0.0`, `3000` | Rust Rocket. |
-| `PXXL_PLAN_LANGUAGE`, `PXXL_PLAN_FRAMEWORK`, `PXXL_PLAN_PACKAGE_MANAGER`, `PXXL_PLAN_RUNTIME` | `nextjs` | What Pxxl detected. |
-| `PYTHONUNBUFFERED`, `PYTHONDONTWRITEBYTECODE` | `1` | Python apps. Logs show up straight away. |
-
-### Framework defaults at build time
-
-| Name | When | Meaning |
-| --- | --- | --- |
-| `NEXT_TELEMETRY_DISABLED=1` | Next.js | Turns off the telemetry notice. |
-| `NITRO_PRESET=node-server`, `NITRO_HOST=0.0.0.0` | TanStack Start | Builds a Node server. |
-| `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | Laravel, if unset | Safe defaults. |
-| `APP_KEY` | Laravel, if unset | A generated key. Set your own to keep it stable. |
-
-### When you attach a database
-
-Choosing **Add DATABASE_URL** saves `DATABASE_URL` as a secret **global** variable, for example `postgresql://user:pass@host:5432/db`. A project-level `DATABASE_URL` overrides it.
-
-### Functions
-
-[Functions](/deploy/functions) deploys get these. They always replace a variable with the same name.
-
-| Name | Example | Meaning |
-| --- | --- | --- |
-| `PXXL_FUNCTION_TIMEOUT_SECONDS` | `10` | Time limit per request. |
-| `PXXL_FUNCTION_CONCURRENCY` | `10` | Requests at once. |
-| `PXXL_FUNCTION_MAX_BODY_BYTES` | `4194304` | Largest request body. |
-| `PXXL_FUNCTION_POLICY_JSON` | `{"timeoutSeconds":10,...}` | All limits as JSON. |
-| `PXXL_DEPLOYMENT_ID` | `cm3x...` | The deployment id. |
-
-### Multiple services in one container
-
-Each service process gets its own `PORT`, `EXPOSE_PORT`, `LISTEN_PORT`, `SERVER_PORT`, and `HOST=0.0.0.0`. These can't be overridden for that process.
-
-### WordPress
-
-WordPress projects get `WORDPRESS_DB_HOST`, `WORDPRESS_DB_NAME`, `WORDPRESS_DB_USER`, `WORDPRESS_DB_PASSWORD`, and `WORDPRESS_CONFIG_EXTRA` set for you. Your own values for these, and `MYSQL_*` or `MARIADB_*`, are ignored.
-
-### pxxl dev
-
-`pxxl dev` runs your app with the project's variables, plus:
-
-| Name | Value |
-| --- | --- |
-| `PXXL_DEV` | `1`, so your code can tell it's running locally. |
-| `PORT` | Your shell's `PORT`, else `--port`, else `3000`. The project's `PORT` isn't used. |
-
-Your shell's variables beat the project's.
-
-### What Pxxl doesn't set
-
-There's no `NODE_ENV`, `CI`, commit SHA, branch name, project id, region, or public URL variable. Set the ones you need yourself, for example:
-
-```bash
-NODE_ENV=production
-PUBLIC_URL=https://example.com
-```
+Pxxl gives your app a few variables of its own, such as `PORT`, `PXXL_APP_HOST` (its hostname) and `PXXL_PROXY_PEER` (the proxy address). See [Pxxl variables](/deploy/pxxl-variables) for all of them.
 
 ## Committed .env files
 
