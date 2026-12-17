@@ -1,0 +1,142 @@
+---
+title: "PostgreSQL extensions"
+sidebarTitle: "Extensions"
+description: "Turn PostgreSQL extensions on and off from the dashboard: pgcrypto, uuid-ossp, pg_trgm, citext, hstore, pgvector, PostGIS and more."
+---
+
+Extensions add types, functions and index methods to PostgreSQL: UUID generators, case-insensitive text, fuzzy search, vector embeddings, maps. On Pxxl you turn them on with one click on the database's **Extensions** tab. You don't need a superuser.
+
+<Frame caption="The Extensions tab: what's enabled, what you can enable, and a search box.">
+  <img src="/images/databases/extensions-list.jpeg" alt="A PostgreSQL database's Extensions tab. pg_stat_statements v1.10 is under Enabled, marked Always on. Under Available 29: bloom, btree_gin, btree_gist, citext and cube, each with a version and an Enable button." />
+</Frame>
+
+Extensions are for **PostgreSQL** only. Other engines show "This database type has no extensions."
+
+## Enable an extension
+
+<Steps>
+  <Step title="Open the Extensions tab">
+    Open the database and choose **Extensions**. The database must be **Running**.
+  </Step>
+  <Step title="Find it">
+    Scroll the **Available** list or type in **Search extensions**.
+  </Step>
+  <Step title="Choose Enable">
+    The extension moves to **Enabled** within a few seconds. Anything it needs is enabled with it: the row says **Also enables …**. For example, `earthdistance` also enables `cube`.
+  </Step>
+</Steps>
+
+Then use it straight away from your app or the SQL console:
+
+```sql
+SELECT gen_random_uuid();                       -- pgcrypto
+SELECT similarity('pxxl cloud', 'pxl cloud');   -- pg_trgm
+CREATE TABLE users (email citext UNIQUE);       -- citext
+```
+
+### Where extensions are installed
+
+Pxxl installs extensions into a schema called `extensions`, which is on every connection's search path. You call their functions and types without a prefix, as above. Your own tables stay in `public`, and dumps of `public` stay clean.
+
+If your migration tool runs `CREATE EXTENSION IF NOT EXISTS ...` itself (Prisma, Rails, Django, Drizzle and others do), it keeps working: an extension you've already enabled is skipped. If it isn't enabled yet, enable it in the dashboard first, because only extensions from the list can be installed.
+
+## Disable an extension
+
+Choose **Disable** next to an enabled extension. Pxxl first checks what uses it:
+
+- **Nothing uses it.** Choose **Disable** and it's removed.
+- **Another extension needs it**, for example `cube` while `earthdistance` is on. Disable that one first.
+- **Your tables, columns, indexes or functions use it.** Pxxl lists them under **Dropped with it**. To go ahead, type the extension's name and choose **Disable and drop**. Those objects are deleted with the extension, so take a [backup](/databases/backups#back-up-now) first.
+
+`pg_stat_statements` is always on. It powers [Monitoring and Insights](/databases/overview#insights) and can't be disabled.
+
+## Available extensions
+
+Every PostgreSQL database can enable these:
+
+| Extension | What it's for |
+| --- | --- |
+| `pgcrypto` | Hashing, encryption and random bytes, including `gen_random_uuid()` |
+| `uuid-ossp` | UUID generators such as `uuid_generate_v4()` |
+| `citext` | Case-insensitive text, handy for emails and usernames |
+| `pg_trgm` | Trigram similarity search, and fast `LIKE` / `ILIKE` indexes |
+| `fuzzystrmatch` | Soundex, Levenshtein and other string similarity functions |
+| `unaccent` | Text search dictionary that removes accents |
+| `hstore` | Key/value pairs in a single column |
+| `ltree` | Hierarchical, tree-like labels such as categories |
+| `intarray` | Functions, operators and indexes for integer arrays |
+| `isn` | ISBN, ISSN, EAN and UPC types |
+| `cube` | Multi-dimensional cube type |
+| `earthdistance` | Great-circle distances on the Earth's surface (also enables `cube`) |
+| `seg` | Line segments and floating-point intervals |
+| `btree_gin`, `btree_gist` | GIN and GiST index support for common types, including exclusion constraints |
+| `bloom` | Bloom filter index access method |
+| `tablefunc` | `crosstab` and other table functions |
+| `tcn` | Trigger that notifies listeners of table changes |
+| `lo` | Large object maintenance helpers |
+| `dict_int` | Text search dictionary for integers |
+| `intagg` | Integer aggregator and enumerator |
+| `tsm_system_rows`, `tsm_system_time` | `TABLESAMPLE` by row count or time limit |
+| `pg_buffercache`, `pg_freespacemap`, `pg_visibility`, `pg_prewarm` | Inspect and warm the buffer cache, free space map and visibility map |
+| `pgrowlocks`, `pgstattuple` | Row-level locks and tuple-level statistics |
+| `pg_stat_statements` | Query statistics. Always on. |
+
+### pgvector and PostGIS need their own image
+
+Some extensions ship only in a special PostgreSQL image. On a plain database they're listed under **Not available on this database type**, with the image they need.
+
+<Frame caption="Extensions that need the PostGIS or pgvector image.">
+  <img src="/images/databases/extensions-needs-image.jpeg" alt="The Not available on this database type list: address_standardizer, address_standardizer_data_us, postgis, postgis_raster and postgis_topology each say Needs a PostGIS database; vector says Needs a pgvector database." />
+</Frame>
+
+| Image | Extensions |
+| --- | --- |
+| **Postgres 16 with pgvector** | `vector`: vector type and similarity search for embeddings |
+| **Postgres 16 with PostGIS** | `postgis`, `postgis_topology`, `postgis_raster`, `address_standardizer`, `address_standardizer_data_us` |
+
+You pick the image when you [create the database](/databases/overview#create-a-database), and it can't be changed later. To move an existing database to pgvector or PostGIS, create a new database with that image, [download a backup](/databases/backups#download-a-backup) of the old one, and restore it into the new one.
+
+<Tip>
+For AI apps, create the database with **Postgres 16 with pgvector**, enable `vector`, and store embeddings in a `vector(1536)` column (or whatever size your model returns):
+
+```sql
+CREATE TABLE documents (id bigserial PRIMARY KEY, body text, embedding vector(1536));
+CREATE INDEX ON documents USING hnsw (embedding vector_cosine_ops);
+SELECT id, body FROM documents ORDER BY embedding <=> $1 LIMIT 5;
+```
+</Tip>
+
+## From the API
+
+```bash
+# List extensions and their state
+curl https://server.pxxl.app/api/v3/databases/<id>/extensions \
+  --header "Authorization: Bearer $PXXL_API_KEY"
+
+# Enable one
+curl --request POST https://server.pxxl.app/api/v3/databases/<id>/extensions \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"name":"pg_trgm"}'
+```
+
+## If it doesn't work
+
+| What you see | What to do |
+| --- | --- |
+| "We couldn't enable that extension. Make sure the database is running" | Start the database, wait for **Running**, and try again |
+| "This extension isn't available on Pxxl databases." | Only extensions in the lists above can be installed |
+| `permission denied to create extension` from a migration | Enable the extension on the **Extensions** tab first; the migration then skips it |
+| `function gen_random_uuid() does not exist` after changing `search_path` | Keep `extensions` in your search path, or call it as `extensions.gen_random_uuid()` |
+| `vector` or `postgis` says "Needs a … database" | Create a database with that image and move your data to it |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Databases" icon="database" href="/databases/overview">
+    Engines, images and the database page.
+  </Card>
+  <Card title="Backups" icon="box-archive" href="/databases/backups">
+    Back up before you disable an extension.
+  </Card>
+</CardGroup>

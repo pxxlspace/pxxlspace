@@ -1,6 +1,6 @@
 ---
 title: "Database backups"
-description: "Daily encrypted backups, on-demand backups, your own S3 bucket, downloads and restores."
+description: "Daily encrypted backups, point-in-time restore for PostgreSQL, your own S3 bucket, downloads and restores."
 ---
 
 Pxxl can back up a database every day and whenever you ask. Each backup is a full dump of the database, encrypted and stored in Pxxl storage or in an S3 bucket you own. You can download a backup at any time or restore it into the database.
@@ -95,6 +95,47 @@ How a restore treats the data that's already there depends on the engine:
 <Warning>
   Take a fresh backup with **Back up now** before you restore. It's your way back if you picked the wrong point in time.
 </Warning>
+
+## Point-in-time restore (PostgreSQL)
+
+Daily backups give you one recovery point a day. **Point-in-time restore** lets you go back to any second in the last few days: just before a bad migration, a wrong `DELETE`, or a deploy that corrupted data.
+
+<Frame caption="The Backup tab of a PostgreSQL database: daily backups and point-in-time restore each have their own switch.">
+  <img src="/images/databases/backup-pitr.jpeg" alt="The Backup tab: Daily backups kept 60 days in Pxxl storage with Customize and a switch, Point-in-time restore with Restore to any second in the last 14 days and a switch, and a Backups list with a Back up now button." />
+</Frame>
+
+| | |
+| --- | --- |
+| **Engines** | PostgreSQL (plain, pgvector and PostGIS images) |
+| **Plans** | Pro and Enterprise |
+| **How far back** | 7 days on Pro, 14 days on Enterprise |
+| **How it works** | Pxxl keeps a base backup and streams every change (the write-ahead log) to encrypted storage as it happens |
+
+### Turn it on
+
+On the database's **Backup** tab, turn on **Point-in-time restore**. PostgreSQL restarts once, which takes a few seconds, so open connections drop and reconnect. Pxxl then takes the first base backup. You can restore to any time after that base backup, so the window fills up over the following days.
+
+### Restore to a point in time
+
+<Steps>
+  <Step title="Choose the time">
+    On the **Backup** tab, choose **Restore** next to Point-in-time restore. In **Restore to**, pick the date and time, to the second, in your own time zone. The hint under the field shows the earliest and latest times you can pick.
+  </Step>
+  <Step title="Name the copy">
+    A point-in-time restore never changes the original database. It creates a **new database** with the data as it was at that time. Enter a **New database name**, such as `orders-before-migration`, and choose **Restore as new database**. If the copy takes you over your plan's databases, accept the extra database charge shown first.
+  </Step>
+  <Step title="Check the copy, then switch">
+    The copy shows **Restoring**, then **Running**. It has its own address and password. Connect to it, check the data, then either point your app at the copy or copy the rows you need back into the original.
+  </Step>
+</Steps>
+
+<Note>
+The restored copy is an ordinary database: it counts towards your plan's databases and, over that number, is charged like any [extra database](/databases/overview#more-databases-than-your-plan-includes). Delete it when you're done with it. Point-in-time restore isn't turned on for the copy; turn it on there if you keep it.
+</Note>
+
+### Daily backups or point-in-time restore?
+
+Use both for production data. Daily backups are files you can download and keep for weeks, in your own bucket if you like. Point-in-time restore covers the hours between them, but only for the last 7 or 14 days, and can't be downloaded.
 
 ## Keep backups in your own bucket
 

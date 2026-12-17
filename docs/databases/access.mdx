@@ -8,6 +8,14 @@ By default, anyone with a database's host, port and password can connect to it. 
 
 All of this is in the database's **Settings > Networking** and **Settings > Ownership**.
 
+<Frame caption="Settings > Networking on a public database: access, address, SSL and Allowed IPs.">
+  <img src="/images/databases/settings-networking.jpeg" alt="A database's Settings, Networking section: Access Public, the host and port, a Require SSL switch, and the Allowed IPs list." />
+</Frame>
+
+<Tip>
+If only your apps on Pxxl use the database, the strongest option is to make it **Private**: it then has no public address at all. See [Private databases](/databases/private).
+</Tip>
+
 ## Allowed IPs
 
 An allowlist makes the database refuse connections from every address that isn't on it, even with the right password.
