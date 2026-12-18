@@ -82,6 +82,7 @@
               "secrets/environment-variables",
               "secrets/variable-references",
               "secrets/vault",
+              "secrets/provider-sync",
               "secrets/pxxl-variables"
             ],
             "icon": "key"
