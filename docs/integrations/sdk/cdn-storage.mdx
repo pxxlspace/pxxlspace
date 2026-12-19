@@ -381,8 +381,6 @@ The returned asset uses the same object shape shown above and includes `publicUr
 | Space | `cdn.space()` | None | `{ space, storageName? }` |
 | Create space | `cdn.createSpace(input?)` | `name?` | `{ space, storageName? }` |
 | Proxy logs | `cdn.proxyLogs(input?)` | `limit?`, `projectId?` | Proxy log collection |
-| Edge functions | `cdn.edgeFunctions(input?)` | `projectId?`, `status?`, `limit?` | Edge function collection |
-| Create edge function | `cdn.createEdgeFunction(input)` | `name`, `projectId?`, `route?`, `runtime?`, `source?`, `status?`, `metadata?` | Created edge function |
 
 `pxxl.assets` is the same object as `pxxl.cdn`.
 
@@ -395,6 +393,5 @@ The returned asset uses the same object shape shown above and includes `publicUr
 | Access keys | `ListStorageAccessKeys`, `CreateStorageAccessKey`, `DeleteStorageAccessKey` | `list_storage_access_keys`, `create_storage_access_key`, `delete_storage_access_key` | `list_storage_access_keys`, `create_storage_access_key`, `delete_storage_access_key` |
 | CDN assets | `Summary`, `ListAssets`, `UploadAsset`, `DownloadAsset`, `DeleteAsset` | `summary`, `list_assets`, `upload_asset`, `download_asset`, `delete_asset` | `summary`, `list_assets`, `upload_asset`, `download_asset`, `delete_asset` |
 | CDN space and usage | `GetCDNSpace`, `CreateCDNSpace`, `CDNUsage`, `CDNProxyLogs` | `get_cdn_space`, `create_cdn_space`, `cdn_usage`, `cdn_proxy_logs` | `get_cdn_space`, `create_cdn_space`, `cdn_usage`, `cdn_proxy_logs` |
-| Edge functions | `ListEdgeFunctions`, `CreateEdgeFunction` | `list_edge_functions`, `create_edge_function` | `list_edge_functions`, `create_edge_function` |
 
 The `PxxlS3` helper is in Node.js only.

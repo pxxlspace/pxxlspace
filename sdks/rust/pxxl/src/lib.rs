@@ -762,23 +762,6 @@ impl PxxlClient {
         .await
     }
 
-    pub async fn list_edge_functions(
-        &self,
-        query: Option<&[(&str, &str)]>,
-    ) -> Result<Value, PxxlError> {
-        self.request(
-            Method::GET,
-            &format!("/cdn/edge-functions{}", query_string(query)),
-            None,
-        )
-        .await
-    }
-
-    pub async fn create_edge_function(&self, input: Value) -> Result<Value, PxxlError> {
-        self.request(Method::POST, "/cdn/edge-functions", Some(input))
-            .await
-    }
-
     pub async fn list_storage_buckets(&self) -> Result<Value, PxxlError> {
         self.request(Method::GET, "/storage/buckets", None).await
     }
