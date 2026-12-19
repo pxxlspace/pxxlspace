@@ -89,7 +89,7 @@ The default timeout is 10 minutes. A job uses the same memory and CPU limits as 
 A job starts from your app's current image, not from a new build. It sees what your running app sees:
 
 - the same environment variables and Vault secrets,
-- the same [volumes](/projects/scaling#volumes), mounted at the same paths,
+- the same [volumes](/projects/volumes), mounted at the same paths,
 - the same [private network](/networking/private-networking), so it reaches your databases and private services by name.
 
 Files a job writes outside a volume disappear when it finishes. A job doesn't serve traffic, so your app keeps running and serving requests while it runs.
