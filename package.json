@@ -31,9 +31,10 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test sdks/javascript/pxxl/test/*.test.mjs",
+    "test": "npm run test:docs && npm run build && node --test sdks/javascript/pxxl/test/*.test.mjs",
     "pack:dry-run": "npm pack --dry-run",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "test:docs": "node --test test/docs-links.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.0",
