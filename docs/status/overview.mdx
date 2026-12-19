@@ -1,0 +1,33 @@
+---
+title: "Status and incidents"
+description: "What status.pxxl.app shows, how we report incidents and where to read past postmortems."
+---
+
+[status.pxxl.app](https://status.pxxl.app) shows the live state of every Pxxl product: the Gateway API, the dashboard and website, deployed apps in each region, builds, databases, object storage, the CDN, Cloudflare Tunnels, WebSockets, MCP and these docs.
+
+Each region you can deploy to has its own **Apps in <region>** line. It reads **degraded** when some app servers in that region are down and **offline** when none are up.
+
+## How we report an incident
+
+1. We open an incident on the status page within minutes of the first alert and update it while we work.
+2. We resolve it when every affected app is back.
+3. For any outage longer than a few minutes we publish a postmortem here within a week, using the template below.
+
+## Postmortems
+
+- [Dec 5, 2026: sites unreachable for 7 minutes](/status/postmortem-2026-12-05)
+- [Dec 6, 2026: new connections failed for 20 minutes](/status/postmortem-2026-12-06)
+- [Dec 15, 2026: some apps in Europe Central down](/status/postmortem-2026-12-15)
+
+## Postmortem template
+
+```markdown
+# <Date>: <what customers saw>
+Duration: <start>–<end> UTC (<minutes>)
+Impact: <who was affected and how>
+## Timeline (UTC)
+## What happened
+## Why it happened
+## What we changed
+## What we are still doing
+```

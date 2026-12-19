@@ -1,0 +1,25 @@
+---
+title: "Dec 6, 2026: new connections failed for 20 minutes"
+description: "From 01:08 to 01:28 UTC new connections to Pxxl apps failed; existing connections kept working."
+---
+
+**Duration:** 01:08–01:28 UTC (20 minutes), slower responses until 01:44. **Impact:** new connections to apps failed; connections already open kept working. No data was lost.
+
+## What happened
+
+The edge proxy stopped accepting new connections, then recovered by itself.
+
+## Why it happened
+
+1. A background job that keeps wildcard certificates in sync sometimes read an incomplete list of routes and briefly removed, then restored, certificate settings. Each change caused a full reload of every route.
+2. A full reload took close to a minute. A timeout cut it off and a retry stacked a second reload on top.
+3. A memory limit on the proxy made the system throttle it during those reloads instead of letting it free memory.
+
+The Dec 5 outage had the same cause.
+
+## What we changed
+
+- The certificate sync skips incomplete route lists and backs off after a failure.
+- Routes are now compiled once and shared: a full reload takes under a second instead of nearly a minute.
+- The memory limit that throttled the proxy was removed.
+- A watchdog checks the proxy every 15 seconds and restarts it after two minutes stuck, saving diagnostics.
