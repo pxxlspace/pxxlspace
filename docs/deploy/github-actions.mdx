@@ -1,0 +1,138 @@
+---
+title: "GitHub Actions"
+description: "Deploy to Pxxl from a GitHub Actions workflow with an agent token, wait until it's live, and get its URL."
+---
+
+The **Deploy to Pxxl** action deploys a project from a workflow. Use it to deploy after your tests pass, on a schedule, from a monorepo folder, or from a repository that isn't connected to Pxxl.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise (API keys need a paid plan) |
+| **Key** | An [agent token](/account/settings#agent-tokens-and-custom-scopes) for the project, or any key with deploy access |
+| **Action** | `pxxlspace/pxxlspace/actions/deploy@main` |
+| **Outputs** | `deployment-id`, `status`, `url`, `project-id` |
+
+## Set it up
+
+<Steps>
+  <Step title="Create an agent token">
+    In the dashboard, open **Settings > Developer > API keys** and click **Create API key**. Keep **Agent token**, choose the project, and pick an expiry (up to 30 days; use **Custom scopes** with deploy **Read and write** for a longer-lived CI key). Copy the key.
+  </Step>
+  <Step title="Add it to the repository">
+    In GitHub, open the repository's **Settings > Secrets and variables > Actions** and add a secret named `PXXL_TOKEN` with the key as its value.
+  </Step>
+  <Step title="Add the workflow">
+    Create `.github/workflows/pxxl.yml`:
+
+    ```yaml
+    name: Deploy
+    on:
+      push:
+        branches: [main]
+
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - id: pxxl
+            uses: pxxlspace/pxxlspace/actions/deploy@main
+            with:
+              token: ${{ secrets.PXXL_TOKEN }}
+              project-id: proj_xxxxxxxxxxxxxxxxxxxx
+          - run: echo "Live at ${{ steps.pxxl.outputs.url }}"
+    ```
+  </Step>
+  <Step title="Push">
+    The job starts the deployment, waits until it is live, and writes a summary with the deployment and URL. If the build fails, the step fails with the error code, the failing line and a hint.
+  </Step>
+</Steps>
+
+If the folder is linked with [`pxxl link`](/cli/commands#set-up-a-project) and `pxxl.toml` is committed, you can leave out `project-id`.
+
+## How it deploys
+
+| `mode` | What happens |
+| --- | --- |
+| `auto` (default) | A project connected to this GitHub repository is rebuilt from Git **at the commit that triggered the workflow**. Any other project gets the folder uploaded. |
+| `redeploy` | Always rebuild from the project's Git repository (its branch head, or this commit when it's the same repository). |
+| `upload` | Always zip `working-directory` and upload it, like `pxxl deploy`. Use this to ship files your workflow built. |
+
+Uploads include the files Git sees (tracked and untracked, minus `.gitignore`), never `.git`, `node_modules` or local env files such as `.env` and `.env.local`. The limit is 100 MB.
+
+<Tip>
+For a project connected to GitHub, turn off **Auto deploy** in the project's Git settings if you deploy from the workflow instead; otherwise every push deploys twice.
+</Tip>
+
+## Inputs
+
+| Input | Default | |
+| --- | --- | --- |
+| `token` | required | The API key or agent token. Always pass it from a secret. |
+| `project-id` | from `pxxl.toml` | The project to deploy. |
+| `mode` | `auto` | `auto`, `redeploy` or `upload`. |
+| `working-directory` | `.` | Folder to upload and to read `pxxl.toml` from. |
+| `wait` | `true` | Wait for the result and fail the step if the deployment fails. `false` returns as soon as it starts. |
+| `timeout-minutes` | `30` | How long to wait. |
+| `message` | the workflow and commit | Shown on the deployment in Pxxl. |
+
+## Examples
+
+Deploy only after tests pass:
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm test
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pxxlspace/pxxlspace/actions/deploy@main
+        with:
+          token: ${{ secrets.PXXL_TOKEN }}
+          project-id: proj_xxxxxxxxxxxxxxxxxxxx
+```
+
+Build in the workflow and upload the output of one app in a monorepo:
+
+```yaml
+      - run: npm ci && npm run build --workspace apps/docs
+      - uses: pxxlspace/pxxlspace/actions/deploy@main
+        with:
+          token: ${{ secrets.PXXL_TOKEN }}
+          project-id: proj_xxxxxxxxxxxxxxxxxxxx
+          mode: upload
+          working-directory: apps/docs/dist
+```
+
+Comment the URL on a pull request:
+
+```yaml
+      - id: pxxl
+        uses: pxxlspace/pxxlspace/actions/deploy@main
+        with:
+          token: ${{ secrets.PXXL_TOKEN }}
+          project-id: proj_xxxxxxxxxxxxxxxxxxxx
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: `Deployed: ${{ steps.pxxl.outputs.url }}` })
+```
+
+## When it fails
+
+| Message | Fix |
+| --- | --- |
+| `The token is invalid or expired` | Create a new key and update the `PXXL_TOKEN` secret. Agent tokens expire after at most 30 days. |
+| `The token can't deploy this project` | The key is limited to another project or lacks deploy access. |
+| `Deploying with an API key needs a paid plan` | Upgrade to Plus or above. |
+| `Project not found` | Check `project-id` and that the key's account owns or can see it. |
+| `Deployment failed (BUILD_FAILED)` | The build broke. The step shows the failing line; [errors and exit codes](/cli/errors) lists every code. |
+| `Stopped waiting after N minutes` | The deployment is still going. Raise `timeout-minutes`, or check it in the dashboard. |
+
+Other CI systems (GitLab, CircleCI, Bitbucket) can deploy with the [CLI](/cli/commands) and the same key in `PXXL_API_KEY`.

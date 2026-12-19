@@ -67,6 +67,7 @@
               "deploy/sources",
               "deploy/builds",
               "deploy/previews",
+              "deploy/github-actions",
               "deploy/rollbacks",
               "deploy/frameworks",
               "deploy/monorepos",
