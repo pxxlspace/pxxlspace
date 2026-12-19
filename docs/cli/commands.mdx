@@ -163,6 +163,8 @@ pxxl curl /api/users -X POST -d '{"name":"Ada"}'
 
 ## Jobs
 
+The jobs commands and the `cron --command` flags need CLI 0.8.0 or later.
+
 | Command | What it does |
 | --- | --- |
 | `pxxl run "<command>"` | Run a command once in a new container of the linked project's app and stream its output. Exits with the job's exit code. Ctrl+C cancels the job. |
