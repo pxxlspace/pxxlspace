@@ -826,6 +826,11 @@ async function deploy(client: PxxlClient, args: string[]) {
  * --project is given, deploys it, and waits (unless --detach). Never prompts
  * with --yes, so agents and CI can use it.
  */
+function upProjectName(cwd: string): string {
+  const name = basename(cwd).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return name || "app";
+}
+
 async function up(client: PxxlClient, args: string[]) {
   const cwd = resolve(flagValue(args, "--dir") || ".");
   const saved = await readPxxlToml(cwd);
@@ -836,6 +841,8 @@ async function up(client: PxxlClient, args: string[]) {
   const deployArgs = args.filter((arg) => arg !== "--detach" && arg !== "--project" && arg !== projectId);
   if (args.includes("--detach")) deployArgs.push("--no-wait");
   if (!deployArgs.includes("--yes")) deployArgs.push("--yes");
+  // First run in a folder: name the new project after the folder.
+  if (!projectId && !saved.projectId && !saved.name && !flagValue(args, "--name")) deployArgs.push("--name", upProjectName(cwd));
   return deploy(client, deployArgs);
 }
 

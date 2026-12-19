@@ -91,9 +91,11 @@ test("pxxl help lists run and up", () => {
 
 test("pxxl up --project links the folder, uploads it, waits and prints one JSON result", async () => {
   let polls = 0;
+  const names = [];
   const outcome = { status: "ready" };
   const { server, seen, url } = await fakeGateway((req) => {
     if (req.method === "GET" && req.url.startsWith("/api/v3/cli/projects/proj_1")) return { json: { project: { id: "proj_1", name: "shop", domain: "shop.pxxl.click" } } };
+    if (req.method === "POST" && req.url === "/api/v3/projects/spacedrop") { req.on("data", (chunk) => { const m = /name="name"\r\n\r\n([^\r]*)/.exec(chunk.toString("latin1")); if (m) names.push(m[1]); }); }
     if (req.method === "POST" && req.url === "/api/v3/projects/spacedrop") return { status: 201, json: { success: true, projectId: "proj_1", deploymentId: "dep_1", domainName: "shop.pxxl.click" } };
     if (req.url.startsWith("/api/v3/cli/deployments/dep_1")) { polls += 1; return { json: { id: "dep_1", projectId: "proj_1", status: polls < 2 ? "building" : outcome.status, error: outcome.status === "failed" ? { code: "BUILD_FAILED", message: "npm run build exited 1", phase: "build" } : undefined } }; }
     return { status: 404, json: { message: "not found" } };
@@ -114,6 +116,12 @@ test("pxxl up --project links the folder, uploads it, waits and prints one JSON 
     const failed = await spawnAsync(["up", "--json", "--dir", dir], env);
     assert.equal(failed.status, 6, failed.stderr + failed.stdout);
     assert.equal(JSON.parse(failed.stdout).error.code, "BUILD_FAILED");
+
+    const fresh = mkdtempSync(join(tmpdir(), "My Shop_"));
+    writeFileSync(join(fresh, "index.html"), "<h1>new</h1>");
+    const created = await spawnAsync(["up", "--detach", "--json", "--dir", fresh], env);
+    assert.equal(created.status, 0, created.stderr + created.stdout);
+    assert.match(names.at(-1) || "", /^my-shop-/);
 
     const detached = await spawnAsync(["up", "--detach", "--json", "--dir", dir], env);
     assert.equal(detached.status, 0);
