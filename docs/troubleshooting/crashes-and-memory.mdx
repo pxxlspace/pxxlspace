@@ -1,0 +1,93 @@
+---
+title: "Crashes and out of memory"
+description: "Your app built but won't start, keeps restarting, was rolled back, or ran out of memory: what each message means and how to fix it."
+---
+
+The build worked, but the app doesn't stay up. Pxxl tells you in the deployment's log, on the project's timeline (**Crashed**, **Out of memory**), and by [crash alert](/projects/crash-alerts) email.
+
+| Code | What happened | Go to |
+| --- | --- | --- |
+| `HEALTH_CHECK_FAILED` | The app started but never answered on its port or health path. | [It never answers on its port](#it-never-answers-on-its-port) |
+| `DEPLOY_FAILED` | The app couldn't be started. | [It stops while starting](#it-stops-while-starting) |
+| `APP_CRASHED` | The app exited after it went live. | [It crashes after going live](#it-crashes-after-going-live) |
+| Out of memory | The app used all the memory its size allows. | [Out of memory](#out-of-memory) |
+
+## Read the logs first
+
+Open the project, then **Observability**, and set **Source** to **Runtime**. When an app stops during start-up, the deploy log also shows *Your app's output before it was stopped:* followed by its last lines. *Your app printed nothing before it was stopped.* means it died before writing anything: check the start command.
+
+## It never answers on its port
+
+```text
+the application did not respond on its port before the startup timeout. Check the start command, the listening port, and the startup logs below.
+```
+
+Pxxl waits up to 5 minutes for the app to accept connections. The usual causes:
+
+- **Listening on `localhost`.** Listen on `0.0.0.0` (all interfaces), not `127.0.0.1`.
+- **Wrong port.** Read the port from the `PORT` variable. Pxxl also detects the port the app opens and logs *Detected port 8080*. If it picked the wrong one, set the port in **Settings**. See [Your app must listen on PORT](/deploy/builds#your-app-must-listen-on-port).
+- **Slow start-up.** Migrations or cache warm-up before `listen()` count against the timeout. Start the server first, or move migrations to a [pre-deploy command](/troubleshooting/deployments#pre-deploy-command-failed) or a [job](/projects/jobs).
+- **HTTP health check on the wrong path.** Under **Settings > Application health check**, an HTTP check must return the **Expected status** exactly, within 2 seconds per try. Fix the path, or turn **Check an HTTP endpoint** off to use the default connection check. Changes need a redeploy.
+
+## It stops while starting
+
+```text
+Your app keeps stopping during startup: it was restarted 2 times.
+```
+
+The process exits soon after it starts. Read the output under *Your app's output before it was stopped:*.
+
+| Exit code | Usually means | Fix |
+| --- | --- | --- |
+| `0` | The start command finished: it built or printed something and returned. | Start a long-running server, not a build or a one-off script. For a background worker, make it loop. |
+| `1` | An uncaught error: a missing variable, a failed database connection, a syntax error. | Read the stack trace; add missing variables and redeploy. |
+| `126` | The start file isn't executable. | `chmod +x` it and commit, or start it with `sh script.sh`. |
+| `127` | Command not found. | The binary isn't installed in the image, or the path is wrong. Check the start command and dependencies. |
+| `137` | Killed for using too much memory. | See [Out of memory](#out-of-memory). |
+
+## It crashes after going live
+
+Pxxl watches a new version for 25 seconds after traffic moves to it. If it exits or restarts in that time, traffic goes back to the previous deployment:
+
+```text
+Rolled back: the new container exited (exit code 1) 12s after traffic switched to it. Traffic is back on the previous deployment.
+```
+
+Your site stays up on the old version. Fix the crash in the new code and deploy again.
+
+Later crashes restart the app automatically. Each one sends a [crash alert](/projects/crash-alerts) (*my-app crashed. Your app's process exited unexpectedly with exit code 1.*), at most one per project each hour. If it keeps crashing, it's in a crash loop: read **Runtime** logs around the times on the timeline.
+
+## Out of memory
+
+```text
+my-app ran out of memory
+Your app used all the memory its size allows and was stopped. Choose a larger size or lower its memory use.
+```
+
+At start-up the message is *Your app ran out of memory while starting and was stopped.* The timeline shows **Out of memory**, and the exit code is `137`.
+
+To fix it:
+
+1. **Give it more memory.** Open **Compute & Scaling > Resources** and choose a larger size. Free apps get 0.5 GB; paid plans can go larger.
+2. **Lower its memory use.**
+   - Node: cap the heap just under the size, for example `NODE_OPTIONS=--max-old-space-size=768` for 1 GB.
+   - Python: fewer workers (`gunicorn --workers 2`), or smaller batches.
+   - Java: `-XX:MaxRAMPercentage=75`.
+   - Stream large files and query results instead of loading them whole.
+3. **Look for a leak.** Memory that climbs steadily between deploys in **Observability** and then drops on each restart is a leak, not a size problem.
+
+A build that runs out of memory is different: see [The build ran out of memory](/troubleshooting/builds#the-build-ran-out-of-memory).
+
+## Shutting down cleanly
+
+On each deploy or restart, Pxxl lets open requests finish, then sends `SIGTERM`, then `SIGKILL` when the grace period ends (default 30 seconds; Plus and Pro up to 120, Enterprise 300). Handle `SIGTERM` to close database connections and finish work. See [Graceful shutdown](/projects/graceful-shutdown).
+
+## Still stuck
+
+Email [help@pxxl.app](mailto:help@pxxl.app) with the project name, the deployment ID and the time of the crash.
+
+## Related
+
+- [Crash alerts](/projects/crash-alerts)
+- [Scaling and resources](/projects/scaling)
+- [Deployment issues](/troubleshooting/deployments)

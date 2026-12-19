@@ -1,0 +1,67 @@
+---
+title: "WebSockets"
+description: "Fix WebSocket and Socket.IO problems on Pxxl: connections refused, dropped after 100 seconds or on deploy, several instances, and what each close reason in Connection history means."
+---
+
+WebSockets work on every Pxxl app that runs a server. Most problems are one of these.
+
+## WebSockets are off (426)
+
+```text
+WebSockets are off
+WebSocket connections aren't enabled for app.example.com. The owner can turn them on in domain settings.
+```
+
+Turn on **Networking > WebSockets > Allow WebSockets** for the project (or **HTTPS and WebSockets** in the domain's settings), then reconnect. Static sites don't run a server, so they can't take WebSocket connections: deploy the socket server as its own project.
+
+## The connection fails straight away
+
+- **Wrong URL scheme.** Use `wss://` on HTTPS pages. Browsers block `ws://` from an HTTPS page.
+- **Wrong path.** Socket.IO connects to `/socket.io/`. If your server mounts it elsewhere, set the same `path` on the client.
+- **The app isn't listening on its port.** The socket server must share the app's `PORT`, or be the app. A second port inside the container isn't reachable.
+- **The app is down or restarting.** The upgrade then gets an error page instead of a socket. Check [Crashes and out of memory](/troubleshooting/crashes-and-memory).
+
+## Connections drop after about 100 seconds
+
+On the standard edge, an idle connection is closed after about 100 seconds without traffic. Send a ping every 30–60 seconds from the client or the server. Socket.IO and most libraries do this by default; for raw `ws`, set an interval that calls `ws.ping()`.
+
+## Connections drop on every deploy
+
+A deploy replaces your app's container, so its open sockets close. Reconnect on close, with a backoff (1 s, 2 s, 4 s… up to 30 s) and a little randomness so all clients don't come back at once. Socket.IO reconnects automatically.
+
+If your users can't tolerate a reconnect, use [persistent connections](/domains/persistent-connections) (Pro and Enterprise): connections on chosen custom domains stay open through your deploys and Pxxl's own updates.
+
+## Several instances (Socket.IO)
+
+With [replicas or autoscaling](/projects/scaling), requests are spread across instances with no sticky sessions. Socket.IO's HTTP long-polling sends each request of one session to a possibly different instance, which fails with `Session ID unknown` or `400`.
+
+- Use the WebSocket transport only on the client: `io(url, { transports: ["websocket"] })`.
+- Share rooms and broadcasts across instances with an adapter, such as the Redis adapter on a [managed Redis](/databases/overview).
+- Keep session state in Redis or your database, not in memory.
+
+## Connection limits (persistent connections)
+
+Persistent connections include 2,000 open connections per project on Pro and 20,000 on Enterprise. Pxxl emails at 80% and 100%. Above the allowance plus 10%, new connections are refused (**Refused at limit** in the history). Extra connections are sold in blocks of 5,000; see [Persistent connections](/domains/persistent-connections). Or close idle sockets sooner.
+
+## Close reasons in Connection history
+
+With persistent connections, **Networking > Persistent connections > Connection history** lists each closed connection with its reason, close code, duration and data sent.
+
+| Reason | Meaning | What to do |
+| --- | --- | --- |
+| **Client closed** | The client sent a close frame. | Nothing. Normal. |
+| **Client dropped** | The client went away without closing, for example lost network or a sleeping laptop. | Normal on mobile. Ping regularly and reconnect. |
+| **App closed** | Your app sent a close frame. | Check your server's close logic and the close code. |
+| **App dropped** | Your app's side ended without a close frame: it crashed or restarted. | Check [crashes](/troubleshooting/crashes-and-memory) at that time. |
+| **Redeploy** | The app was redeployed. | Expected; clients should reconnect. |
+| **Runtime restart** | Many connections across apps closed at once on Pxxl's side. | Clients reconnect; if you see it often, contact support. |
+| **Edge restart** / **Edge reload** | Pxxl's connection edge restarted or reloaded. | Clients reconnect; check [status.pxxl.app](https://status.pxxl.app). |
+| **Refused at limit** | The project was at its connection limit. | See [Connection limits](#connection-limits-persistent-connections). |
+| **Upgrade failed** | The app answered the upgrade with an error instead of a socket, often because it was down. | Check the app's logs and health. |
+| **Unknown** | No reason was recorded. | Look at the close code and the app's logs. |
+
+## Related
+
+- [Persistent connections](/domains/persistent-connections)
+- [Proxy and security](/troubleshooting/proxy-security#websockets)
+- [Project networking](/networking/edge-settings#websockets)
