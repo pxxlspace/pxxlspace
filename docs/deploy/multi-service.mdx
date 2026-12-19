@@ -1,0 +1,95 @@
+---
+title: "Multi-service apps"
+description: "Run a frontend, an API, workers and databases together on Pxxl: services in one project, separate projects on a private network, or several apps on one domain."
+---
+
+Most products are more than one process: a web app, an API, a background worker, a database. Pxxl gives you three ways to run them together. Pick by how the parts are released and who owns them.
+
+| You have | Use | Plan |
+| --- | --- | --- |
+| Apps in one repository that ship together (web + API, API + worker) | [Services in one project](#services-in-one-project) | Plus and up |
+| Apps that deploy on their own schedule, or live in different repositories | [Separate projects on a private network](#separate-projects-on-a-private-network) | Every plan |
+| Several frontends that should appear as one site on one domain | [Microfrontends](/deploy/microfrontends) | Plus and up |
+
+Databases, Redis and vector stores are [managed databases](/databases/overview), not services you run yourself. Create them once and reference their connection URL from each service.
+
+## Services in one project
+
+One project, one repository, one deploy history. Each service has its own folder, commands, port and route, and a push builds and deploys them all.
+
+<Steps>
+  <Step title="Add the services">
+    When you create the project, turn on **Multiple Services** under **Additional build settings**. If Pxxl detects a monorepo, choose **Add all as microservices**.
+  </Step>
+  <Step title="Set each service">
+    Give each one an alias (`web`, `api`, `worker`), its base directory, a type (`web`, `api`, `worker` or `cron`), its port, and whether its route is public or private.
+  </Step>
+  <Step title="Fine-tune in pxxl.toml (optional)">
+    ```toml pxxl.toml
+    [services.web]
+    baseDirectory = "apps/web"
+    port = 3000
+
+    [services.api]
+    baseDirectory = "apps/api"
+    port = 3001
+    ```
+    `[services.*]` blocks change services you've already added; they don't create new ones.
+  </Step>
+</Steps>
+
+- **At most 15 services** per project.
+- Each service has its own build cache, port and domain.
+- A worker with a private route runs with the project but has no public URL.
+
+Full examples (Turborepo, API + worker) are on [Monorepos](/deploy/monorepos#several-apps-in-one-project).
+
+<Note>
+  Services in one project are built from each service's folder with Pxxl's builders. A separate `Dockerfile` in each service folder isn't used for that service yet, and `docker-compose.yml` files aren't read. To run a service from its own Dockerfile or image, make it a separate project (below).
+</Note>
+
+## Separate projects on a private network
+
+Make each part its own project, each with its own [base directory](/deploy/monorepos#one-app-in-a-subfolder), Dockerfile or [Docker image](/deploy/sources). They deploy, scale and roll back on their own, and talk to each other privately.
+
+<Steps>
+  <Step title="Create one project per service">
+    Point each project at the same repository with a different base directory, or at different repositories or images.
+  </Step>
+  <Step title="Turn on private networking">
+    In each project that should be reachable, turn on [private networking](/networking/private-networking) and redeploy. It gets a private address such as `http://api-a1b2c3.pxxl.internal`, reachable only from your own projects.
+  </Step>
+  <Step title="Point services at each other">
+    Set the other service's address in a variable, for example `API_URL=http://api-a1b2c3.pxxl.internal`, or use a [variable reference](/secrets/variable-references) so it follows the service if it changes.
+  </Step>
+</Steps>
+
+Private addresses take HTTP on port 80 and never leave Pxxl's network. Keep only the services users should reach on a public domain.
+
+## Share configuration
+
+- **One value for many services:** [shared variables](/secrets/variable-references#shared-variables) belong to the workspace.
+- **One service's value in another:** a [variable reference](/secrets/variable-references).
+- **A database URL in every service:** a [database reference](/secrets/variable-references#database-values), so a password reset reaches every service on its next deploy.
+
+## Domains
+
+Each public service gets its own `*.pxxl.app` address. Attach your own domain to the service that should get the traffic, for example `app.example.com` to `web` and `api.example.com` to `api`. To serve several apps under one domain by path (`/`, `/docs`, `/dashboard`), use [Microfrontends](/deploy/microfrontends).
+
+## Which to choose
+
+| | Services in one project | Separate projects |
+| --- | --- | --- |
+| Deploys | Together, from one push | Each on its own |
+| Rollback | All services together | One at a time |
+| Build | Pxxl builders per folder | Builder, Dockerfile or image per project |
+| Scaling and size | Shared by the project | Set per project |
+| Talking to each other | Private route or private networking | Private networking |
+| Free plan | One service only | Yes |
+
+## Related
+
+- [Monorepos](/deploy/monorepos)
+- [Private networking](/networking/private-networking)
+- [Variable references](/secrets/variable-references)
+- [Microfrontends](/deploy/microfrontends)
