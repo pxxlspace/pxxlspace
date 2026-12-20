@@ -1,0 +1,262 @@
+---
+title: Dockerfile rules
+sidebarTitle: "Dockerfile rules"
+description: What the Pxxl builder supports in a Dockerfile, the rules it checks, and how to rewrite a line it rejects.
+---
+
+
+Pxxl builds your Dockerfile in an isolated builder. It supports nearly all of
+the Dockerfile syntax you use day to day. A few instructions are not
+supported because they would weaken the isolation between builds.
+
+The builder checks the whole Dockerfile before it starts and lists every line
+it can't build at once. Each problem looks like this:
+
+```text
+Dockerfile line 7: RUN npm run build
+Rule: run-after-non-root-user — the Pxxl builder runs every RUN as root, so a RUN after `USER node` (line 6) cannot run as that user
+Suggested rewrite: Move this RUN above `USER node`. …
+Details: https://docs.pxxl.app/deploy/dockerfile-rules#run-after-non-root-user
+```
+
+Find the rule below by its id, apply the rewrite, and deploy again. These are
+problems in the Dockerfile, so the deployment is marked as a configuration
+issue rather than a Pxxl error.
+
+## What's supported
+
+- `FROM` (with `AS name`, global `ARG`s, earlier stages, and `--platform`,
+  which is accepted but ignored because images are built for linux/amd64)
+- `ARG`, `ENV`, `WORKDIR`, `USER`, `CMD`, `ENTRYPOINT`, `EXPOSE`, `LABEL`,
+  `STOPSIGNAL`, `HEALTHCHECK`, `VOLUME`
+- `COPY` and `ADD` from the build context, `COPY --from=<stage>` and
+  `COPY --from=<public image>`
+- `ADD https://…` with optional `--checksum=sha256:…` and `--chmod`
+- `RUN`, including `--mount=type=cache,target=…` and
+  `--mount=type=secret,id=…`
+- `BUILDPLATFORM`, `TARGETPLATFORM`, `TARGETOS` and `TARGETARCH` are
+  predefined (`linux/amd64`, `linux`, `amd64`)
+
+## Build secrets
+
+Use `RUN --mount=type=secret` for tokens a build step needs, such as a
+private npm registry token. The secret's value is the project environment
+variable with the same name as `id`.
+
+```dockerfile
+# NPM_TOKEN is a project environment variable
+RUN --mount=type=secret,id=NPM_TOKEN,env=NPM_TOKEN npm ci
+
+# As a file: /run/secrets/npmrc by default, or target=
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+```
+
+- `env=NAME` exports the value as `NAME` for this RUN only.
+- Without `env=`, or with `target=`, the value is written to a file (mode
+  0400) at `target`, or at `/run/secrets/<id>` by default. The file only
+  exists while the RUN runs. If the image already had a file at that path, it
+  is put back afterwards.
+- `required=true` stops the build when the variable is missing. Without it,
+  the RUN still runs, but there's no secret file or variable.
+- Secret values are never stored in the image, its layers or the build cache.
+  Pxxl never prints them in the build log. If your command prints a secret,
+  it will appear in the log, so don't echo it.
+- Values come from environment variables only. `source=`/`src=` is not
+  supported.
+
+## Downloading files with ADD
+
+`ADD https://example.com/tool.tar.gz /opt/` downloads the file and keeps its
+name (`/opt/tool.tar.gz`). A destination without a trailing `/` is used as
+the file name. Downloads:
+
+- use HTTPS only, and only from public internet addresses (redirects
+  included)
+- must finish within 15 seconds and be at most 200 MiB
+- get mode 0600 unless you add `--chmod=755`
+- are checked against `--checksum=sha256:<hash>` when you give one (strongly
+  recommended)
+- are not unpacked. ADD of a URL keeps the file as it is, like Docker does.
+
+## Rules
+
+### heredoc
+**Fails:** `RUN <<EOF` … `EOF` (and `COPY`/`ADD` heredocs).
+**Why:** heredocs are not supported by the Pxxl builder.
+**Rewrite:** put the script in your repository and run it, or chain the commands.
+```dockerfile
+COPY scripts/setup.sh /tmp/setup.sh
+RUN sh /tmp/setup.sh
+```
+
+### unsupported-instruction-shell
+**Fails:** `SHELL ["/bin/bash", "-c"]`
+**Why:** every RUN runs with `/bin/sh -c`.
+**Rewrite:** call the shell you need inside the RUN.
+```dockerfile
+RUN bash -c 'set -o pipefail && curl -fsSL https://example.com/install.sh | bash'
+# or exec form
+RUN ["bash", "-c", "source ~/.profile && make"]
+```
+
+### unsupported-instruction-onbuild
+**Fails:** `ONBUILD RUN npm ci`
+**Why:** the image is deployed, never used as a base for another build, so ONBUILD triggers would never run.
+**Rewrite:** write the instruction directly: `RUN npm ci`.
+
+### unsupported-instruction-maintainer
+**Fails:** `MAINTAINER Jane <jane@example.com>`
+**Why:** MAINTAINER is deprecated in Docker.
+**Rewrite:** `LABEL maintainer="Jane <jane@example.com>"`
+
+### unknown-instruction
+**Fails:** a misspelt or unknown instruction, such as `COPPY . .`.
+**Rewrite:** fix the spelling. Supported: FROM, ARG, ENV, WORKDIR, COPY, ADD, RUN, USER, CMD, ENTRYPOINT, EXPOSE, LABEL, STOPSIGNAL, HEALTHCHECK, VOLUME.
+
+### instruction-before-from
+**Fails:** any instruction other than `ARG` before the first `FROM`.
+**Rewrite:** move it below `FROM <image>`.
+
+### missing-from
+**Fails:** a Dockerfile with no `FROM`.
+**Rewrite:** start with a base image, for example `FROM node:22-slim`.
+
+### from-undefined-arg
+**Fails:** `FROM node:${NODE_VERSION}-slim` with no global `ARG NODE_VERSION`.
+**Rewrite:** declare it with a default above the first FROM.
+```dockerfile
+ARG NODE_VERSION=22
+FROM node:${NODE_VERSION}-slim
+```
+
+### from-arguments
+**Fails:** extra words or unknown flags on FROM (`FROM node:22 builder`, `FROM --frobnicate node:22`), or an image name with shell characters.
+**Rewrite:** `FROM <image> [AS <name>]`, for example `FROM node:22-slim AS build`.
+
+### duplicate-stage-name
+**Fails:** two stages with the same `AS` name.
+**Rewrite:** give each stage its own name (`AS build`, `AS build-assets`).
+
+### base-image-policy
+**Fails:** a base image the Pxxl builder can't pull without logging in, or one that only exists on a machine: `localhost/…` names, image IDs, private or internal registries.
+**Why:** each build pulls its base images anonymously, so one project can never use another project's private image.
+**Rewrite:** use a public image (`FROM node:22-slim`, `FROM ghcr.io/org/image:tag` if it is public), or build the base as an earlier stage of the same Dockerfile. For private images, deploy them as a Docker image project with registry credentials.
+
+### run-after-non-root-user
+**Fails:**
+```dockerfile
+USER node
+RUN npm run build
+```
+**Why:** the Pxxl builder runs every RUN as root. `USER` still sets the user your app runs as, but it can't change the user for later RUN steps.
+**Rewrite:** do the build steps first and switch user last. If the app user needs to own files, `chown` them before `USER`:
+```dockerfile
+RUN npm ci && npm run build
+RUN chown -R node:node /app
+USER node
+CMD ["node", "server.js"]
+```
+`USER root`, `USER 0`, `USER root:root`, `USER 0:0` and `USER root:0` count as root, so a RUN after them is fine.
+
+### user-empty
+**Fails:** `USER` with no value.
+**Rewrite:** `USER node` or `USER 1000:1000`, or remove the line.
+
+### run-missing-command
+**Fails:** a RUN with only flags, such as `RUN --mount=type=cache,target=/root/.npm`.
+**Rewrite:** put the command after the flags: `RUN --mount=type=cache,target=/root/.npm npm ci`.
+
+### run-flag
+**Fails:** a RUN flag other than `--mount`, `--network` or `--security`.
+**Rewrite:** remove the flag. `--network` and `--security` are accepted but ignored, because the builder decides both.
+
+### run-mount-type
+**Fails:** `--mount=type=bind`, `type=ssh`, `type=tmpfs` (and any other type than `cache` or `secret`).
+**Rewrites:**
+- `type=bind`: COPY the files first.
+  ```dockerfile
+  COPY package.json package-lock.json ./
+  RUN npm ci
+  ```
+- `type=ssh`: clone over HTTPS with a token kept in a project environment variable:
+  ```dockerfile
+  RUN --mount=type=secret,id=GIT_TOKEN,env=GIT_TOKEN \
+      git clone https://x-access-token:$GIT_TOKEN@github.com/org/private-repo.git /src/dep
+  ```
+- `type=tmpfs`: use a scratch directory and delete it in the same RUN: `RUN mkdir -p /tmp/work && … && rm -rf /tmp/work`.
+
+### run-mount-target
+**Fails:** a cache or secret mount whose target is relative, `/`, or a path the builder uses itself (`/proc`, `/sys`, `/dev`, and paths starting with `/pxxl-`).
+**Rewrite:** use an absolute path such as `/root/.cache` or `/run/secrets/<id>`.
+
+### run-mount-secret
+**Fails:** a secret mount without `id`, with `source=`/`src=`, with an invalid `env=` name or `required=` value, or a secret value over 512 KiB.
+**Rewrite:** `RUN --mount=type=secret,id=NPM_TOKEN,env=NPM_TOKEN npm ci`, and add `NPM_TOKEN` to the project's environment variables.
+
+### run-secret-missing
+**Fails:** `--mount=type=secret,id=API_KEY,required=true` when the project has no `API_KEY` environment variable.
+**Rewrite:** add the variable in the project's environment settings, or drop `required=true` if the step can run without it.
+
+### copy-from-later-stage
+**Fails:** `COPY --from=build …` when the `build` stage comes later in the file, or is the current stage.
+**Rewrite:** move the `FROM … AS build` stage above the stage that copies from it.
+
+### copy-source-outside-context
+**Fails:** `COPY /etc/hosts /app/` or other absolute paths. A source must be inside the build context.
+**Rewrite:** copy a path from your repository, relative to the Dockerfile's context: `COPY ./config/app.conf /etc/app.conf`.
+
+### copy-url
+**Fails:** `COPY https://example.com/file /file`. COPY can't download files.
+**Rewrite:** `ADD https://example.com/file /file`.
+
+### add-url
+**Fails:** an ADD URL together with other sources or `--from`, a URL with credentials in it, or a directory destination (`/opt/`) when the URL has no file name.
+**Rewrite:** one URL per ADD, with no credentials in it. If the URL has no file name, give the destination one: `ADD https://example.com/ /opt/download.bin`.
+
+### add-url-insecure
+**Fails:** `ADD http://…`, or an https URL that redirects to http.
+**Rewrite:** `ADD https://example.com/tool.tar.gz /opt/`, ideally with `--checksum=sha256:<hash>`.
+
+### add-git-url
+**Fails:** `ADD https://github.com/org/repo.git /src`, `ADD git@github.com:…`.
+**Rewrite:** `RUN git clone --depth 1 https://github.com/org/repo.git /src/repo`, with a build secret for private repositories (see run-mount-type).
+
+### add-checksum
+**Fails:** a checksum that isn't `sha256:<64 hex characters>`, or `--checksum` on COPY or on an ADD that isn't a URL.
+**Rewrite:** `ADD --checksum=sha256:<hash> https://… /dest`. Get the hash with `curl -fsSL <url> | sha256sum`.
+
+### add-chmod
+**Fails:** a `--chmod` on an ADD URL that isn't an octal mode.
+**Rewrite:** `--chmod=0755` or `--chmod=644`.
+
+### add-url-denied
+**Fails:** an ADD URL (or a redirect) that points at an address that isn't on the public internet, such as private networks, localhost or cloud metadata addresses.
+**Rewrite:** host the file somewhere public, or commit it to the repository and `COPY` it.
+
+### add-url-fetch
+**Fails:** the download failed, didn't return HTTP 200, or didn't finish within 15 seconds.
+**Rewrite:** check the URL is public and reachable. Use a faster mirror, or commit the file and COPY it.
+
+### add-url-too-large
+**Fails:** the file is over 200 MiB.
+**Rewrite:** download it in a RUN step (`RUN curl -fsSLo /tmp/file https://…`) or use a smaller file.
+
+### add-checksum-mismatch
+**Fails:** the downloaded file's sha256 doesn't match `--checksum`.
+**Rewrite:** if the file changed on purpose, update the checksum (the error shows the new one). If it didn't, check where the URL points before you trust it.
+
+### instruction-syntax
+**Fails:** a malformed `ENV`, `ARG`, `WORKDIR`, `EXPOSE` or RUN exec form, such as `ENV =value` or `RUN ['npm']`.
+**Rewrite:** `ENV NAME=value`, `ARG NAME=default`, `WORKDIR /app`, `EXPOSE 3000`, `RUN ["npm", "ci"]` (double quotes).
+
+### line-continuation
+**Fails:** the last line ends with `\`.
+**Rewrite:** remove the trailing backslash.
+
+### control-character
+**Fails:** a line containing an invisible NUL character (usually from a copy and paste).
+**Rewrite:** delete and retype the line.
+
+### dockerfile-syntax
+**Fails:** any other problem found while reading the Dockerfile. The message gives the details.
+**Rewrite:** fix the instruction named in the message. The builder follows Docker's Dockerfile syntax.

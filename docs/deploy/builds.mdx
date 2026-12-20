@@ -284,10 +284,12 @@ CMD ["node", "dist/server.js"]
 ```
 
 - **Multi-stage builds** work, including `COPY --from`.
-- **Your environment variables are not build args.** They're set when the container runs, not during `docker build`. An `ARG` only gets the default written in the Dockerfile. If your build needs a value, read it at run time or bake a non-secret default into the Dockerfile.
+- **Your environment variables are not build args.** They're set when the container runs, not during `docker build`. An `ARG` only gets the default written in the Dockerfile. If a build step needs a token, use `RUN --mount=type=secret,id=NAME`: the value comes from the project variable `NAME` and never lands in an image layer. See [build secrets](/deploy/dockerfile-rules#build-secrets).
 - **The port** comes from the project's **Port** setting. Your app must still listen on `$PORT` and `0.0.0.0`.
 - **Base images** are pulled from public registries. To run a private image you already built, use the **Docker image** source with a [registry login](/deploy/sources#docker-image).
 - `RUN --mount=type=cache` mounts are kept between builds.
+- `ADD https://…` downloads a file into the image, with an optional `--checksum`.
+- If a line can't be built, the build log names the line, the rule and a rewrite. Every rule is in [Dockerfile rules](/deploy/dockerfile-rules).
 
 ## Redeploy, rebuild and cancel
 
