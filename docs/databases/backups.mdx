@@ -88,6 +88,10 @@ mongorestore --uri "$DATABASE_URL" --archive=orders-2026-12-01.backup --gzip
 
 ## Restore a backup
 
+<Frame caption="A completed backup's menu: download it, restore it to a new database, or restore it over this one.">
+  <img src="/images/databases/backup-restore-menu.jpeg" alt="The Backup tab with one completed backup and its menu open, showing Download, Restore to a new database, Restore over this database and Delete." />
+</Frame>
+
 Open the **⋮** menu on a **Completed** backup. There are two choices:
 
 - **Restore to a new database** makes a new database of the same engine, version and image, and restores the backup into it. Your current database isn't touched. This is the safe choice: check the data, then point your app at whichever one you want to keep. The new database counts toward your plan like any other; if it goes over your allowance you're asked to accept the monthly fee for an extra database first.
@@ -108,6 +112,10 @@ How **Restore over this database** treats the data that's already there depends 
 </Warning>
 
 ## Weekly test restore
+
+<Frame caption="The last test restore's result shows under Backups.">
+  <img src="/images/databases/backups-test-restore.jpeg" alt="The Backup tab: daily backups switch, the Backups list with the line Test restore passed and one completed 4.7 KB backup." />
+</Frame>
 
 Once a week Pxxl restores the latest backup of every database with daily backups into a sealed copy, and checks that the data is all there: row and document counts and a checksum of the content, per table or collection. The copy has no network and its own empty disk, so it can never write to your database, and it's deleted as soon as the check ends.
 
