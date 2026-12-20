@@ -1,18 +1,18 @@
 ---
 title: "Preview deployments"
-description: "A live URL for every GitHub pull request, with its own variables, torn down when the pull request closes."
+description: "A live URL for every pull request or merge request, with its own variables, torn down when it closes."
 ---
 
 With previews, every pull request on GitHub gets its own deployment with its own URL. Reviewers can click through the change before it's merged, and production doesn't change until you merge.
 
-Previews are on paid plans, for projects deployed from GitHub.
+Previews are on paid plans, for projects deployed from GitHub, GitLab or Bitbucket. On GitLab they follow merge requests. **Promote to production** and fork approvals are GitHub only for now.
 
 ## Requirements
 
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise |
-| **Source** | A project deployed from GitHub |
+| **Source** | A project deployed from GitHub, GitLab or Bitbucket |
 | **Auto-deploy** | On, in [Settings > Deployments](/projects/settings#deployments) |
 | **Open previews** | Up to 5 per project at a time |
 
@@ -126,7 +126,7 @@ Comments on previews aren't available yet.
 - **5 open previews per project.** A sixth pull request's preview is held with **preview limit**. Close a preview or merge a pull request, then choose **Try again** on the held one.
 - **Idle previews close after 30 days.** A preview with no new commits for 30 days is stopped.
 - Preview builds use your plan's build minutes, like any build.
-- Previews are for GitHub projects. GitLab, Pxxl Drop, Docker and CLI projects don't get them.
+- Previews are for GitHub, GitLab (merge requests) and Bitbucket (pull requests) projects. Pxxl Drop, Docker and CLI projects don't get them.
 
 ## If a preview doesn't appear
 

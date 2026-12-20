@@ -1,6 +1,6 @@
 ---
 title: "Deployment sources"
-description: "Deploy from GitHub, GitLab, a zip upload, another host, WordPress, a Docker image, a Dockerfile, a One Click app or the CLI."
+description: "Deploy from GitHub, GitLab, Bitbucket, a zip upload, another host, WordPress, a Docker image, a Dockerfile, a One Click app or the CLI."
 ---
 
 Open **Deploy** in the dashboard and pick where your code comes from. Whichever you pick, the code goes through the same [build pipeline](/deploy/builds) and ends up as a project with the same settings, logs and domains.
@@ -12,7 +12,8 @@ Open **Deploy** in the dashboard and pick where your code comes from. Whichever 
 | Source | Use it when | Deploys on push | Plan |
 | --- | --- | --- | --- |
 | [**GitHub**](#github) | Your code is on GitHub. | Yes, plus [previews](/deploy/previews) for pull requests | All |
-| [**GitLab**](#gitlab) | Your code is on GitLab. | Yes | All |
+| [**GitLab**](#gitlab) | Your code is on GitLab.com or your own GitLab server. | Yes, plus previews for merge requests | All |
+| [**Bitbucket**](#bitbucket) | Your code is on Bitbucket Cloud. | Yes, plus previews for pull requests | All |
 | [**Pxxl Drop**](#pxxl-drop) | You want to upload a zip or a built folder from your computer. | No | All |
 | [**Import projects**](#import-projects) | You're moving a project from Vercel, Netlify, Render or Railway. | Yes | All |
 | [**WordPress**](#wordpress) | You want a managed WordPress site with its database. | No | Paid |
@@ -49,7 +50,48 @@ After that:
 
 ## GitLab
 
-Choose **GitLab**, connect your GitLab account, and pick the project and branch. Pushes to the branch deploy automatically, like GitHub. [Preview deployments](/deploy/previews) are GitHub only for now.
+Choose **GitLab**, connect your GitLab account, and pick the project and branch.
+
+- **Every push** to the branch deploys, like GitHub. Pxxl adds a webhook to the GitLab project when you create the Pxxl project.
+- **Merge requests** get a [preview deployment](/deploy/previews) on paid plans. Merging or closing the merge request removes it.
+- Tag pushes, branch deletions and commits with `[skip ci]` don't deploy.
+
+### Self-hosted GitLab
+
+For your own GitLab server, choose **Connect self-hosted GitLab** and enter:
+
+1. The server's address, such as `https://gitlab.example.com`.
+2. A personal or group access token with the `api` scope. Pxxl needs it to list projects, read code and add the webhook.
+
+Your server must be reachable from the internet over HTTPS, so Pxxl can clone the code and GitLab can send pushes to Pxxl.
+
+### Check the webhook
+
+Open the project's **Settings > Git**. The **Git webhook** card shows whether the webhook is set up and when the last push arrived. If GitLab wouldn't let Pxxl add the webhook, choose **Repair webhook**: Pxxl tries again, or shows the URL, secret and events to add by hand in GitLab under **Settings > Webhooks**. The secret is shown once.
+
+Projects you created before the webhook existed need **Repair webhook** once.
+
+## Bitbucket
+
+Pxxl connects to Bitbucket Cloud with an API token.
+
+<Steps>
+  <Step title="Create an API token">
+    In Bitbucket, open **Personal settings > Atlassian account settings > Security > API tokens** and create a token with scopes. Pick `read:user`, `read:workspace`, `read:repository`, `read:pullrequest`, `read:webhook` and `write:webhook`.
+  </Step>
+  <Step title="Connect Bitbucket">
+    On the Deploy page choose **Bitbucket**, then **Connect Bitbucket**, and enter your Atlassian email and the token.
+  </Step>
+  <Step title="Pick the repository">
+    Filter by workspace or search, then pick the repository and branch. Pxxl fills in the setup as for GitHub.
+  </Step>
+</Steps>
+
+- **Every push** to the branch deploys. Pxxl adds a signed webhook to the repository.
+- **Pull requests** get a [preview deployment](/deploy/previews) on paid plans.
+- Bitbucket doesn't say which files a push changed, so [watch paths](/deploy/builds#watch-paths) don't skip Bitbucket pushes.
+- Check or repair the webhook in **Settings > Git**, as for GitLab.
+- To disconnect, choose **Disconnect** on the Bitbucket card. Projects already created keep their last build.
 
 ## Pxxl Drop
 
