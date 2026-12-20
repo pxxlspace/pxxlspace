@@ -276,6 +276,13 @@
             "icon": "code"
           },
           {
+            "group": "Terraform",
+            "pages": [
+              "integrations/terraform/overview"
+            ],
+            "icon": "cubes"
+          },
+          {
             "group": "API",
             "pages": [
               "integrations/api/overview",

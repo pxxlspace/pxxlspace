@@ -1,0 +1,199 @@
+---
+title: "Terraform"
+description: "Manage projects, databases, storage, domains and more as code with the Pxxl Terraform provider."
+---
+
+The Pxxl provider for [Terraform](https://developer.hashicorp.com/terraform) lets you describe your Pxxl setup in code, review changes in a plan, and apply them the same way every time.
+
+It manages:
+
+| Resource | What it is |
+|---|---|
+| `pxxl_project` | A project built from a Git repository |
+| `pxxl_environment_variable` | One environment variable on a project |
+| `pxxl_domain` | A custom domain connected to a project |
+| `pxxl_dns_record` | A DNS record on a domain you bought on Pxxl |
+| `pxxl_database` | A managed database |
+| `pxxl_storage_bucket` | An S3-compatible storage bucket |
+| `pxxl_storage_access_key` | An S3 access key for one bucket or all buckets |
+| `pxxl_cron_job` | A scheduled URL call or command |
+| `pxxl_volume` | A persistent volume on a project |
+| `pxxl_team_member` | A team member, invited by email |
+
+It can also read `pxxl_project`, `pxxl_team`, `pxxl_regions` and `pxxl_plans`. Every resource can be imported, so you can bring an existing setup under Terraform.
+
+<Note>
+The provider uses the Pxxl API, which needs a paid plan (Plus or higher). Storage buckets need Pro or Enterprise.
+</Note>
+
+## Create an API key
+
+1. In the dashboard, open **Account → API keys**.
+2. Click **Create key**, choose the `all` scope and **Read & write**, and pick an expiry.
+3. Copy the key. Pxxl shows it once.
+
+Keep the key out of your code. Put it in the environment where you run Terraform:
+
+```bash
+export PXXL_API_TOKEN="pxxl_..."
+```
+
+To manage a team's resources, create the key inside the team, or set `team_id` in the provider block (or `PXXL_TEAM_ID`).
+
+## Set up the provider
+
+```hcl main.tf
+terraform {
+  required_providers {
+    pxxl = {
+      source  = "pxxlspace/pxxl"
+      version = "~> 0.1"
+    }
+  }
+}
+
+provider "pxxl" {}
+```
+
+Run `terraform init` to download it.
+
+## Deploy an app with a database
+
+This creates a project from your repository, a Postgres database linked to it, and a custom domain:
+
+```hcl main.tf
+resource "pxxl_project" "web" {
+  name          = "acme-web"
+  repo_url      = "https://github.com/acme/web"
+  branch        = "main"
+  port          = 3000
+  start_command = "npm start"
+}
+
+resource "pxxl_database" "main" {
+  name                 = "acme-main"
+  type                 = "postgres"
+  project_id           = pxxl_project.web.id
+  set_database_url_env = true
+  public_access        = false
+}
+
+resource "pxxl_domain" "app" {
+  project_id = pxxl_project.web.id
+  domain     = "app.example.com"
+}
+
+output "dns_records" {
+  value = pxxl_domain.app.dns_records
+}
+```
+
+```bash
+terraform plan
+terraform apply
+```
+
+The Pxxl GitHub or GitLab app must have access to the repository. Creating the project starts its first deployment, and pushes to `branch` deploy as usual. Terraform waits until the database is running. Add the records from the `dns_records` output at your DNS host to finish the domain.
+
+## Environment variables and secrets
+
+Each `pxxl_environment_variable` is one variable. Values are hidden in the dashboard by default (`secret = true`).
+
+```hcl
+resource "pxxl_environment_variable" "stripe" {
+  project_id = pxxl_project.web.id
+  key        = "STRIPE_SECRET_KEY"
+  value      = var.stripe_secret_key
+}
+```
+
+New values reach your app on its next deployment.
+
+<Warning>
+Terraform keeps the values you set, database passwords you choose and storage secret keys in its state file. Use an encrypted remote backend, and don't commit state to Git.
+</Warning>
+
+Pxxl never sends environment variable values back, so Terraform can't see a value someone changed in the dashboard. Change values in Terraform only.
+
+## Storage
+
+```hcl
+resource "pxxl_storage_bucket" "assets" {
+  name = "acme-assets"
+}
+
+resource "pxxl_storage_access_key" "app" {
+  bucket_id = pxxl_storage_bucket.assets.id
+  name      = "acme-web"
+}
+
+resource "pxxl_environment_variable" "s3_secret" {
+  project_id = pxxl_project.web.id
+  key        = "S3_SECRET_ACCESS_KEY"
+  value      = pxxl_storage_access_key.app.secret_access_key
+}
+```
+
+Buckets made with Terraform are private unless you set `visibility = "public"`. A bucket that still has files can't be destroyed; set `force_destroy = true` to let Terraform delete its files first.
+
+## Cron jobs, volumes and team members
+
+```hcl
+resource "pxxl_cron_job" "cleanup" {
+  name     = "nightly-cleanup"
+  schedule = "0 2 * * *"
+  timezone = "Africa/Lagos"
+  url      = "https://acme-web.pxxl.click/api/cleanup"
+  method   = "POST"
+}
+
+resource "pxxl_volume" "uploads" {
+  project_id = pxxl_project.web.id
+  name       = "uploads"
+  mount_path = "/app/uploads"
+}
+
+resource "pxxl_team_member" "ada" {
+  team_id = "your-team-id"
+  email   = "ada@example.com"
+  role    = "developer"
+}
+```
+
+A volume is attached on the project's next deployment. A team member gets an email invitation and shows `state = "invited"` until they accept.
+
+## Import what you already have
+
+Find the ID in the dashboard (or in the URL) and import it:
+
+```bash
+terraform import pxxl_project.web proj_abc123
+terraform import pxxl_environment_variable.stripe proj_abc123/STRIPE_SECRET_KEY
+terraform import pxxl_database.main n3405hw9r
+terraform import pxxl_volume.uploads proj_abc123/uploads
+terraform import pxxl_team_member.ada team_abc123/ada@example.com
+```
+
+Each resource page on the [Terraform Registry](https://registry.terraform.io/providers/pxxlspace/pxxl/latest/docs) shows its import ID format. After an import, run `terraform plan` and copy any differences into your configuration.
+
+## Changes that replace a resource
+
+Some settings can only be chosen at creation. Changing them makes Terraform delete the resource and create a new one, and the plan says so with `must be replaced`:
+
+- `pxxl_project`: `repo_url`, `region`, `domain_choice`, `private_service`
+- `pxxl_database`: `type`, `version`, `flavor`, `username`, `password`, `project_id`. Replacing a database deletes its data, so use the dashboard upgrade to change the Postgres version.
+- `pxxl_storage_bucket`: `region`, `versioning`, `cache_mode`
+- `pxxl_storage_access_key`, `pxxl_volume`, `pxxl_domain` and `pxxl_dns_record`: any change
+
+Read every plan before you apply it.
+
+## Troubleshooting
+
+| Error | What to do |
+|---|---|
+| `402 plan_upgrade_required` | The API needs a paid plan. Upgrade in **Billing**. |
+| `403 API_KEY_SCOPE_FORBIDDEN` | The key's scope doesn't cover this resource. Create a key with the `all` scope. |
+| `403 API_KEY_PROJECT_FORBIDDEN` | The key is limited to other projects (agent tokens are). Use an account key. |
+| `401 API_KEY_EXPIRED` | Create a new key and update `PXXL_API_TOKEN`. |
+| `Bucket is not empty` | Set `force_destroy = true`, apply, then destroy. |
+| `volume_deleted_restorable` | A volume with that name was removed recently and can still be restored. Pick another name or restore it in the dashboard. |
