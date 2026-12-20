@@ -25,7 +25,7 @@ Traces show where a slow or failing request spends its time: the handler, each d
     OTEL_EXPORTER_OTLP_ENDPOINT=https://server.pxxl.app/api/v3/otlp
     OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
     OTEL_EXPORTER_OTLP_HEADERS=x-pxxl-otlp-token=<your token>
-    OTEL_SERVICE_NAME=<project slug>
+    OTEL_SERVICE_NAME=<project name, lowercased with dashes>
     ```
   </Step>
   <Step title="Add an OpenTelemetry SDK">
