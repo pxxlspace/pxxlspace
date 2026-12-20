@@ -116,6 +116,7 @@
               "domains/transfers",
               "domains/dns",
               "domains/wildcards",
+              "domains/custom-hostnames",
               "domains/proxy",
               "domains/persistent-connections"
             ],

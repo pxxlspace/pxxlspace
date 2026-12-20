@@ -51,9 +51,27 @@ Open your DNS provider and add the record shown on the domain's **Overview** und
 
 ### Root domain (`example.com`)
 
-| Type | Name | Value | TTL |
-| --- | --- | --- | --- |
-| `A` | `@` | `193.181.208.160` | `60`, or the lowest your provider allows |
+Pick the first option your provider supports:
+
+1. **Move DNS to Pxxl.** Switch the domain's nameservers to Pxxl DNS (see [Nameservers](/domains/dns#nameservers)). Pxxl then manages the record and moves traffic for you if an edge location goes down.
+2. **An `ALIAS` record** (also called `ANAME`, or CNAME flattening on Cloudflare):
+
+   | Type | Name | Value | TTL |
+   | --- | --- | --- | --- |
+   | `ALIAS` | `@` | `<domain-id>.dns.pxxl.app` | `60` |
+
+   Copy the exact value from the domain's page. Like a `CNAME`, it follows Pxxl when traffic moves.
+
+   <Frame>
+     <img src="/images/domains/apex-alias-instructions.jpeg" alt="The DNS records card of a root domain showing an ALIAS record on @ pointing to the domain's dns.pxxl.app name, a note that ALIAS is also called ANAME or CNAME flattening, and the A record to use instead if the provider has no ALIAS." />
+   </Frame>
+3. **An `A` record**, only if your provider has neither:
+
+   | Type | Name | Value | TTL |
+   | --- | --- | --- | --- |
+   | `A` | `@` | `193.181.208.160` | `60`, or the lowest your provider allows |
+
+   An `A` record pins the domain to one address, so it doesn't fail over automatically. The domain's page marks it **No automatic failover**.
 
 `@` means the domain itself. Some providers use an empty name field, or the domain name, instead.
 
@@ -132,7 +150,7 @@ pxxl domains check example.com
     The record isn't visible yet, or it doesn't match. Check with `dig` as above. Common causes: a typo in the value, the full domain typed into the name field (giving `app.example.com.example.com`), an old `A` record still on `@`, or a Cloudflare record set to **Proxied**.
   </Accordion>
   <Accordion title="My provider doesn't allow a CNAME on the root">
-    That's normal: the root domain uses an `A` record, not a `CNAME`. Use `A @ 193.181.208.160`.
+    That's normal. Use an `ALIAS` (or `ANAME`) record on `@` pointing at `<domain-id>.dns.pxxl.app`, or move DNS to Pxxl. Use `A @ 193.181.208.160` only if neither is available; it doesn't fail over automatically.
   </Accordion>
   <Accordion title="The certificate doesn't issue">
     Pxxl can only get a certificate once DNS points at it. If DNS is right and the domain still shows a certificate problem after an hour, check for a `CAA` record that blocks the certificate authority:

@@ -1,0 +1,113 @@
+---
+title: "Custom hostnames"
+description: "Serve your app on your customers' own domains, with ownership checks and HTTPS issued on demand."
+---
+
+If you run a SaaS app, your customers can use their own domain for it, such as `shop.customer.com` pointing at your store builder. Each one is a **custom hostname** on your project. Pxxl checks the customer owns it, routes it to your app and issues its HTTPS certificate on the first request.
+
+Custom hostnames need a paid plan:
+
+| Plan | Hostnames per project |
+| --- | --- |
+| Plus | 100 |
+| Pro | 1,000 |
+| Enterprise | 10,000 |
+
+Your app sees the customer's hostname in the `Host` header, so it can pick the right tenant.
+
+## Add one in the dashboard
+
+<Steps>
+  <Step title="Open Custom hostnames">
+    Open the project, then **Networking > Custom hostnames**, and choose **Add hostname**.
+  </Step>
+  <Step title="Enter the hostname">
+    Type the customer's hostname, such as `shop.customer.com`. A pasted URL is cut down to the hostname. Wildcards aren't supported here; use [wildcard domains](/domains/wildcards) for your own domains.
+  </Step>
+  <Step title="Send the records to your customer">
+    The hostname shows the records its owner adds at their DNS provider:
+
+    | Record | Why |
+    | --- | --- |
+    | `TXT _pxxl-challenge.<name>` with `pxxl-verify=…` | Proves the customer controls the domain. Shown only when an ownership check is needed. |
+    | `CNAME <name>` → `<domain-id>.dns.pxxl.app` | Routes a subdomain to your project. |
+    | `ALIAS @` → `<domain-id>.dns.pxxl.app` | Routes a root domain. If their provider has no `ALIAS`/`ANAME`, the `A` record shown under it works but doesn't fail over automatically. |
+  </Step>
+  <Step title="Check DNS">
+    Choose **Check DNS** once the customer has added the records. The list also refreshes on its own every 30 seconds.
+  </Step>
+</Steps>
+
+<Frame>
+  <img src="/images/domains/custom-hostname-records.jpeg" alt="Networking, Custom hostnames: shop.example.org with a yellow dot and “Waiting for the routing record”, Check DNS and Remove buttons, and the CNAME name shop with its dns.pxxl.app value to copy." />
+</Frame>
+
+| Status | Meaning |
+| --- | --- |
+| Waiting for the TXT record that proves ownership | The ownership record isn't visible yet. |
+| Waiting for the routing record | Ownership is proven; the `CNAME` or `ALIAS` isn't visible yet. |
+| Live. HTTPS is issued on the first request. | Routing works. The first visit gets a certificate in a few seconds. |
+| Live with HTTPS | The certificate is issued and renews automatically. |
+
+**Remove** detaches the hostname right away; its traffic stops reaching your app.
+
+## Add them through the API
+
+Most SaaS apps add hostnames from their own signup or settings flow. Use an API key with the `domains` scope (or `all`).
+
+```bash
+curl -X POST https://server.pxxl.app/api/v3/projects/<project-id>/custom-hostnames \
+  -H "Authorization: Bearer $PXXL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"hostname": "shop.customer.com", "metadata": {"tenantId": "t_123"}}'
+```
+
+```json
+{
+  "error": false,
+  "customHostname": {
+    "id": "…",
+    "hostname": "shop.customer.com",
+    "status": "pending_ownership",
+    "tls": { "status": "waiting_for_dns" },
+    "records": [
+      { "type": "TXT", "name": "_pxxl-challenge.shop", "value": "pxxl-verify=…", "purpose": "ownership" },
+      { "type": "CNAME", "name": "shop", "value": "<domain-id>.dns.pxxl.app", "purpose": "routing" }
+    ],
+    "metadata": { "tenantId": "t_123" }
+  }
+}
+```
+
+`metadata` is optional: a JSON object of up to 4 KB you get back with the hostname, for example your own tenant ID.
+
+| Call | What it does |
+| --- | --- |
+| `POST /projects/<id>/custom-hostnames` | Add a hostname. Returns the records to show your customer. |
+| `GET /projects/<id>/custom-hostnames?q=&limit=&offset=` | List hostnames, newest first. `q` filters by name. |
+| `GET /projects/<id>/custom-hostnames/<hostname-id>` | One hostname with its current status. |
+| `POST /projects/<id>/custom-hostnames/<hostname-id>/verify` | Check DNS now. `reason` explains what's still missing. |
+| `DELETE /projects/<id>/custom-hostnames/<hostname-id>` | Remove it. |
+
+`status` is `pending_ownership`, `pending_dns` or `active`. `tls.status` is `waiting_for_dns`, `issued_on_first_request` or `active`.
+
+Errors carry a `code`:
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_hostname` | Not a single hostname, or a wildcard. |
+| `plan_required` | The project's owner is on the Free plan. |
+| `custom_hostname_limit` | The project has reached its plan's limit. |
+| `hostname_exists` | Already on this project; `id` is the existing one. |
+| `metadata_too_large` | `metadata` isn't an object of at most 4 KB. |
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Connect a domain" icon="link" href="/domains/connect">
+    Records for your own domains.
+  </Card>
+  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
+    Serve every subdomain of your domain from one project.
+  </Card>
+</CardGroup>
