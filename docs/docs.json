@@ -255,7 +255,8 @@
             "group": "CLI",
             "pages": [
               "cli/overview",
-              "cli/commands"
+              "cli/commands",
+              "cli/errors"
             ],
             "icon": "terminal"
           },
