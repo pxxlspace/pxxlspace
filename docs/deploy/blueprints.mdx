@@ -86,6 +86,20 @@ pxxl up --detach   # apply and start the deploys, then return
 pxxl up --json     # one result object for scripts and agents
 ```
 
+### From the dashboard
+
+You can also apply a blueprint without the CLI. Click **Create → From
+blueprint** in the dashboard header:
+
+1. Paste your `pxxl.toml`. Add a repository and branch if a service in it has
+   no `repo`.
+2. Tick **Allow databases beyond my plan's allowance** only if you want extra
+   databases charged to your wallet.
+3. Click **Preview changes** to see the plan, then **Apply N changes**.
+
+Each step then shows as done, failed or skipped. If a step fails, fix the
+cause and apply again: the steps that are already done are not repeated.
+
 ## Reference
 
 ### `[blueprint]`
