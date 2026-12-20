@@ -1,0 +1,40 @@
+---
+title: "Alerts and uptime checks"
+description: "Get told when error rates or response times climb, and when your site stops answering."
+---
+
+Pxxl watches two things for you: how requests to your app behave (errors and response times at the edge), and whether your site answers at all (uptime checks). Alerts go to your email, in-app notifications and the [integrations](/projects/crash-alerts#where-alerts-go) the project sends to, such as Slack or a webhook.
+
+## Traffic alerts
+
+Open the project, then **Settings > Traffic alerts**.
+
+| Alert | Fires when | You choose |
+| --- | --- | --- |
+| **Error rate** | The share of requests answered with a 5xx status passes your threshold | 1 to 100% |
+| **Slow responses** | The 95th-percentile response time passes your threshold | 50 ms to 60 s |
+
+Pxxl checks every 5 minutes, using the requests of the last 5 minutes at the edge. Bots are left out, and a window with fewer than 20 requests never fires, so one failed request at night doesn't page you. You get one alert when it fires and one when it recovers, not one every 5 minutes.
+
+<Frame caption="Error rate alert turned on, with its threshold and window. The latency alert is off.">
+  <img src="/images/observability/traffic-alerts.jpeg" alt="Traffic alerts card: Error rate alert on at 5% of requests for 10 minutes, showing OK now 0%; Latency alert off at p95 1000 ms for 10 minutes." />
+</Frame>
+
+## Uptime checks
+
+Open the project, then **Settings > Uptime**, and add the URL to check and how often (every 1 to 60 minutes).
+
+A check is **down** after two failures in a row, and **up** again on the next success. The check shows its last result, response time and error.
+
+A check counts as failing on a timeout, a connection or TLS error, or a status of 400 and above.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Crash alerts" icon="bell" href="/projects/crash-alerts">
+    Alerts when your app crashes or restarts in a loop.
+  </Card>
+  <Card title="Traces" icon="diagram-project" href="/projects/traces">
+    Find which part of a slow request takes the time.
+  </Card>
+</CardGroup>
