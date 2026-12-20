@@ -9,6 +9,10 @@ Everything here is in **Settings > Billing** and **Usage**. Amounts show in nair
 
 **Settings > Billing > Plan** shows what you've paid so far this month and what the month should cost by the end. Each line is one kind of charge:
 
+<Frame caption="The forecast lists each charge, with domain renewals on the date they're due.">
+  <img src="/images/billing/forecast.jpg" alt="Settings, Billing, Plan tab: December charges on top of the plan, forecast 24,000 naira by Dec 31, one domain renewal due Dec 28." />
+</Frame>
+
 | Line | What it counts |
 | --- | --- |
 | Plan | Your plan's renewal, if it falls this month |
@@ -59,6 +63,10 @@ The signing secret (it starts with `pxba_`) is shown once, when you add the webh
 
 Agents and sandboxes can run up a bill quickly, so they have their own monthly cap, separate from the budget. Set it in **Usage > AI and sandbox cap**. It counts this month's sandbox charges and AI usage paid from the wallet.
 
+<Frame caption="Usage: the monthly budget, the AI and sandbox cap, and where alerts go.">
+  <img src="/images/billing/alerts-and-cap.jpg" alt="Usage page: monthly budget off, AI and sandbox cap of 25 dollars with 17 percent used, and a Slack webhook and a signed webhook saved under Where alerts go." />
+</Frame>
+
 - At 50% and 80% you get an alert on every channel above.
 - At 100%, new sandboxes and AI top-ups are refused with `AI_SANDBOX_CAP_REACHED` (HTTP 402), and running sandboxes are paused. A paused sandbox costs nothing and keeps its workspace.
 - Raise or clear the cap to carry on straight away.
@@ -67,13 +75,17 @@ Agents and sandboxes can run up a bill quickly, so they have their own monthly c
 
 ## Monthly statement
 
-**Settings > Billing > Payment history** opens with the statement for the month. It shows:
+The **Billing** tab in **Settings > Billing** opens with the statement for the month. It shows:
 
 - your opening and closing wallet balance;
 - what you added, what was charged from the wallet and what was refunded, with the spend by category (plan, compute, AI, sandboxes, domains, storage);
 - card payments made outside the wallet;
 - invoices for the month that are still open;
 - every line, by date.
+
+<Frame caption="Previous and Next move between months; Print gives a copy for your records.">
+  <img src="/images/billing/statement.jpg" alt="Statement for December 2026: opening wallet 30 dollars, 25 dollars added, 9.20 dollars charged from the wallet, 6,999 naira paid by card, then each line of the month." />
+</Frame>
 
 Use **Previous** and **Next** to move between months. Click **Print**, or print to PDF, for a copy for your records. The API is `GET /me/billing/statement?month=YYYY-MM`.
 
