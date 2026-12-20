@@ -69,6 +69,7 @@
               "deploy/previews",
               "deploy/rollbacks",
               "deploy/frameworks",
+              "deploy/multi-service",
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",
@@ -467,7 +468,7 @@
     },
     {
       "source": "/deploy/multiple-services",
-      "destination": "/deploy/monorepos"
+      "destination": "/deploy/multi-service"
     },
     {
       "source": "/projects/project-workspace",
@@ -704,6 +705,10 @@
     {
       "source": "/vault/overview",
       "destination": "/secrets/vault"
+    },
+    {
+      "source": "/deploy/services",
+      "destination": "/deploy/multi-service"
     }
   ],
   "fonts": {
