@@ -106,6 +106,7 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
 | `GET` | `/cli/projects` | `teamId?`, `page?`, `limit?` (1 to 100), `search?`, `environmentId?` | `{ projects, total, page, limit, totalPages }` |
+| `POST` | `/cli/projects` | `name`, `repoUrl`, `branch`, `domainChoice`, `port` (unless `privateService`), optional build settings, `regionId?`, `teamId?` | `{ projectId, deploymentId, domainId, domainName, regionId }` (201) |
 | `GET` | `/cli/projects/{projectId}` | None | `{ success, project }` |
 | `PUT` | `/cli/projects/{projectId}` | Project settings | Updated project |
 | `DELETE` | `/cli/projects/{projectId}` | None | Delete result |
@@ -113,6 +114,10 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
 | `GET` | `/cli/projects/{projectId}/logs` | `lines?` (default 100), `service_alias?` | `{ success, logs, applicationId, lines }` |
 | `GET` | `/cli/projects/{projectId}/live-logs` | `tail?` (default 100, max 500), `service_alias?` | `{ success, logs, source }` |
 | `POST` | `/cli/projects/{projectId}/redeploy` | `commitSha?`, `commitMessage?` | New deployment |
+| `GET` | `/cli/projects/{projectId}/volumes` | None | `{ status, data }` |
+| `POST` | `/cli/projects/{projectId}/volumes` | `{ "nickname": "data", "mountPath": "/data" }` | `{ status, data }` (201); attached on the next deployment |
+| `DELETE` | `/cli/projects/{projectId}/volumes` | `{ "nickname": "data", "force": false }` | `{ status, data }` (200, or 202 while removal finishes) |
+| `GET` | `/cli/runtime-regions` | `countryCode?` | `{ regions, recommendedRegionId }` |
 
 ```json
 {
@@ -132,6 +137,8 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
   "totalPages": 1
 }
 ```
+
+Creating a project, and adding or removing volumes, needs a key that can change project settings: an `all` or `projects` key with read & write. Agent tokens can't create projects. A key created inside a team creates projects in that team. The repository must be reachable through your Pxxl GitHub or GitLab app. Send an `Idempotency-Key` header to retry a create safely.
 
 `GET /cli/projects/{projectId}` returns `id`, `name`, `projectType`, `source`, `githubUrl`, `githubBranch`, `baseDirectory`, `framework`, and `language`.
 
