@@ -62,7 +62,7 @@ Prefer a key, for CI or a client without OAuth? [Create an MCP connection with a
     npx @modelcontextprotocol/inspector
     ```
 
-    Choose **Streamable HTTP**, enter `https://mcp.pxxl.app/mcp`, then **Connect**. Use **Open Auth Settings > Quick OAuth Flow** to watch each step.
+    Choose **Add Servers > Add manually**, pick **streamable-http**, enter `https://mcp.pxxl.app/mcp` and choose **Add**. Turn the server on: Inspector opens Pxxl to sign in, then shows **Connected**.
   </Tab>
 </Tabs>
 
@@ -111,7 +111,7 @@ When the agent signs in, Pxxl shows you who is asking and where you'll return to
 Each agent you sign in appears under **MCP** in the dashboard, marked **OAuth**. Open it to see its requests, change its permissions, turn it off for a while, or sign it out.
 
 <Frame>
-  <img src="/images/ai/connect-connections.png" alt="The MCP page: Sign in from your agent with the Claude Code command, and the list of connections with an OAuth label on the agent's row." />
+  <img src="/images/ai/connect-connections.png" alt="The MCP page: Sign in from your agent with the Claude Code command, and two connections, MCP Inspector and Claude Code, each with an OAuth label." />
 </Frame>
 
 - **Change access**: the connection's **Permissions** tab works the same as for key connections.
@@ -119,7 +119,7 @@ Each agent you sign in appears under **MCP** in the dashboard, marked **OAuth**.
 - **Sign out**: **Settings > Revoke and delete**. Every token the agent holds stops working at once.
 
 <Frame>
-  <img src="/images/ai/connect-revoke.png" alt="The connection's Settings tab: the Sign-in section with the agent, its access and status, and Revoke and delete in the danger zone." />
+  <img src="/images/ai/connect-revoke.png" alt="The connection's Settings tab, Sign-in section: the agent, where it returns to, the access chosen at sign-in, when it signed in and its status." />
 </Frame>
 
 Signing the same agent in again updates its connection instead of adding a second one.
