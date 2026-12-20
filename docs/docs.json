@@ -57,6 +57,7 @@
             "pages": [
               "introduction",
               "quickstart",
+              "get-started/agents",
               "get-started/cli"
             ],
             "icon": "rocket"
@@ -194,7 +195,8 @@
             "pages": [
               "ai/agent",
               "ai/mcp",
-              "ai/agents"
+              "ai/agents",
+              "ai/agent-tokens"
             ],
             "icon": "sparkles"
           },
