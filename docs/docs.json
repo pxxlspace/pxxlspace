@@ -712,6 +712,14 @@
     {
       "source": "/vault/overview",
       "destination": "/secrets/vault"
+    },
+    {
+      "source": "/status",
+      "destination": "/status/overview"
+    },
+    {
+      "source": "/sla",
+      "destination": "/status/overview"
     }
   ],
   "fonts": {
