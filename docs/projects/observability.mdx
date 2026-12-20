@@ -47,9 +47,23 @@ pxxl logs --deployment <deployment-id>            # one deployment's log
 | `--lines <n>` | How many lines to print. |
 | `--follow` | Keep printing new lines until you press Ctrl-C. |
 
+### Log history
+
+Switch Live Logs to **History** to read older output: pick a range up to 90 days, filter by stdout, stderr or system lines, search, and choose **Load older lines** to page back.
+
+How far back you can go depends on your plan:
+
+| Plan | Logs kept |
+| --- | --- |
+| Free | 7 days |
+| Plus and Pro | 30 days |
+| Enterprise | 90 days |
+
 ### Keep logs longer
 
-Live Logs is for what's happening now. To keep logs for weeks, search them, or alert on them, send them to your own storage or log tool with a [log drain](/projects/log-drains).
+On a paid plan, **Extended log retention** keeps build and runtime logs 90 days for $5 (₦7,500) a month, charged from your wallet. Turn it on in **Usage > Extended log retention**. It applies to deployments made while it's on; cancel any time and it runs to the end of the month you paid for. If the wallet can't cover a renewal, it pauses and new deployments go back to your plan's period.
+
+To keep logs longer than that, search them in your own tools, or alert on them, send them to a [log drain](/projects/log-drains).
 
 ## Web Analytics
 
@@ -85,6 +99,10 @@ Reading the charts:
 - Memory flat at the limit, then a restart, means the app ran out of memory. Give it more in [Compute and scaling](/projects/scaling) or use less.
 - CPU pinned at 100% during traffic spikes means it's time for more CPU or more replicas.
 
+## App metrics
+
+If your app serves Prometheus metrics, set its path (such as `/metrics`) in **Observability > App metrics** on a paid plan and redeploy. Pxxl reads it every minute and keeps 14 days. Common metric families get ready-made charts: requests per second, error rate, p95 latency from `*_duration_seconds` histograms, memory and CPU, Node.js heap and event loop lag, Go goroutines and GC, and open file descriptors. Any other metric can be charted on its own.
+
 ## Where to go next
 
 <CardGroup cols={2}>
@@ -93,5 +111,14 @@ Reading the charts:
   </Card>
   <Card title="Compute and scaling" icon="server" href="/projects/scaling">
     Add CPU, memory or replicas.
+  </Card>
+  <Card title="Traces" icon="diagram-project" href="/projects/traces">
+    OpenTelemetry traces next to your logs.
+  </Card>
+  <Card title="Speed insights" icon="gauge" href="/projects/speed-insights">
+    Core Web Vitals from real visitors, without cookies.
+  </Card>
+  <Card title="Alerts and uptime" icon="bell" href="/projects/alerts">
+    Error rate, slow responses and uptime from three regions.
   </Card>
 </CardGroup>

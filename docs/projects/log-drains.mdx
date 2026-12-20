@@ -12,6 +12,22 @@ A log drain copies your projects' logs, as they happen, to a place you control: 
 | **Destinations** | HTTPS, or S3-compatible storage (Amazon S3, Cloudflare R2, MinIO, Pxxl [Storage](/storage/overview)) |
 | **Format** | Gzipped NDJSON: one JSON event per line |
 
+## Destinations
+
+Pick a destination when you add a drain. The log tools have their own formats; Pxxl sends logs the way each one expects.
+
+| Destination | You enter | Sent as |
+| --- | --- | --- |
+| **Better Stack** | Source token, and the ingesting host if your source has one | JSON array with `dt` timestamps, `Authorization: Bearer` |
+| **Datadog** | API key and site (US1, US3, US5, EU, AP1, US1-FED) | JSON array to the logs intake, `DD-API-KEY` header, tagged with project and source |
+| **Axiom** | API token and dataset | NDJSON with `_time` |
+| **Grafana Loki** | Push URL, and user and password (Grafana Cloud) or a bearer token | Loki streams labelled by `service_name`, `project_id`, `source` and `level` |
+| **Syslog** | Host and port, TLS or TCP, and an optional token | RFC 5424, octet-counted; the token goes in structured data `[pxxl@53595 token="…"]` |
+| **HTTPS** | Any URL that accepts `POST` | Gzipped NDJSON (below) |
+| **S3-compatible** | Endpoint, bucket, region, prefix, keys | Gzipped NDJSON files (below) |
+
+Syslog uses TLS unless you choose TCP. Like HTTPS endpoints, syslog hosts must be public.
+
 ## Log sources
 
 Pick which kinds of logs a drain receives. If you pick none, it gets all four.
