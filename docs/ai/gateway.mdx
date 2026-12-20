@@ -30,7 +30,7 @@ and is paid from the project owner's AI tokens.
 import OpenAI from "openai";
 
 const ai = new OpenAI({
-  baseURL: "https://api.pxxl.app/api/v3/ai/v1",
+  baseURL: "https://server.pxxl.app/api/v3/ai/v1",
   apiKey: process.env.PXXL_AI_KEY,
 });
 
@@ -45,7 +45,7 @@ console.log(reply.choices[0].message.content);
 import os
 from openai import OpenAI
 
-ai = OpenAI(base_url="https://api.pxxl.app/api/v3/ai/v1", api_key=os.environ["PXXL_AI_KEY"])
+ai = OpenAI(base_url="https://server.pxxl.app/api/v3/ai/v1", api_key=os.environ["PXXL_AI_KEY"])
 reply = ai.chat.completions.create(
     model="claude-haiku-5-5",
     messages=[{"role": "user", "content": "Write a one-line welcome message."}],
@@ -54,7 +54,7 @@ print(reply.choices[0].message.content)
 ```
 
 ```bash curl
-curl https://api.pxxl.app/api/v3/ai/v1/chat/completions \
+curl https://server.pxxl.app/api/v3/ai/v1/chat/completions \
   -H "Authorization: Bearer $PXXL_AI_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"claude-haiku-5-5","messages":[{"role":"user","content":"Hello"}]}'
