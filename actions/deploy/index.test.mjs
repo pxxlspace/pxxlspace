@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { crc32, finished, isSecretFile, statusOf, liveUrl, listFiles, projectIdFromToml, run, succeeded, zipFiles } from "./index.mjs";
+import { checkHookUrl, crc32, finished, isSecretFile, statusOf, liveUrl, listFiles, projectIdFromToml, run, succeeded, zipFiles } from "./index.mjs";
 
 test("projectIdFromToml reads the top-level id or [project] id", () => {
   assert.equal(projectIdFromToml('name = "x"\nprojectId = "proj_1" # linked\n[build]\ncommand = "npm run build"'), "proj_1");
@@ -126,7 +126,7 @@ test("upload mode zips the folder, reads pxxl.toml and fails the step on a faile
 });
 
 test("clear errors for a missing token, project or bad mode", async () => {
-  await assert.rejects(run({ env: env({ INPUT_TOKEN: "" }).env }), /token input is empty/);
+  await assert.rejects(run({ env: env({ INPUT_TOKEN: "" }).env }), /Pass token/);
   await assert.rejects(run({ env: env({}).env }), /No project/);
   await assert.rejects(run({ env: env({ "INPUT_PROJECT-ID": "p", INPUT_MODE: "yolo" }).env }), /mode must be/);
 });
@@ -156,4 +156,30 @@ test("statusOf reads the Gateway's deploymentStatus and buildStatus", () => {
   assert.equal(statusOf({ buildStatus: "success", deploymentStatus: "ready" }), "ready");
   assert.equal(statusOf({ buildStatus: "failed", deploymentStatus: "queued" }), "failed");
   assert.equal(statusOf({ status: "Live" }), "live");
+});
+
+test("a deploy hook starts the deployment without a token", async () => {
+  const { calls, fetchImpl } = fakeApi([["POST", /^\/deploy-hooks\/pdh_abc$/, () => [201, { deploymentId: "dep_h" }]]]);
+  const ctx = env({ INPUT_TOKEN: "", "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_abc" });
+  assert.deepEqual(await run({ env: ctx.env, fetchImpl }), { deploymentId: "dep_h", status: "queued" });
+  assert.equal(calls[0].headers.Authorization, undefined);
+  assert.match(readFileSync(ctx.outputs, "utf8"), /deployment-id<<__PXXL__\ndep_h/);
+});
+
+test("a deploy hook with a token waits for the result", async () => {
+  const { fetchImpl } = fakeApi([
+    ["POST", /^\/deploy-hooks\/pdh_abc$/, () => [201, { deploymentId: "dep_h" }]],
+    ["GET", /^\/cli\/deployments\/dep_h$/, () => [200, { buildStatus: "success", deploymentStatus: "ready", url: "https://a.pxxl.click" }]],
+  ]);
+  const result = await run({ env: env({ "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_abc" }).env, fetchImpl });
+  assert.equal(result.status, "ready");
+  assert.equal(result.url, "https://a.pxxl.click");
+});
+
+test("deploy hook URLs must be Pxxl deploy hooks", async () => {
+  assert.throws(() => checkHookUrl("https://evil.example/api/v3/deploy-hooks/pdh_x", "https://server.pxxl.app/api/v3"), /must be a Pxxl deploy hook/);
+  assert.throws(() => checkHookUrl("https://server.pxxl.app/api/v3/projects", "https://server.pxxl.app/api/v3"), /must be a Pxxl deploy hook/);
+  assert.ok(checkHookUrl("https://server.pxxl.app/api/v3/deploy-hooks/pdh_x", "https://server.pxxl.app/api/v3"));
+  const { fetchImpl } = fakeApi([["POST", /deploy-hooks/, () => [404, { message: "not found" }]]]);
+  await assert.rejects(run({ env: env({ INPUT_TOKEN: "", "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_gone" }).env, fetchImpl }), /revoked/);
 });

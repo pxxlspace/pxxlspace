@@ -64,11 +64,24 @@ Uploads include the files Git sees (tracked and untracked, minus `.gitignore`), 
 For a project connected to GitHub, turn off **Auto deploy** in the project's Git settings if you deploy from the workflow instead; otherwise every push deploys twice.
 </Tip>
 
+## With a deploy hook instead of a key
+
+A project's deploy hook URL starts a rebuild of the hook's branch without an API key. Store the URL as a secret, `PXXL_DEPLOY_HOOK`:
+
+```yaml
+      - uses: pxxlspace/pxxlspace/actions/deploy@main
+        with:
+          deploy-hook: ${{ secrets.PXXL_DEPLOY_HOOK }}
+```
+
+With only the hook, the step returns once the deployment starts. Add `token` too if the step should wait for the result and fail when the build fails. The action only sends a hook to a Pxxl address.
+
 ## Inputs
 
 | Input | Default | |
 | --- | --- | --- |
-| `token` | required | The API key or agent token. Always pass it from a secret. |
+| `token` | required without `deploy-hook` | The API key or agent token. Always pass it from a secret. |
+| `deploy-hook` | | A project's deploy hook URL, from a secret. Starts the deployment without a key. |
 | `project-id` | from `pxxl.toml` | The project to deploy. |
 | `mode` | `auto` | `auto`, `redeploy` or `upload`. |
 | `working-directory` | `.` | Folder to upload and to read `pxxl.toml` from. |

@@ -215,8 +215,11 @@ function sameRepo(projectRepo, workflowRepo) {
 export async function run({ env = process.env, fetchImpl = fetch } = {}) {
   currentEnv = env;
   const token = input("token", env);
-  if (!token) throw new PxxlError("The token input is empty. Add a Pxxl API key as a repository secret and pass it as token.", 0);
+  const hook = input("deploy-hook", env);
+  if (!token && !hook) throw new PxxlError("Pass token (a Pxxl API key or agent token) or deploy-hook (a project's deploy hook URL), from a repository secret.", 0);
   mask(token);
+  mask(hook);
+  if (hook) return runHook({ env, fetchImpl, hook, token });
   const dir = resolve(env.GITHUB_WORKSPACE || process.cwd(), input("working-directory", env) || ".");
   const tomlPath = join(dir, "pxxl.toml");
   const projectId = input("project-id", env) || (existsSync(tomlPath) ? projectIdFromToml(readFileSync(tomlPath, "utf8")) : "");
@@ -298,6 +301,60 @@ export async function run({ env = process.env, fetchImpl = fetch } = {}) {
   summary(`### Deployed to Pxxl\n\n| | |\n| --- | --- |\n| Project | ${project?.name || projectId} |\n| Deployment | \`${deploymentId}\` |\n| URL | ${url || "-"} |`);
   log(`Live${url ? ` at ${url}` : ""}`);
   return { deploymentId, status, url };
+}
+
+/** A deploy hook URL must be a Pxxl deploy hook, so the secret never goes elsewhere. */
+export function checkHookUrl(hook, apiUrl) {
+  let url;
+  try { url = new URL(hook); } catch { throw new PxxlError("deploy-hook must be the full URL from the project's Deploy hooks settings.", 0); }
+  const api = new URL(apiUrl);
+  const pxxlHost = url.protocol === "https:" && (url.hostname === "pxxl.app" || url.hostname.endsWith(".pxxl.app"));
+  if (!(pxxlHost || url.origin === api.origin) || !/\/deploy-hooks\/pdh_[A-Za-z0-9_-]+$/.test(url.pathname)) {
+    throw new PxxlError("deploy-hook must be a Pxxl deploy hook URL (https://…pxxl.app/api/v3/deploy-hooks/pdh_…).", 0);
+  }
+  return url.toString();
+}
+
+async function runHook({ env, fetchImpl, hook, token }) {
+  const apiUrl = input("api-url", env) || "https://server.pxxl.app/api/v3";
+  const url = checkHookUrl(hook, apiUrl);
+  const response = await fetchImpl(url, { method: "POST", headers: { "User-Agent": USER_AGENT } });
+  const text = await response.text();
+  let body = {};
+  try { body = text ? JSON.parse(text) : {}; } catch { body = {}; }
+  if (response.status === 404) throw new PxxlError("This deploy hook doesn't exist or was revoked. Create a new one in the project's settings.", 404, body);
+  if (!response.ok) throw new PxxlError(String(body.message || `The deploy hook answered ${response.status}`), response.status, body);
+  const deploymentId = String(body.deploymentId || "");
+  setOutput("deployment-id", deploymentId);
+  log(`Deployment ${deploymentId || "(no id)"} started by the deploy hook`);
+  const wait = (input("wait", env) || "true").toLowerCase() !== "false";
+  if (!token || !wait || !deploymentId) {
+    setOutput("status", "queued");
+    summary(`### Pxxl deployment started\n\nDeploy hook started deployment \`${deploymentId}\`.${token ? "" : " Add token to wait for the result."}`);
+    return { deploymentId, status: "queued" };
+  }
+  const api = client(apiUrl, token, fetchImpl);
+  const timeoutMs = Math.max(1, Number(input("timeout-minutes", env) || 30)) * 60_000;
+  const startedAt = Date.now();
+  let deployment = {};
+  let status = "";
+  while (Date.now() - startedAt < timeoutMs) {
+    deployment = deploymentOf(await api(`/cli/deployments/${encodeURIComponent(deploymentId)}`));
+    status = statusOf(deployment);
+    if (finished(status)) break;
+    await sleep(Number(env.PXXL_ACTION_POLL_MS || 5000));
+  }
+  const live = liveUrl(deployment);
+  setOutput("status", status || "unknown");
+  setOutput("url", live);
+  if (!finished(status)) throw new PxxlError(`Stopped waiting after ${timeoutMs / 60000} minutes; the deployment may still finish.`, 0);
+  if (!succeeded(status)) {
+    const error = deployment.error || {};
+    summary(`### Pxxl deployment failed\n\nDeployment \`${deploymentId}\`: ${status}${error.code ? ` (\`${error.code}\`)` : ""}`);
+    throw new PxxlError(`Deployment ${status}${error.code ? ` (${error.code})` : ""}: ${error.message || "see the build logs on Pxxl"}${error.hint ? `\nHint: ${error.hint}` : ""}`, 0);
+  }
+  summary(`### Deployed to Pxxl\n\nDeployment \`${deploymentId}\` is live${live ? ` at ${live}` : ""}.`);
+  return { deploymentId, status, url: live };
 }
 
 function hintFor(error) {
