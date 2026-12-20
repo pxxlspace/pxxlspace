@@ -94,6 +94,7 @@
               "projects/deployments",
               "projects/settings",
               "projects/observability",
+              "projects/app-logs",
               "projects/scaling",
               "projects/graceful-shutdown",
               "projects/crash-alerts",
