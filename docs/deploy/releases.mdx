@@ -31,6 +31,10 @@ For a canary you also set:
 - **Next step after (minutes)**: move on by itself after this long. `0` waits for you to promote.
 - **Server error limit (%)** and **Abort automatically**: see [Automatic abort](#automatic-abort).
 
+<Frame>
+  <img src="/images/releases/release-settings.jpeg" alt="The Releases settings in Compute & Scaling: Canary selected, steps 10, 50, 100, next step after 0 minutes, a 5% server error limit and automatic abort on." />
+</Frame>
+
 ## Follow a release
 
 While a release runs, the **Deployments** tab shows it above the list:
@@ -40,7 +44,15 @@ While a release runs, the **Deployments** tab shows it above the list:
 - **Abort**, **Pause** or **Resume**, **Go to** the next step, and **Promote**;
 - the timeline: when it started, each step, who moved it, and how it ended.
 
+<Frame>
+  <img src="/images/releases/canary-in-progress.jpeg" alt="A canary release on the Deployments tab: 10% of new visitors on the new deployment, the new and current deployments side by side, and Abort, Pause, Go to 50% and Promote." />
+</Frame>
+
 **Promote** sends all traffic to the new deployment and ends the release. **Abort** sends everyone back to the current deployment and stops the new one.
+
+<Frame>
+  <img src="/images/releases/canary-paused.jpeg" alt="A paused canary at 50%: the timeline shows each step, who moved it, and that error checks continue while paused." />
+</Frame>
 
 ### Visitors stay on their version
 
@@ -71,6 +83,10 @@ The same routes work with a CLI or agent token under `/api/v3/cli/...`. Through 
 ## Skew protection
 
 Set **Keep the previous deployment for (minutes)** in **Compute & Scaling → Releases**. When a new deployment goes live, the previous one keeps running (or, for a static site, its files are kept) for that long.
+
+<Frame>
+  <img src="/images/releases/skew-protection.jpeg" alt="Skew protection set to keep the previous deployment for 60 minutes, with the plan limit shown, and the list of recent releases below." />
+</Frame>
 
 A request reaches the previous deployment when it carries its deployment ID in any of these:
 
