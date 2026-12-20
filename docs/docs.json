@@ -95,6 +95,7 @@
               "projects/settings",
               "projects/observability",
               "projects/scaling",
+              "projects/volumes",
               "projects/graceful-shutdown",
               "projects/crash-alerts",
               "projects/terminal",

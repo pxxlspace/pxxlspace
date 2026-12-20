@@ -41,44 +41,7 @@ Replicas don't share memory or local files. Keep sessions and caches in a [datab
 
 ## Volumes
 
-A volume is disk space that survives deployments and restarts. Without one, everything your app writes inside its container is lost on the next deploy.
-
-<Steps>
-  <Step title="Add a volume">
-    In **Volumes**, choose **Add volume**.
-  </Step>
-  <Step title="Name it and pick the mount path">
-    Give it a name and the folder your app writes to, such as `/app/uploads` or `/data`.
-  </Step>
-  <Step title="Write to that folder">
-    Your app reads and writes the mount path as a normal folder. Files there survive every deploy.
-  </Step>
-</Steps>
-
-Click a volume to see:
-
-| View | What's there |
-| --- | --- |
-| **Overview** | Name, mount path and how full it is. |
-| **Usage** | Disk use over time. |
-| **Backups** | The backup schedule, how long backups are kept, every backup with its size, **Back up now**, download, and restore. |
-
-### Backups and restore
-
-Volumes are backed up automatically every few hours. The **Backups** view shows the exact schedule and how many days backups are kept, which depends on your plan. The newest backup is always kept.
-
-To restore, choose **Restore** on a backup. Pxxl first takes a safety backup of the current contents, then restarts the app with the restored files.
-
-### Volume limits
-
-- Volumes need a paid plan.
-- A volume belongs to one project.
-- A project with a volume can't [move to another region](/networking/regions) yet.
-- **Clear** deletes everything in a volume. It can't be undone, except by restoring a backup.
-
-<Tip>
-  Use a volume for files the app manages itself, like a SQLite file or uploads you process. For user uploads you serve to browsers, [Storage](/storage/overview) is usually better: it's served from the edge and doesn't tie the app to one region.
-</Tip>
+A volume is disk space that survives deployments and restarts. A project with a volume runs **one instance**: it can't add replicas or autoscale, and each deploy pauses it for a few seconds while the volume moves to the new version. Adding a volume, backups, restore and limits are on [Volumes](/projects/volumes).
 
 ## Autoscaling
 
