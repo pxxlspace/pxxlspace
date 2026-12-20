@@ -42,6 +42,10 @@ Traces show where a slow or failing request spends its time: the handler, each d
 
 The token is shown once, when you turn tracing on or choose **Rotate token**. Rotating stops the old token within a minute, so redeploy right after. Apps that run somewhere else can send to the same endpoint with the token in the `x-pxxl-otlp-token` header.
 
+<Frame caption="Tracing is on: the token hint, Rotate token and Turn off, and the form that forwards exports to your own OTLP backend.">
+  <img src="/images/observability/traces-setup.jpeg" alt="OpenTelemetry card with a token ending in 25e1, Rotate token and Turn off buttons, and a Forward to your OTLP backend form with an endpoint and a header field." />
+</Frame>
+
 ## Read traces
 
 **Observability > Traces** lists the newest 100 traces in the range you pick (1 hour to 7 days), with the root span's name, service, duration and span count. Traces with an error status or a 5xx response are red; **Errors only** shows just those. Search by span name, route or trace ID.

@@ -16,6 +16,10 @@ Open the project, then **Settings > Traffic alerts**.
 
 Pxxl checks every 5 minutes, using the requests of the last 5 minutes at the edge. Bots are left out, and a window with fewer than 20 requests never fires, so one failed request at night doesn't page you. You get one alert when it fires and one when it recovers, not one every 5 minutes.
 
+<Frame caption="Error rate alert turned on, with its threshold and window. The latency alert is off.">
+  <img src="/images/observability/traffic-alerts.jpeg" alt="Traffic alerts card: Error rate alert on at 5% of requests for 10 minutes, showing OK now 0%; Latency alert off at p95 1000 ms for 10 minutes." />
+</Frame>
+
 ## Uptime checks
 
 Open the project, then **Settings > Uptime**, and add the URL to check and how often (every 1 to 60 minutes).
@@ -23,6 +27,10 @@ Open the project, then **Settings > Uptime**, and add the URL to check and how o
 Each check runs from three places: **Europe (Germany)**, **Europe (France)** and **Africa (Nigeria)**. A check is **down** only when most of the places that answered recently see it fail, so a network problem between one region and your site doesn't wake you up. The check's page shows each location's last result, response time and error, which tells you whether an outage is everywhere or only for visitors in one region.
 
 A location counts as failing on a timeout, a connection or TLS error, or a status of 400 and above.
+
+<Frame caption="An uptime check with the latest result from each location.">
+  <img src="/images/observability/uptime-locations.jpeg" alt="Uptime status showing Up, the last check, and Up with status 200 from Europe (Germany), Europe (France) and Africa (Nigeria)." />
+</Frame>
 
 ## Related
 

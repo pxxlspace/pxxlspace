@@ -65,6 +65,10 @@ On a paid plan, **Extended log retention** keeps build and runtime logs 90 days 
 
 To keep logs longer than that, search them in your own tools, or alert on them, send them to a [log drain](/projects/log-drains).
 
+<Frame caption="Extended log retention on the Usage page. The price shows in your local currency.">
+  <img src="/images/observability/log-retention-addon.jpeg" alt="Extended log retention card: Log history 30 days, Price 7,500 naira a month, and a Turn on button." />
+</Frame>
+
 ## Web Analytics
 
 **Web Analytics** counts every request that reaches the project through the Pxxl edge. There's no script to add.
@@ -102,6 +106,10 @@ Reading the charts:
 ## App metrics
 
 If your app serves Prometheus metrics, set its path (such as `/metrics`) in **Observability > App metrics** on a paid plan and redeploy. Pxxl reads it every minute and keeps 14 days. Common metric families get ready-made charts: requests per second, error rate, p95 latency from `*_duration_seconds` histograms, memory and CPU, Node.js heap and event loop lag, Go goroutines and GC, and open file descriptors. Any other metric can be charted on its own.
+
+<Frame caption="Set the path your app serves Prometheus metrics on, then redeploy.">
+  <img src="/images/observability/app-metrics.jpeg" alt="App metrics card with a Metrics path field set to /metrics, a Save button, and an example of Prometheus text." />
+</Frame>
 
 ## Where to go next
 
