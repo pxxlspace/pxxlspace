@@ -5,7 +5,7 @@ description: "Protect your Pxxl account with an authenticator app and recovery c
 
 Two-factor authentication (2FA) asks for a code from an authenticator app every time you sign in. Someone who learns your password, or gets into your GitHub, Google or GitLab account, still can't get into Pxxl without your phone.
 
-2FA is available on every plan.
+2FA is available on every plan. On a paid plan, the dashboard shows a reminder until you turn it on; you can snooze it for a week.
 
 ## Turn on two-factor authentication
 
@@ -50,11 +50,14 @@ When 2FA is on, a few actions ask for a fresh code even though you're signed in.
 | Reveal a [Vault](/secrets/vault) secret | **Vault** |
 | Get a domain's transfer (auth) code | Domain **Settings** |
 | Change a spaceship's 2FA requirement | Spaceship **Settings > Security** |
+| Reveal environment, global, preview or shared variable values | Project **Variables** |
+| Change or remove [single sign-on](/account/single-sign-on) | Spaceship **Settings > Single sign-on** |
+| [Merge another account](/account/recovery#merge-two-accounts) into yours | **Settings > Security** |
 
 After one good code, the same browser isn't asked again for 10 minutes.
 
 <Frame caption="Sensitive actions ask for a fresh code."><img src="/images/two-factor/05-step-up-dialog.jpeg" alt="The Confirm with two-factor dialog asking for an authenticator or recovery code." /></Frame>
- Revealing project environment variables doesn't ask for a code.
+Bulk edit reveals every variable at once, so it asks for one code for all of them.
 
 ## Recovery codes
 
@@ -70,7 +73,7 @@ Choose **Turn off** and enter a current code or a recovery code. If you belong t
 
 ## Require two-factor authentication in a spaceship
 
-Owners and admins can make every member of a [spaceship](/account/teams) use 2FA. It's off by default.
+Owners and admins can make every member of a [spaceship](/account/teams) use 2FA. New spaceships require it by default, with a 7-day grace period for members; the owner is never locked out. You can turn it off in the spaceship's settings.
 
 <Steps>
   <Step title="Turn on 2FA for yourself">

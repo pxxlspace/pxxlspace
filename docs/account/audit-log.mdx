@@ -1,0 +1,48 @@
+---
+title: "Audit log"
+description: "See who changed variables, deployed, or changed members and security settings in a spaceship, and export it as CSV or JSON."
+---
+
+Every spaceship keeps an audit log: who did what, when, from where, and whether it came from the dashboard, the CLI or an API key. Use it to answer "who changed this variable?" or "who removed that member?", and export it for your own records or a security review.
+
+Owners and admins can open it. Other members can't.
+
+## What's recorded
+
+| Area | Events |
+| --- | --- |
+| Variables | Added, changed, deleted, bulk edits, imports, and when someone reveals values. Only the variable **names** are kept, never the values. |
+| Secret files | Added, changed, deleted. |
+| Deployments | Deploys, redeploys, rebuilds, rollbacks and cancels. |
+| Projects | Settings changes, deletes and transfers. |
+| Members | Invitations, joins, removals, role and permission changes, ownership transfers. |
+| Security | The spaceship's [two-factor](/account/two-factor) rule, [single sign-on](/account/single-sign-on) changes, API keys, Vault secrets and audit log exports. |
+
+Each entry shows the person, the action, the project or member it touched, the time, the IP address and where the change came from (**Dashboard**, **CLI** or **API key**).
+
+## Open the audit log
+
+Open the spaceship and choose the **Audit log** tab. Newest entries come first. Filter by area (variables, deployments, members, security) and scroll to load older ones.
+
+## Export it
+
+Choose **Export CSV** or **Export JSON**. The file holds the entries that match your filter, up to 5,000 rows per export. For more, narrow the filter and export again. Every export is itself recorded in the log.
+
+CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets don't run them as formulas.
+
+## How long entries are kept
+
+| Owner's plan | Kept for |
+| --- | --- |
+| Free and Hobby | 30 days |
+| Plus and Pro | 90 days |
+| Enterprise | 365 days |
+
+## API
+
+```bash
+curl -H "Authorization: Bearer $PXXL_TOKEN" \
+  "https://api.pxxl.app/api/v1/teams/<team-id>/audit-log?action=env&limit=100"
+```
+
+The response has `entries`, a `nextCursor` to pass back as `cursor` for older entries, and `retentionDays`. Filters: `actor`, `action` (an area such as `env` or an exact action such as `env.updated`), `projectId`, `since` and `until` (RFC 3339). `GET /teams/<team-id>/audit-log/export?format=csv` returns the file.

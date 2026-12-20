@@ -206,7 +206,11 @@
               "account/teams",
               "account/startup-program",
               "account/settings",
-              "account/two-factor"
+              "account/two-factor",
+              "account/single-sign-on",
+              "account/audit-log",
+              "account/recovery",
+              "account/security"
             ],
             "icon": "user"
           },

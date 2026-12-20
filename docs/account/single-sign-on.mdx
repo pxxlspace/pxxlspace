@@ -1,0 +1,68 @@
+---
+title: "Single sign-on (SSO)"
+description: "Let your team sign in to Pxxl through your company's identity provider with OpenID Connect, verify your email domains, and require it for members."
+---
+
+Single sign-on lets people in your company sign in to Pxxl with your identity provider (IdP), such as Okta, Microsoft Entra ID, Google Workspace, Auth0, Keycloak or JumpCloud. Pxxl uses **OpenID Connect** (OIDC).
+
+SSO is part of the **Enterprise** plan. The spaceship's owner must be on Enterprise. Owners and admins set it up.
+
+## Set it up
+
+<Steps>
+  <Step title="Create an app in your identity provider">
+    Create an OpenID Connect **web** application (authorization code flow). Use this redirect URI:
+
+    ```text
+    https://app.pxxl.app/sso/callback
+    ```
+
+    Allow the scopes `openid`, `email` and `profile`. Copy the **issuer URL**, the **client ID** and the **client secret**.
+  </Step>
+  <Step title="Enter it in Pxxl">
+    Open the spaceship, go to **Settings > Single sign-on**, and fill in the issuer URL, client ID, client secret and your email domains, for example `example.com`. Choose the role new members get (viewer, editor, developer or moderator) and **Save**. Pxxl checks that it can read your IdP's configuration before saving.
+  </Step>
+  <Step title="Verify your domains">
+    For each domain, Pxxl shows a TXT record like this:
+
+    ```text
+    _pxxl-sso.example.com  TXT  "pxxl-sso=<token>"
+    ```
+
+    Add it at your DNS provider, then choose **Check domains**. SSO only works for verified domains, and a domain can belong to one spaceship.
+  </Step>
+</Steps>
+
+The client secret is stored encrypted in Pxxl's secret store. It's never shown again; enter a new one to replace it.
+
+## Signing in
+
+On the sign-in page, choose **Use single sign-on** and enter a work email (or go to `https://app.pxxl.app/sso`). Pxxl sends you to your IdP, then back, signed in.
+
+- Pxxl only accepts an email your IdP says is verified, on one of your verified domains.
+- Someone with an existing Pxxl account on that email is signed in to it.
+- **Create accounts and add people to this team on first sign-in** (on by default) creates an account for new people and adds them to the spaceship with the default role, as long as a seat is free. Turn it off to let only people you invited sign in with SSO.
+- Pxxl's own [two-factor](/account/two-factor) and new-device checks still apply.
+
+## Require SSO
+
+Tick **Require single sign-on for members** after at least one domain is verified. Members with an email on your domains can then only sign in through SSO. Password, passkey, GitHub, Google and GitLab sign-ins send them to the SSO page instead.
+
+The spaceship's **owner** can still sign in the other ways, so you can't lock yourself out if the IdP is down.
+
+## Remove SSO
+
+**Remove** on the Single sign-on card deletes the connection. Members sign in the way they did before. Accounts created through SSO keep working; they can set a password with [Forgot password](/account/recovery).
+
+## SCIM provisioning
+
+Pxxl doesn't support SCIM yet. People are added on their first SSO sign-in, and you remove them in **Members**. If you need SCIM to provision and deprovision users automatically, write to [help@pxxl.app](mailto:help@pxxl.app): we'll build it when customers need it.
+
+## Troubleshooting
+
+| Message | What to do |
+| --- | --- |
+| No single sign-on is set up for that email domain | The domain isn't verified, or its spaceship has no SSO. Check **Settings > Single sign-on**. |
+| Pxxl couldn't read the OpenID configuration at that issuer URL | Use the https issuer your IdP shows. `<issuer>/.well-known/openid-configuration` must be reachable from the internet. |
+| Your identity provider didn't confirm an email on this team's domains | The IdP sent no verified email, or one on another domain. |
+| There's no Pxxl account for this email yet | Account creation on first sign-in is off. Invite the person first. |
