@@ -44,6 +44,18 @@ If your location can't be read (for example behind some VPNs), Pxxl falls back t
 
 On Free, Functions use your one web-service slot.
 
+### Idle Free apps are paused
+
+Pxxl pauses a Free web service when nobody is using it. That happens when, over the last 7 days:
+
+- the app got 50 requests or fewer, and none of them from a real visitor recently,
+- it wasn't deployed, and
+- you didn't use the dashboard, and all your apps together got 200 requests or fewer.
+
+Pausing only stops the container. The project's code, settings, domains, volumes and data stay, and visitors see a paused page. To bring the app back, push a commit, redeploy it, or press **Start** on the project page.
+
+Paid plans are never paused for being idle.
+
 ### Compute and bandwidth
 
 |  | Free | Plus | Pro | Enterprise |
