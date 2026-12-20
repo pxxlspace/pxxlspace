@@ -162,6 +162,20 @@ resource "pxxl_team_member" "ada" {
 
 A volume is attached on the project's next deployment. A team member gets an email invitation and shows `state = "invited"` until they accept.
 
+## Run a Docker image
+
+To run a prebuilt public image instead of building a repository, set `docker_image` in place of `repo_url` and `branch`. The port defaults to `80`.
+
+```hcl main.tf
+resource "pxxl_project" "api" {
+  name         = "acme-api"
+  docker_image = "ghcr.io/acme/api:1.4"
+  port         = 8080
+}
+```
+
+Generic commands such as `npm start` are not used for images. Terraform keeps them in your configuration and shows a warning on apply.
+
 ## Import what you already have
 
 Find the ID in the dashboard (or in the URL) and import it:
@@ -180,7 +194,7 @@ Each resource page on the [Terraform Registry](https://registry.terraform.io/pro
 
 Some settings can only be chosen at creation. Changing them makes Terraform delete the resource and create a new one, and the plan says so with `must be replaced`:
 
-- `pxxl_project`: `repo_url`, `region`, `domain_choice`, `private_service`
+- `pxxl_project`: `repo_url`, `docker_image`, `region`, `domain_choice`, `private_service`
 - `pxxl_database`: `type`, `version`, `flavor`, `username`, `password`, `project_id`. Replacing a database deletes its data, so use the dashboard upgrade to change the Postgres version.
 - `pxxl_storage_bucket`: `region`, `versioning`, `cache_mode`
 - `pxxl_storage_access_key`, `pxxl_volume`, `pxxl_domain` and `pxxl_dns_record`: any change
