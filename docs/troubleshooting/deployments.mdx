@@ -5,7 +5,7 @@ description: "Fix failed builds, apps that don't start, port errors, plan limits
 
 When a deploy fails, Pxxl stops, keeps the previous version live and tells you why in the deployment's logs. This page lists the messages you'll see, what causes each one and how to fix it.
 
-Start by opening the failed deployment in the project's **Deployments** tab, or stream the logs from your terminal:
+Start by opening the failed deployment in the project's **Deployments** tab. Its **Why it failed** card explains the cause and the fix ([how it works](/deploy/failed-deploys)). Or stream the logs from your terminal:
 
 ```bash
 pxxl logs --build            # the latest build log

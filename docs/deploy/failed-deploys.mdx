@@ -1,0 +1,76 @@
+---
+title: "Why a deploy failed"
+description: "Every failed deployment comes with a plain explanation and a fix. For GitHub projects, Pxxl can also draft the fix as a pull request you approve."
+---
+
+When a deployment fails, Pxxl reads the build and deploy logs and explains what
+went wrong. You don't have to ask: the explanation is written within seconds of
+the failure, and the previous version keeps serving traffic in the meantime.
+
+<Note>
+Automatic explanations and drafted fixes are rolling out. If a failed
+deployment shows no **Why it failed** card, it is not on for your workspace yet.
+The **Debug with AI** button on the deployment still works.
+</Note>
+
+## Why it failed
+
+Open the failed deployment from the project's **Deployments** tab. Above the
+log, the **Why it failed** card shows:
+
+- **The cause**, in a sentence or two.
+- **Failed step** and **Command**: the stage that broke (install, build,
+  start) and the exact command.
+- **The log lines that matter**, picked out of the full log.
+- **How to fix it**, and where: in your code, in the project settings, in
+  `pxxl.toml`, in your dependencies or in the environment variables.
+
+The card says **Explained by Pxxl AI** when the AI wrote the explanation, and
+**From the build log** when it came from Pxxl's own rules for well-known errors.
+Explanations are free; they don't use your AI tokens.
+
+The **Deployment failed** email links straight to the explanation, so you can
+read it from your inbox.
+
+You can also fetch it with an API key:
+
+```bash
+curl https://server.pxxl.app/api/v3/cli/deployments/DEPLOYMENT_ID/explanation \
+  -H "Authorization: Bearer $PXXL_TOKEN"
+```
+
+`explanation` is `null` until it is ready. For the errors you'll meet most
+often and their fixes, see [Deployment issues](/troubleshooting/deployments).
+
+## Drafted fixes
+
+For a project deployed from GitHub, Pxxl can go one step further: read the
+files the error points at, write the change that fixes it, and show it to you
+as a **Drafted fix** under the explanation.
+
+Nothing reaches your repository until you say so:
+
+1. Turn it on for the project: on a failed deployment, click **Draft fixes for
+   this project**. You only do this once.
+2. The next time a deploy fails, the **Drafted fix** card shows the summary and
+   the change, file by file. You also get a notification.
+3. Click **Open pull request** to send it to GitHub, or **Dismiss** to drop it.
+
+Open pull request creates a branch named `pxxl/fix-…` from the commit that
+failed and opens a pull request against the deployed branch. Pxxl never merges
+it and never deploys it: you review and merge it like any other pull request,
+and the merge deploys as usual.
+
+What a drafted fix will and won't do:
+
+- It changes at most three files, and only the ones the error points at.
+- It never adds secrets, tokens or credentials.
+- No draft is made when the fix isn't a code change, for example a missing
+  environment variable or a plan limit. The explanation tells you what to do
+  instead.
+- If the files changed on the branch after the failed deploy, the pull request
+  is not opened and the card says the fix is out of date.
+
+Drafted fixes need the Pxxl GitHub app to have **Contents** and **Pull
+requests** write access to the repository. If it doesn't, the card says so and
+nothing is changed.
