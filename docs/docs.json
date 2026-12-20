@@ -68,6 +68,7 @@
               "deploy/builds",
               "deploy/previews",
               "deploy/rollbacks",
+              "deploy/deploy-hooks",
               "deploy/frameworks",
               "deploy/monorepos",
               "deploy/routing",
