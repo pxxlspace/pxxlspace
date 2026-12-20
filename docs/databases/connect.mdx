@@ -217,7 +217,7 @@ If you've set [allowed IPs](/databases/access#allowed-ips), add your own address
 
 Connections to a database's public address are encrypted with TLS. For every engine, Pxxl's database proxy serves a publicly trusted certificate (Let's Encrypt) for `*.pxxldb.pxxl.pro`, so clients can check both the certificate and the hostname without a Pxxl CA file.
 
-The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB. MySQL and MariaDB clients negotiate TLS on their own; pass `--ssl-mode=REQUIRED` or stricter. Turn on [Require SSL](/databases/access#require-ssl) to refuse unencrypted MySQL connections.
+The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB. MySQL and MariaDB clients negotiate TLS on their own; pass `--ssl-mode=REQUIRED` or stricter. Turn on [Require TLS](/databases/access#require-tls) to refuse unencrypted connections on the public address.
 
 Older URLs without the TLS setting still connect, but in plain text, so update them. Private addresses (`*.pxxl.internal`) never leave Pxxl's private network and don't use TLS in the URL.
 
