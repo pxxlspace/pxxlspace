@@ -1,7 +1,7 @@
 import type { Pxxl } from "./index.js";
 import { flag, statusTone, type PlatformContext } from "./cli-platform.js";
 
-// One-off jobs: `pxxl run "<command>"` runs a command once in a new container
+// One-off jobs: `pxxl jobs run "<command>"` runs a command once in a new container
 // of the linked project's running app and streams its output; `pxxl jobs`
 // lists, follows and cancels them.
 
@@ -39,8 +39,8 @@ export function jobTimeoutSeconds(value: string | undefined): number | undefined
 }
 
 const helpText = () => `Usage:
-  ${cyan('pxxl run "<command>"')} [--timeout 15m] [--detach] [--project <id>]
-  ${cyan("pxxl run --")} npm run migrate
+  ${cyan('pxxl jobs run "<command>"')} [--timeout 15m] [--detach] [--project <id>]
+  ${cyan("pxxl jobs run --")} npm run migrate
   ${cyan("pxxl jobs")} [ls]                 Recent jobs of the linked project
   ${cyan("pxxl jobs logs")} <job-id> [-f]   Output of a job (-f follows it)
   ${cyan("pxxl jobs cancel")} <job-id>      Stop a running job`;
@@ -96,6 +96,13 @@ export async function followJob(pxxl: Pxxl, projectId: string, jobId: string, op
 export async function jobsCommand(pxxl: Pxxl, ctx: PlatformContext, args: string[]) {
   const [sub = "ls", target] = args.filter((arg) => !arg.startsWith("-") && arg !== flag(args, "--project") && arg !== flag(args, "--limit"));
   if (sub === "help") return print(helpText());
+  // `pxxl run` runs a command on this machine with the project's variables;
+  // `pxxl jobs run` runs it once on Pxxl, in a copy of the app.
+  if (sub === "run") {
+    const rest = [...args];
+    rest.splice(rest.indexOf("run"), 1);
+    return runJobCommand(pxxl, ctx, rest);
+  }
   const projectId = await ctx.resolveProject(args);
   if (sub === "logs") {
     if (!target) throw new Error("pxxl jobs logs <job-id>");
@@ -112,7 +119,7 @@ export async function jobsCommand(pxxl: Pxxl, ctx: PlatformContext, args: string
   const result = record(await pxxl.projectJobs(projectId, { limit: Number(flag(args, "--limit")) || 20 }));
   if (args.includes("--json")) return print(JSON.stringify(result, null, 2));
   const jobs = Array.isArray(result.jobs) ? result.jobs.map(record) : [];
-  if (!jobs.length) return print(dim('No jobs yet. Run one with pxxl run "<command>".'));
+  if (!jobs.length) return print(dim('No jobs yet. Run one with pxxl jobs run "<command>".'));
   for (const job of jobs) {
     const took = typeof job.durationMs === "number" ? `${(job.durationMs / 1000).toFixed(1)}s` : "-";
     print(`${text(job.id).padEnd(26)} ${statusTone(text(job.status)).padEnd(tty() ? 20 : 10)} ${took.padStart(8)}  ${dim(text(job.trigger).padEnd(6))} ${text(job.command).slice(0, 60)}`);

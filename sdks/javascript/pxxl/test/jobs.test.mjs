@@ -42,3 +42,12 @@ test("timeouts accept seconds and durations", () => {
   assert.equal(jobTimeoutSeconds("1h"), 3600);
   assert.throws(() => jobTimeoutSeconds("soon"));
 });
+
+test("pxxl jobs run is the cloud job; pxxl run stays the local command with project variables", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const cliPath = new URL("../../../../dist/cli.js", import.meta.url).pathname;
+  const help = spawnSync(process.execPath, [cliPath, "help"], { encoding: "utf8" }).stdout;
+  assert.match(help, /pxxl jobs run "<command>"/);
+  assert.match(help, /pxxl run.*Run any command with the project's env vars/);
+  assert.match(spawnSync(process.execPath, [cliPath, "help", "run"], { encoding: "utf8" }).stdout, /--env-file/);
+});

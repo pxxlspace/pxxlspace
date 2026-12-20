@@ -47,14 +47,14 @@ Use jobs for work that should run once rather than inside a web request: databas
     Needs CLI 0.8.0 or later (`npm i -g @pxxlapp/pxxl@latest`). From a folder linked to the project:
 
     ```bash
-    pxxl run "npm run migrate"
+    pxxl jobs run "npm run migrate"
     ```
 
     The CLI streams the output and exits with the job's exit code, so you can use it in scripts and CI. Press Ctrl+C to cancel the job.
 
     ```bash
-    pxxl run --timeout 30m -- python manage.py backfill_orders --since 2026-01-01
-    pxxl run --detach "node scripts/reindex.js"   # start it and return the job id
+    pxxl jobs run --timeout 30m -- python manage.py backfill_orders --since 2026-01-01
+    pxxl jobs run --detach "node scripts/reindex.js"   # start it and return the job id
     ```
 
     | Flag | What it does |

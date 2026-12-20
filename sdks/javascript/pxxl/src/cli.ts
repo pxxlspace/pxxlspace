@@ -20,7 +20,7 @@ import {
   lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, runCommand, unlinkCommand, type PlatformContext,
   deploymentLogsCommand, watchCommand,
 } from "./cli-platform.js";
-import { jobsCommand, runJobCommand } from "./cli-jobs.js";
+import { jobsCommand } from "./cli-jobs.js";
 import {
   resolvePxxlAPIBaseURL,
   Pxxl,
@@ -203,7 +203,7 @@ ${bold("Develop & Ship")}
   ${cyan("pxxl metrics")} [--range 1h]         CPU, memory and requests
   ${cyan("pxxl curl")} [path] [-X POST -d ...] Request your live app
   ${cyan("pxxl restart|pause|resume")}         Control the running app
-  ${cyan('pxxl run "<command>"')}               Run a command once in a copy of the app
+  ${cyan('pxxl jobs run "<command>"')}          Run a command once in a copy of the app
   ${cyan("pxxl jobs")} [logs|cancel]           One-off jobs and their output
   ${cyan("pxxl cache purge")} [--wait]         Clear the CDN cache
   ${cyan("pxxl env pull|add|rm|get|ls")}       Environment variables (pull writes .env.local)
@@ -608,7 +608,6 @@ async function main() {
   if (command === "rebuild") return rebuildCommand(client, platformCtx, args);
   if (command === "errors") return errorsCommand(client, platformCtx, args);
   if (command === "restart" || command === "pause" || command === "resume") return lifecycleCommand(client, platformCtx, command, args);
-  if (command === "run") return runJobCommand(client, platformCtx, args);
   if (command === "jobs" || command === "job") return jobsCommand(client, platformCtx, args);
   if (command === "health") return healthCommand(client, platformCtx, args);
   if (command === "metrics") return metricsCommand(client, platformCtx, args);

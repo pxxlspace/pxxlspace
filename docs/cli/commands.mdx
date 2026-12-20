@@ -183,17 +183,17 @@ The jobs commands and the `cron --command` flags need CLI 0.8.0 or later.
 
 | Command | What it does |
 | --- | --- |
-| `pxxl run "<command>"` | Run a command once in a new container of the linked project's app and stream its output. Exits with the job's exit code. Ctrl+C cancels the job. |
-| `pxxl run -- <command>` | Same, with everything after `--` as the command. |
+| `pxxl jobs run "<command>"` | Run a command once on Pxxl, in a new container of the linked project's app and stream its output. Exits with the job's exit code. Ctrl+C cancels the job. |
+| `pxxl jobs run -- <command>` | Same, with everything after `--` as the command. To run a command on your own machine with the project's variables, use `pxxl run` (above). |
 | `pxxl jobs` | Recent jobs of the project. |
 | `pxxl jobs logs <job-id>` | A job's output. `-f` follows a running job. |
 | `pxxl jobs cancel <job-id>` | Stop a running job. |
 
-`pxxl run` flags: `--timeout <time>` (`90s`, `15m`, `1h`; default 10 minutes), `--detach`, `--json`, `--project <id>`. See [Jobs](/projects/jobs).
+`pxxl jobs run` flags: `--timeout <time>` (`90s`, `15m`, `1h`; default 10 minutes), `--detach`, `--json`, `--project <id>`. See [Jobs](/projects/jobs).
 
 ```bash
-pxxl run "npm run migrate"
-pxxl run --timeout 30m -- python manage.py backfill_orders
+pxxl jobs run "npm run migrate"
+pxxl jobs run --timeout 30m -- python manage.py backfill_orders
 ```
 
 ## Environment variables
