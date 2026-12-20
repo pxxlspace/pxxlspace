@@ -37,15 +37,6 @@ export declare const PXXL_MCP_PROTOCOL_VERSION = "2025-06-18";
 export interface PxxlRequestOptions extends RequestInit {
     skipContentType?: boolean;
 }
-export interface EdgeFunctionInput {
-    name: string;
-    projectId?: string;
-    route?: string;
-    runtime?: string;
-    source?: string;
-    status?: string;
-    metadata?: Record<string, unknown>;
-}
 export type DomainCurrency = "NGN" | "USD";
 export interface CustomerInput {
     firstName: string;
@@ -432,12 +423,22 @@ export interface CronJobRun {
 export interface CreateCronJobInput {
     name: string;
     schedule: string;
-    url: string;
+    /** Required for HTTP cron jobs. */
+    url?: string;
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | string;
     headers?: Record<string, string>;
     timeoutSeconds?: number;
     projectId?: string;
     teamId?: string;
+    /** "command" runs `command` in a job container of the project (needs projectId). Default "http". */
+    kind?: "http" | "command";
+    command?: string;
+    /** IANA timezone the schedule is read in. Default "UTC". */
+    timezone?: string;
+    /** "forbid" (default) skips a run while the previous one is still going; "allow" runs them side by side. */
+    concurrencyPolicy?: "forbid" | "allow";
+    /** Command cron jobs only: retries after a failed run, 0 to 3. Default 0. */
+    retries?: number;
 }
 export interface UpdateCronJobInput {
     name?: string;
@@ -449,6 +450,10 @@ export interface UpdateCronJobInput {
     status?: "active" | "paused" | "disabled" | string;
     projectId?: string;
     teamId?: string;
+    command?: string;
+    timezone?: string;
+    concurrencyPolicy?: "forbid" | "allow";
+    retries?: number;
 }
 export interface TeamSummary {
     id: string;
@@ -678,12 +683,6 @@ export declare class PxxlClient {
         limit?: number;
         projectId?: string;
     }): Promise<unknown>;
-    listEdgeFunctions(input?: {
-        projectId?: string;
-        status?: string;
-        limit?: number;
-    }): Promise<unknown>;
-    createEdgeFunction(input: EdgeFunctionInput): Promise<unknown>;
     listStorageBuckets(): Promise<{
         buckets: StorageBucket[];
         total?: number;
@@ -951,6 +950,19 @@ export declare class PxxlClient {
     /** Change build and runtime settings: buildCommand, startCommand, installCommand, baseDirectory, port, branch, name, framework, nodeVersion, healthCheckPath… */
     updateProject(id: string, settings: Record<string, unknown>): Promise<Record<string, unknown>>;
     deleteProject(id: string): Promise<Record<string, unknown>>;
+    /** Run a command once in a new container of the project's running app (same image, env and private network). Plus and above. */
+    runProjectJob(id: string, input: {
+        command: string;
+        timeoutSeconds?: number;
+    }): Promise<Record<string, unknown>>;
+    projectJobs(id: string, input?: {
+        limit?: number;
+        cronJobId?: string;
+    }): Promise<Record<string, unknown>>;
+    projectJob(id: string, jobId: string): Promise<Record<string, unknown>>;
+    /** Output lines after line number `after`, with the job's status; poll until `done`. */
+    projectJobLogs(id: string, jobId: string, after?: number): Promise<Record<string, unknown>>;
+    cancelProjectJob(id: string, jobId: string): Promise<Record<string, unknown>>;
     restartProject(id: string): Promise<Record<string, unknown>>;
     pauseProject(id: string): Promise<Record<string, unknown>>;
     setAutoDeploy(id: string, enabled: boolean): Promise<Record<string, unknown>>;

@@ -1,0 +1,1 @@
+{"version":3,"file":"cli-servers.d.ts","sourceRoot":"","sources":["../sdks/javascript/pxxl/src/cli-servers.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,IAAI,EAAgB,MAAM,YAAY,CAAC;AACrD,OAAO,EAA2B,KAAK,eAAe,EAAE,MAAM,mBAAmB,CAAC;AA8ClF,eAAO,MAAM,WAAW,QAoBgB,CAAC;AAkCzC,wBAAsB,cAAc,CAAC,IAAI,EAAE,IAAI,EAAE,GAAG,EAAE,eAAe,EAAE,IAAI,EAAE,MAAM,EAAE,2BAuMpF"}
