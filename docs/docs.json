@@ -148,7 +148,9 @@
             "pages": [
               "storage/overview",
               "storage/s3-api",
-              "storage/bucket-settings"
+              "storage/bucket-settings",
+              "storage/images",
+              "storage/events"
             ],
             "icon": "box-archive"
           },
