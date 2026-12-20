@@ -5,6 +5,14 @@ description: "What status.pxxl.app shows, how we report incidents and where to r
 
 [status.pxxl.app](https://status.pxxl.app) shows the live state of every Pxxl product: the Gateway API, the dashboard and website, deployed apps in each region, builds, databases, object storage, the CDN, Cloudflare Tunnels, WebSockets, MCP and these docs.
 
+![status.pxxl.app with every service online](/images/status/status-overview.jpg)
+*The top of the page says whether everything is online and shows 90 days of uptime per service.*
+
+Services are grouped into **Platform**, **Builds & Deployments**, **Edge & Networking** and **Data & Storage**. Click a group to open its services.
+
+![The service groups on status.pxxl.app](/images/status/status-groups.jpg)
+*Each group shows its own state; open it to see the services inside.*
+
 Each region you can deploy to has its own **Apps in <region>** line. It reads **degraded** when some app servers in that region are down and **offline** when none are up.
 
 ## How we report an incident
