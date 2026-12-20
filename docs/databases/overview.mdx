@@ -190,7 +190,9 @@ CREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id);
 
 ## Storage alerts
 
-Pxxl checks each database's disk every 15 minutes and emails you, with a notice in the dashboard, when it reaches **80%**, **95%** and **100%** of its storage limit. Each level is sent once per fill and re-arms when usage drops below 70%. When you get one, clean up old data or scale the database in **Settings > Compute**.
+Pxxl checks each database's disk every 15 minutes and emails you, with a notice in the dashboard, when it reaches **80%**, **90%** and **100%** of its storage limit. Each level is sent once per fill and re-arms when usage drops below 70%. From 90% the database page shows a banner with the space left and a button to raise the limit or upgrade your plan.
+
+When you get one, clean up old data, raise the database's storage in **Settings > Compute**, or upgrade your plan. A database over its limit keeps working; nothing is blocked.
 
 ## Stop, restart and delete
 
@@ -198,7 +200,7 @@ These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `p
 
 - **Stop** shuts the database down. Your apps' connections fail until you start it again.
 - **Restart** stops and starts it, for example after a change that needs one.
-- **Delete** removes the database and its data volume for good. You'll be asked to type its name. Download a backup first.
+- **Delete** removes the database and its data volume. You'll be asked to type its name. A [final backup](/databases/backups#final-backup-when-you-delete-a-database) is taken first and kept for 30 days.
 
 <Warning>
   If your plan drops to Free, running databases are stopped. Your data is kept, and you can start them again after you upgrade.

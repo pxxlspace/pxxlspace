@@ -94,7 +94,23 @@ Some extensions ship only in a special PostgreSQL image. On a plain database the
 | **Postgres 16 with pgvector** | `vector`: vector type and similarity search for embeddings |
 | **Postgres 16 with PostGIS** | `postgis`, `postgis_topology`, `postgis_raster`, `address_standardizer`, `address_standardizer_data_us` |
 
-You pick the image when you [create the database](/databases/overview#create-a-database), and it can't be changed later. To move an existing database to pgvector or PostGIS, create a new database with that image, [download a backup](/databases/backups#download-a-backup) of the old one, and restore it into the new one.
+You can pick the image when you [create the database](/databases/overview#create-a-database). You can also add pgvector or PostGIS to a database you already have:
+
+<Steps>
+  <Step title="Enable the extension">
+    In **Extensions**, choose **Enable** next to `vector` or `postgis`. Pxxl explains that the database needs to restart on a new image.
+  </Step>
+  <Step title="Confirm the restart">
+    Choose **Back up, restart and enable**. Pxxl first takes a backup and checks it. If the backup fails, nothing changes.
+  </Step>
+  <Step title="Wait a minute">
+    The database restarts once on an image that has both pgvector and PostGIS, usually in under a minute, with the same data, address and password. Connections drop for a few seconds and reconnect. Then the extension is enabled. The page shows the progress.
+  </Step>
+</Steps>
+
+If anything goes wrong, the database goes back to how it was and nothing is enabled. The backup is kept for 7 days either way.
+
+From the API, `POST /databases/<id>/extensions` with `{"name":"vector"}` answers `409` with `extension_needs_restart`. Send `{"name":"vector","allowRestart":true}` to go ahead; `GET /databases/<id>/flavor-move` shows the progress.
 
 <Tip>
 For AI apps, create the database with **Postgres 16 with pgvector**, enable `vector`, and store embeddings in a `vector(1536)` column (or whatever size your model returns):

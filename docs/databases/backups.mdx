@@ -21,10 +21,13 @@ Turn backups on for anything you'd be upset to lose. They're also the way to cop
 | --- | --- | --- | --- |
 | PostgreSQL (all images) | Yes | SQL (`pg_dump`, without owners or privileges) | Yes |
 | MySQL, MariaDB | Yes | SQL (`mysqldump`) | Yes |
-| Redis | Yes | RDB snapshot | Yes |
-| MongoDB | Yes | `mongodump` archive, gzipped | No. Download it and use `mongorestore`. |
-| KeyDB, DragonflyDB | Yes | RDB snapshot | No. Download it and load it yourself. |
-| ClickHouse | No | | |
+| Redis, KeyDB | Yes | RDB snapshot | Yes |
+| MongoDB | Yes | `mongodump` archive, gzipped | Yes |
+| ClickHouse | Yes | `.tar.gz`: each table's `CREATE` statement and its rows in Native format | Yes |
+| Qdrant | Yes | Snapshot of every collection | Yes |
+| DragonflyDB | Yes | RDB snapshot | No. Download it and load it yourself. |
+
+Every backup is checked when it's taken: its size and SHA-256 are recorded, and a restore refuses a file that doesn't match.
 
 ## Turn on daily backups
 
@@ -85,16 +88,45 @@ mongorestore --uri "$DATABASE_URL" --archive=orders-2026-12-01.backup --gzip
 
 ## Restore a backup
 
-Open the **⋮** menu on a **Completed** backup and choose **Restore**. Only one restore can run per database at a time.
+Open the **⋮** menu on a **Completed** backup. There are two choices:
 
-How a restore treats the data that's already there depends on the engine:
+- **Restore to a new database** makes a new database of the same engine, version and image, and restores the backup into it. Your current database isn't touched. This is the safe choice: check the data, then point your app at whichever one you want to keep. The new database counts toward your plan like any other; if it goes over your allowance you're asked to accept the monthly fee for an extra database first.
+- **Restore over this database** restores into the database itself.
 
-- **PostgreSQL, MySQL, MariaDB:** the dump is run against the current database. Nothing is dropped first, so tables that already exist with rows can cause errors or duplicates. For a clean restore, restore into a new, empty database, or drop the tables you want replaced first.
-- **Redis:** the current data is wiped and replaced by the backup.
+While a new database is being made, the backup shows **waiting for the new database**, then the restore starts on its own. Only one restore can run per database at a time.
+
+How **Restore over this database** treats the data that's already there depends on the engine:
+
+- **PostgreSQL, MySQL, MariaDB:** the dump is run against the current database. Nothing is dropped first, so tables that already exist with rows can cause errors or duplicates. For a clean restore, use **Restore to a new database**.
+- **Redis, KeyDB:** the current data is wiped and replaced by the backup. The database restarts.
+- **MongoDB:** each collection in the backup is dropped and restored. Collections that aren't in the backup stay. The `admin`, `config` and `local` databases are never touched.
+- **ClickHouse:** each table in the backup is dropped and recreated with the backup's rows. Other tables stay.
+- **Qdrant:** each collection in the backup is replaced by its snapshot.
 
 <Warning>
   Take a fresh backup with **Back up now** before you restore. It's your way back if you picked the wrong point in time.
 </Warning>
+
+## Weekly test restore
+
+Once a week Pxxl restores the latest backup of every database with daily backups into a sealed copy, and checks that the data is all there: row and document counts and a checksum of the content, per table or collection. The copy has no network and its own empty disk, so it can never write to your database, and it's deleted as soon as the check ends.
+
+The result is under the title of the **Backups** list: **Test restore passed** with the date, or **Test restore failed**. A failed check alerts the Pxxl team, who look into it.
+
+## Final backup when you delete a database
+
+Deleting a database takes one last backup first and keeps it for **30 days**, on every plan. If that backup fails, nothing is deleted: the dashboard tells you why and asks whether to delete the database without a final backup. Its data can't be recovered then.
+
+The delete response includes the backup's id (`finalBackupId`). To get the data back, restore it into a new database with the old database's id:
+
+```bash
+curl -X POST https://server.pxxl.app/api/v3/databases/<old database id>/backup-records/<finalBackupId>/restore \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"target":"new","name":"shop-restored"}'
+```
+
+Or write to [help@pxxl.app](mailto:help@pxxl.app) with the database's name and we'll restore it for you.
 
 ## Point-in-time restore (PostgreSQL)
 

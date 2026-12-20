@@ -4,7 +4,11 @@ sidebarTitle: "Access and security"
 description: "Limit which IP addresses can reach a database, reset its password, and transfer it."
 ---
 
-By default, anyone with a database's host, port and password can connect to it. That's convenient while you build, and it's how most apps on Pxxl reach their database. For production, you can narrow it down: allow only certain IP addresses, rotate the password, and move the database to a team. To take the database off the internet completely, make it [Private](/databases/private): only your apps on Pxxl can reach it then.
+A database you create in the dashboard starts [Private](/databases/private): only your apps on Pxxl reach it, and it has no address on the internet. Choose **Public** when you create it, or later in **Settings**, when something outside Pxxl needs to connect: your computer, a GUI, a server elsewhere. A Public database can be reached by anyone with its host, port and password, so narrow it down: allow only certain IP addresses, rotate the password, and move the database to a team.
+
+<Note>
+  Databases created through the API stay Public unless you send `"publicAccess": false`, so integrations that connect from outside Pxxl keep working. You can send `allowedIps` and `allowPxxlApps` with the create call to start with an allowlist.
+</Note>
 
 All of this is in the database's **Settings > Networking** and **Settings > Ownership**.
 
