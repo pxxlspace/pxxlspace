@@ -36,6 +36,14 @@ Use this when your agent works in a chat or editor that speaks MCP. It can then 
 <Steps>
   <Step title="Create a connection">
     Open **Settings > Developer > MCP**, choose **New MCP Connection**, pick your client and the **Deploy** preset, and limit it to the projects the agent should touch. Copy the `pxxl_mcp_` key: it's shown once.
+
+    <Frame caption="Step 1: pick the client you'll connect.">
+      <img src="/images/agents/mcp-pick-client.jpeg" alt="Create MCP Connection, step 1 of 3: a grid of clients including Claude Code, Claude Desktop, Cursor, VS Code, Codex, Windsurf and Other client." />
+    </Frame>
+
+    <Frame caption="Step 2: Deploy lets the agent ship and configure projects; everything else stays read-only.">
+      <img src="/images/agents/mcp-deploy-preset.jpeg" alt="Create MCP Connection, step 2 of 3: the Deploy preset selected, with Projects, Deployments, Domains and DNS set to Update and Account, Databases and Storage set to Read." />
+    </Frame>
   </Step>
   <Step title="Add it to your client">
     <Tabs>
