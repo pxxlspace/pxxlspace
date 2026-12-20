@@ -106,7 +106,11 @@ Pxxl checks the load every 30 seconds:
 - **Down.** Once the load has stayed below target for the scale-down delay, Pxxl removes one replica at a time.
 - **Hold.** Within 10% of the target nothing changes, and nothing changes while metrics are missing.
 
-New replicas start from your last build, so scaling never rebuilds your app. Every change shows on the project's timeline, for example **Scaled up to 3 replicas**, with the reason.
+New replicas start from your last build, so scaling never rebuilds your app. Every change shows on the project's timeline (**Observability > Timeline**), for example **Scaled up to 3 replicas**, with the reason.
+
+<Frame caption="Scaling and sleep events on the project timeline.">
+  <img src="/images/runtime-scaling/timeline-scaling.png" alt="The project timeline for today: Put to sleep after no traffic, Scaled down to 2 replicas because load stayed under target for 5 minutes, and Scaled up to 3 replicas because average CPU 84% was above the 60% target." />
+</Frame>
 
 ## Where to go next
 

@@ -7,7 +7,11 @@ On the Free plan, a web service with no traffic for 7 days goes to sleep. Its co
 
 ## Waking up
 
-The next visit wakes the app. Pxxl starts it again from its last build, usually in a few seconds, without rebuilding.
+The next visit wakes the app. Pxxl starts it again from its last build, usually in a few seconds, without rebuilding. While it sleeps, the project page says so, and **Start now** wakes it straight away.
+
+<Frame caption="A sleeping project, with Start now.">
+  <img src="/images/runtime-scaling/sleeping.png" alt="A Sleeping banner at the top of a project: since Dec 20, 2026, the app had no visitors for a while, so it's asleep and wakes on the next visit, with a Start now button." />
+</Frame>
 
 - **Browsers** see a short **Waking up** page that refreshes on its own, then land on the page they asked for.
 - **API clients** sending GET or HEAD are redirected to the same URL once the app is up. Other methods get `503` with a `Retry-After` header, so they can retry. The request body isn't replayed.
@@ -25,7 +29,7 @@ The app stays paused, and the page says so, when:
 
 ## Timeline
 
-The project's timeline shows **Put to sleep after no traffic** and **Woke on request** entries, so you can see when the app slept and woke.
+The project's timeline shows **Put to sleep after no traffic** and **Woke on request** entries, so you can see when the app slept and woke. Open it from **Observability > Timeline**.
 
 ## Keep an app awake
 
