@@ -90,9 +90,13 @@ Turn it on with **Turn on** in the **Autoscaling** card, then set:
 | --- | --- | --- |
 | **Minimum replicas** | Replicas that always run. | 1 to your plan's limit |
 | **Maximum replicas** | The most autoscaling ever runs. | 1 to your plan's limit |
-| **Target CPU** | Average CPU per replica, as a share of its allocation, that autoscaling keeps the app at. | 20–95%, default 70% |
-| **Target requests per second** | Requests per second per replica. 0 scales on CPU only. | 0–100,000 |
-| **Scale-down delay** | How long load must stay low before a replica is removed. | 1–60 minutes, default 5 |
+| **Target CPU (%)** | Average CPU per replica, as a share of its allocation, that autoscaling keeps the app at. | 20–95%, default 70% |
+| **Requests per second per replica** | 0 scales on CPU only. | 0–100,000 |
+| **Scale down after (seconds)** | How long load must stay low before a replica is removed. | 60–3,600 seconds, default 300 |
+
+<Frame caption="The autoscaling settings under Compute & Scaling > Autoscaling.">
+  <img src="/images/runtime-scaling/autoscaling-policy.png" alt="The Autoscaling section with autoscaling on: replicas 2 to 4, target CPU 60%, requests per second per replica 0 and scale down after 300 seconds, with Up to 11 on your plan under the maximum." />
+</Frame>
 
 ### How autoscaling decides
 

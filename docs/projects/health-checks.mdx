@@ -18,16 +18,20 @@ A new deployment gets traffic only after its health path answers with a status b
 
 ## Liveness
 
-With **Liveness checks** on, Pxxl keeps probing the running app. After the set number of failures in a row, it restarts the container.
+Open the project, then **Configuration > Health check**. With **Restart when unhealthy** on, Pxxl keeps probing the running app. After the set number of failures in a row, it restarts the container.
 
 | Setting | Range | Default |
 | --- | --- | --- |
-| Interval | 10–300 seconds | 30 |
-| Failures before restart | 1–10 | 3 |
+| Check every | 10–300 seconds | 30 |
+| Failed checks before restart | 1–10 | 3 |
 | Timeout | 1–30 seconds, shorter than the interval | 5 |
 
 - Checks start after the app has had time to boot: 60 seconds, or interval × failures if that is longer.
 - A probe fails on a timeout, a refused connection or a status of 500 or above.
+
+<Frame caption="Stable for and Restart when unhealthy in the project's health check settings.">
+  <img src="/images/runtime-scaling/health-check-liveness.png" alt="The Health check settings of a project: Stable for set to 20 seconds, Restart when unhealthy turned on, with Check every 30 seconds, Failed checks before restart 3 and Timeout 5 seconds." />
+</Frame>
 - A restart uses your [graceful shutdown](/projects/graceful-shutdown) grace period.
 - If three restarts in 15 minutes don't help, Pxxl stops restarting and alerts you, so a broken release doesn't restart forever.
 
