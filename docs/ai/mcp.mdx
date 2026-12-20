@@ -7,11 +7,15 @@ The Pxxl MCP server lets the AI tool you already use work with your Pxxl account
 
 Each connection has its own key and its own permissions, so you decide exactly what each tool can see and change.
 
+<Tip>
+  Most agents can now sign in with OAuth: one line, no key to copy, and you choose the team, projects and access on a Pxxl page. See [Connect your agent](/ai/connect-your-agent).
+</Tip>
+
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise |
 | **Endpoint** | `https://mcp.pxxl.app/mcp` (Streamable HTTP) |
-| **Auth** | `Authorization: Bearer pxxl_mcp_…` or `X-Pxxl-MCP-Key: pxxl_mcp_…` |
+| **Auth** | OAuth sign-in ([Connect your agent](/ai/connect-your-agent)), or a key: `Authorization: Bearer pxxl_mcp_…` or `X-Pxxl-MCP-Key: pxxl_mcp_…` |
 | **Access** | None, Read or Update, per area; optionally limited to up to 200 projects |
 | **Safety** | Writes need `confirm: true`. Secret values are never returned. |
 

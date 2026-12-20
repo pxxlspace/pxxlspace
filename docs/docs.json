@@ -193,6 +193,7 @@
             "group": "AI",
             "pages": [
               "ai/agent",
+              "ai/connect-your-agent",
               "ai/mcp",
               "ai/agents"
             ],
