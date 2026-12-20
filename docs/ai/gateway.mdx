@@ -15,8 +15,8 @@ not on for your workspace yet.
 
 ## Create a key
 
-1. Open the project, then **AI Gateway**.
-2. Click **Create key**, name it, and copy the key (`pxai_…`). It is shown once.
+1. Open the project, then **Configuration → AI Gateway**.
+2. Click **Create key** and copy the key (`pxai_…`). It is shown once.
 3. Add it to the project as a secret variable, for example `PXXL_AI_KEY`.
 
 A key belongs to one project. Its usage counts toward that project's budget
@@ -92,7 +92,7 @@ prices show in your currency.
 
 ## Budget
 
-Set a monthly budget in **AI Gateway → Budget**. Once the project's spend for
+Set a monthly budget in **Configuration → AI Gateway → Budget and cache**. Once the project's spend for
 the calendar month (UTC) reaches it, requests answer `402` with
 `AI_BUDGET_EXCEEDED`. The next month starts from zero. Set it to 0 for no
 budget.
@@ -101,8 +101,8 @@ budget.
 
 Identical requests can be answered from a cache, at no cost:
 
-- Turn it on for the project in **AI Gateway → Cache**, and choose how long
-  answers are kept (up to 7 days).
+- Turn on **Cache identical requests** in **Configuration → AI Gateway**.
+  Answers are kept for an hour.
 - Or add `x-pxxl-cache: 1` to a request to cache it for an hour. Send
   `x-pxxl-cache: 0` to skip the cache for one request.
 
@@ -112,8 +112,8 @@ messages, temperature and so on) is the same. Responses carry
 
 ## Usage and privacy
 
-**AI Gateway → Usage** shows this month's requests, tokens and cost per model,
-and the latest requests with status and latency. Pxxl logs the model, token
+**Configuration → AI Gateway → Usage this month** shows the requests, tokens,
+cache hits and cost per model. Pxxl logs the model, token
 counts, cost, status and timing of each request. It does **not** store your
 prompts or the answers.
 
