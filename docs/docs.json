@@ -203,6 +203,7 @@
             "pages": [
               "account/plans",
               "account/wallet",
+              "account/billing",
               "account/teams",
               "account/startup-program",
               "account/settings",
