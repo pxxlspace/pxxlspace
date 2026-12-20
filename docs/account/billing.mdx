@@ -87,3 +87,7 @@ Pxxl doesn't drop you to the free plan on the first failed payment:
 4. Only after that does the account move to the free plan.
 
 If you try to buy the plan you already have while its payment is overdue, Pxxl sends you to pay the overdue renewal instead of answering "already subscribed". If your card subscription has ended at the processor, you can start a new one straight away.
+
+### Changing plan
+
+Pxxl retries once on its own if a plan change can't start. If it still can't, you see "We couldn't start the plan change just now", and nothing is charged or changed. Try again a minute later. The API answers `503` with the code `PLAN_CHANGE_RETRY`.
