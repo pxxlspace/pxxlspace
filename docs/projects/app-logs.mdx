@@ -10,7 +10,7 @@ Everything your running app writes to stdout and stderr is saved by Pxxl a secon
 | **Plans** | All plans |
 | **What's kept** | stdout and stderr of every running instance |
 | **Delay** | About 2 seconds |
-| **Kept for** | 7 days on Free, 30 days on Plus and Pro, 90 days on Enterprise |
+| **Kept for** | 7 days on Free, 30 days on Plus and Pro, 90 days on Enterprise or with Extended log retention |
 | **Limit** | 500 lines a second per instance, bursts up to 5,000 |
 | **Longest line** | 16 KB |
 
@@ -61,7 +61,9 @@ A line longer than 16 KB is cut at 16 KB and marked as truncated. Lines that the
 | Plus and Pro | 30 days |
 | Enterprise | 90 days |
 
-The period is set when you deploy, so it applies to every line from that deployment. If you upgrade, redeploy to keep the new deployment's logs for longer. Lines older than their period are deleted automatically and can't be recovered, including lines from projects you've deleted.
+On a paid plan, **Extended log retention** keeps logs 90 days for $5 (₦7,500) a month from your wallet: turn it on in **Usage > Extended log retention** (see [Log history](/projects/observability#log-history)).
+
+The period is set when you deploy, so it applies to every line from that deployment. If you upgrade or turn on Extended log retention, redeploy to keep the new deployment's logs for longer. Lines older than their period are deleted automatically and can't be recovered, including lines from projects you've deleted.
 
 For longer, or for compliance records you control, send logs to a [log drain](/projects/log-drains): it copies each line to your own bucket or endpoint as it's printed.
 

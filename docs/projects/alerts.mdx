@@ -1,6 +1,6 @@
 ---
 title: "Alerts and uptime checks"
-description: "Get told when error rates or response times climb, and when your site stops answering, checked from Europe and Africa."
+description: "Get told when error rates or response times climb, and when your site stops answering."
 ---
 
 Pxxl watches two things for you: how requests to your app behave (errors and response times at the edge), and whether your site answers at all (uptime checks). Alerts go to your email, in-app notifications and the [integrations](/projects/crash-alerts#where-alerts-go) the project sends to, such as Slack or a webhook.
@@ -24,13 +24,9 @@ Pxxl checks every 5 minutes, using the requests of the last 5 minutes at the edg
 
 Open the project, then **Settings > Uptime**, and add the URL to check and how often (every 1 to 60 minutes).
 
-Each check runs from three places: **Europe (Germany)**, **Europe (France)** and **Africa (Nigeria)**. A check is **down** only when most of the places that answered recently see it fail, so a network problem between one region and your site doesn't wake you up. The check's page shows each location's last result, response time and error, which tells you whether an outage is everywhere or only for visitors in one region.
+A check is **down** after two failures in a row, and **up** again on the next success. The check shows its last result, response time and error.
 
-A location counts as failing on a timeout, a connection or TLS error, or a status of 400 and above.
-
-<Frame caption="An uptime check with the latest result from each location.">
-  <img src="/images/observability/uptime-locations.jpeg" alt="Uptime status showing Up, the last check, and Up with status 200 from Europe (Germany), Europe (France) and Africa (Nigeria)." />
-</Frame>
+A check counts as failing on a timeout, a connection or TLS error, or a status of 400 and above.
 
 ## Related
 
