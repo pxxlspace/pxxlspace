@@ -39,6 +39,18 @@ packages/**
 
 See [Watch paths](/deploy/builds#watch-paths).
 
+### Faster installs in npm and pnpm workspaces
+
+When your app's folder has no lockfile of its own and belongs to an npm or pnpm workspace, Pxxl installs from the workspace root and keeps the installed packages for the next deploy. Later deploys reuse them, so only changed packages download. The build log names the workspace it installed from.
+
+This works when:
+
+- the repository is on GitHub and you use the automatic install command;
+- the root has the workspace file (`pnpm-workspace.yaml`, or `workspaces` in `package.json`) and its lockfile (`pnpm-lock.yaml` or `package-lock.json`), and the workspace lists your app's folder;
+- your app has its own `package.json` and no lockfile.
+
+In a pnpm workspace, another package manager's lockfile at the root, such as `yarn.lock` or `package-lock.json`, stops the build with a message naming the file. Remove the one you don't use. A custom install command turns reuse off.
+
 ## Several apps in one project
 
 Turn on **Multiple Services** under **Additional build settings** when you create the project, or choose **Add all as microservices** when Pxxl detects a monorepo. Each service gets its own folder, commands, port and route, but they share one project, one repository and one deploy history: a push builds and deploys them together.
