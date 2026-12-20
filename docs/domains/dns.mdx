@@ -94,11 +94,25 @@ Pxxl compares every change with the records already live before it saves anythin
 - **Undo after every save.** After a save, a bar shows what changed with an **Undo** button. Undo puts the records back as they were before that change.
 - **If the connection drops while saving**, the dashboard checks the records and the changelog and tells you whether the change was saved or nothing changed, instead of showing a bare network error.
 
+<Frame>
+  <img src="/images/domains/dns-confirm-large-removal.jpeg" alt="A yellow panel above the records reading "This removes or changes 6 of 18 records", listing the six records that would go, with Cancel and Confirm 6 changes buttons." />
+</Frame>
+
+<Frame>
+  <img src="/images/domains/dns-saved-undo-bar.jpeg" alt="A green bar above the records reading "DNS saved: 1 added" with the new A record for beta, and Undo and Dismiss buttons." />
+</Frame>
+
 To see what a change would do without saving it, `POST /domains/my/<domain-id>/dns-records/preview` with the record and an `action` (`create`, `update`, `delete` or `rollback`). The answer lists the records added, removed and changed.
 
 ## DNS changelog and rollback
 
 Every change to a domain's records is saved in the **DNS Changelog** under the records, with the record count before and after. If a change breaks something, choose **Rollback** on it to put the records back as they were before that change. A rollback goes through the same safety checks, so rolling back a large change asks you to confirm. **Refresh** reloads the list.
+
+<Frame>
+  <img src="/images/domains/dns-rollback-undo-bar.jpeg" alt="After a confirmed rollback, the green bar reads "DNS saved: 5 removed", lists the five CNAME records the rollback took out, and offers Undo to put them back." />
+</Frame>
+
+A rollback is a change like any other: the bar shows what it did, and **Undo** reverses it.
 
 ## Nameservers
 
