@@ -67,14 +67,6 @@ func (c *Client) CDNProxyLogs(ctx context.Context, values url.Values) (map[strin
 	return c.requestMap(ctx, http.MethodGet, withValues("/cdn/proxy-logs", values), nil)
 }
 
-func (c *Client) ListEdgeFunctions(ctx context.Context, values url.Values) (map[string]any, error) {
-	return c.requestMap(ctx, http.MethodGet, withValues("/cdn/edge-functions", values), nil)
-}
-
-func (c *Client) CreateEdgeFunction(ctx context.Context, input map[string]any) (map[string]any, error) {
-	return c.requestMap(ctx, http.MethodPost, "/cdn/edge-functions", input)
-}
-
 func (c *Client) ListStorageBuckets(ctx context.Context) (map[string]any, error) {
 	return c.requestMap(ctx, http.MethodGet, "/storage/buckets", nil)
 }

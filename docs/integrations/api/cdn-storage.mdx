@@ -276,5 +276,3 @@ curl "https://server.pxxl.app/api/v3/storage/buckets/bucket_123/analytics?timefr
 | `DELETE` | `/cdn/assets/{assetId}` | None | `{ success, message }` |
 | `GET` | `/cdn/usage` | `limit?` (default 100) | `{ success, events, creditLedger, credits }` |
 | `GET` | `/cdn/proxy-logs` | `limit?` (default 200), `projectId?` | `{ success, events, summary }` |
-| `GET` | `/cdn/edge-functions` | `projectId?`, `status?`, `limit?` | `{ success, functions }` |
-| `POST` | `/cdn/edge-functions` | Edge function metadata | `201` with `{ success, function }` |
