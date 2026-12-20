@@ -322,11 +322,11 @@ async function runHook({ env, fetchImpl, hook, token }) {
   const text = await response.text();
   let body = {};
   try { body = text ? JSON.parse(text) : {}; } catch { body = {}; }
-  if (response.status === 404) throw new PxxlError("This deploy hook doesn't exist or was revoked. Create a new one in the project's settings.", 404, body);
-  if (!response.ok) throw new PxxlError(String(body.message || `The deploy hook answered ${response.status}`), response.status, body);
+  const duplicate = response.status === 409 && body.code === "DEPLOYMENT_DUPLICATE_RATE_LIMITED" && body.deploymentId;
+  if (!response.ok && !duplicate) throw hookError(response.status, body);
   const deploymentId = String(body.deploymentId || "");
   setOutput("deployment-id", deploymentId);
-  log(`Deployment ${deploymentId || "(no id)"} started by the deploy hook`);
+  log(duplicate ? `This commit was queued moments ago; following deployment ${deploymentId}` : `Deployment ${deploymentId || "(no id)"} started by the deploy hook`);
   const wait = (input("wait", env) || "true").toLowerCase() !== "false";
   if (!token || !wait || !deploymentId) {
     setOutput("status", "queued");
@@ -357,7 +357,25 @@ async function runHook({ env, fetchImpl, hook, token }) {
   return { deploymentId, status, url: live };
 }
 
+/** The deploy hook's refusals, in words that say what to do. */
+export function hookError(status, body = {}) {
+  const error = hookErrorOf(status, body);
+  error.hook = true;
+  return error;
+}
+
+function hookErrorOf(status, body) {
+  const message = String(body.message || "");
+  if (status === 404) return new PxxlError("This deploy hook doesn't exist or was revoked. Create a new one in the project's settings.", 404, body);
+  if (status === 409 && body.code === "DEPLOY_HOOK_BRANCH_UNRESOLVED") return new PxxlError(`The deploy hook could not find its branch${message ? `: ${message}` : ""}. Check the hook's branch in the project's settings.`, 409, body);
+  if (status === 402) return new PxxlError(`Pxxl did not start the deployment: ${message || "a plan or billing limit was reached"}. Check Billing on Pxxl.`, 402, body);
+  if (status === 403) return new PxxlError(`Pxxl did not start the deployment: ${message || "the project is not active"}. Resume the project on Pxxl, then re-run the job.`, 403, body);
+  if (status === 429) return new PxxlError("The deploy hook was called too often (30 a minute). Wait a minute and re-run the job.", 429, body);
+  return new PxxlError(message || `The deploy hook answered ${status}`, status, body);
+}
+
 function hintFor(error) {
+  if (error.hook) return ""; // hook errors already say what to do; the token hints don't apply
   if (error.status === 401) return "The token is invalid or expired. Create a new one in Settings > Developer > API keys.";
   if (error.status === 403) return "The token can't deploy this project. Use an agent token for this project, or a key with deploy access.";
   if (error.status === 402) return "Deploying with an API key needs a paid plan (Plus or above).";

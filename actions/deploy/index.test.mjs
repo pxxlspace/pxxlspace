@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkHookUrl, crc32, finished, isSecretFile, statusOf, liveUrl, listFiles, projectIdFromToml, run, succeeded, zipFiles } from "./index.mjs";
+import { checkHookUrl, crc32, hookError, finished, isSecretFile, statusOf, liveUrl, listFiles, projectIdFromToml, run, succeeded, zipFiles } from "./index.mjs";
 
 test("projectIdFromToml reads the top-level id or [project] id", () => {
   assert.equal(projectIdFromToml('name = "x"\nprojectId = "proj_1" # linked\n[build]\ncommand = "npm run build"'), "proj_1");
@@ -182,4 +182,24 @@ test("deploy hook URLs must be Pxxl deploy hooks", async () => {
   assert.ok(checkHookUrl("https://server.pxxl.app/api/v3/deploy-hooks/pdh_x", "https://server.pxxl.app/api/v3"));
   const { fetchImpl } = fakeApi([["POST", /deploy-hooks/, () => [404, { message: "not found" }]]]);
   await assert.rejects(run({ env: env({ INPUT_TOKEN: "", "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_gone" }).env, fetchImpl }), /revoked/);
+});
+
+test("deploy hook: a duplicate of a just-queued commit follows that deployment", async () => {
+  const { fetchImpl } = fakeApi([
+    ["POST", /^\/deploy-hooks\/pdh_abc$/, () => [409, { code: "DEPLOYMENT_DUPLICATE_RATE_LIMITED", message: "queued moments ago", deploymentId: "dep_dup" }]],
+    ["GET", /^\/cli\/deployments\/dep_dup$/, () => [200, { buildStatus: "success", deploymentStatus: "ready", url: "https://x.pxxl.click" }]],
+  ]);
+  const result = await run({ env: env({ "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_abc" }).env, fetchImpl });
+  assert.equal(result.deploymentId, "dep_dup");
+  assert.equal(result.status, "ready");
+});
+
+test("deploy hook: refusals say what to do", async () => {
+  assert.match(hookError(409, { code: "DEPLOY_HOOK_BRANCH_UNRESOLVED" }).message, /branch/);
+  assert.match(hookError(402, { message: "Upgrade" }).message, /Billing/);
+  assert.match(hookError(403, {}).message, /not active/);
+  assert.match(hookError(429, {}).message, /30 a minute/);
+  assert.equal(hookError(429, {}).hook, true);
+  const { fetchImpl } = fakeApi([["POST", /deploy-hooks/, () => [409, { code: "DEPLOYMENT_DUPLICATE_RATE_LIMITED" }]]]);
+  await assert.rejects(run({ env: env({ INPUT_TOKEN: "", "INPUT_DEPLOY-HOOK": "https://api.test/api/v3/deploy-hooks/pdh_x" }).env, fetchImpl }), (e) => e.status === 409);
 });

@@ -76,6 +76,8 @@ A project's deploy hook URL starts a rebuild of the hook's branch without an API
 
 With only the hook, the step returns once the deployment starts. Add `token` too if the step should wait for the result and fail when the build fails. The action only sends a hook to a Pxxl address.
 
+If the same commit was queued moments ago, the step follows that deployment instead of failing. It fails with a clear message when the hook's branch can't be found, a plan or billing limit stops the deploy, the project isn't active, or the hook was called more than 30 times in a minute.
+
 ## Inputs
 
 | Input | Default | |
