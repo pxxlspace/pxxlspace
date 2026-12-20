@@ -1,0 +1,131 @@
+---
+title: "AI Gateway"
+description: "Call Claude, GPT, Gemini and other models from your app with one OpenAI-compatible endpoint, billed from your AI tokens."
+---
+
+The AI Gateway gives your app one endpoint for many models. It speaks the
+OpenAI chat completions API, so any OpenAI SDK works by changing the base URL
+and the key. You need no account with any model provider. Usage is billed from
+your AI tokens, the same balance the Pxxl agent uses.
+
+<Note>
+The AI Gateway is rolling out. If requests answer `ai_gateway_disabled`, it is
+not on for your workspace yet.
+</Note>
+
+## Create a key
+
+1. Open the project, then **AI Gateway**.
+2. Click **Create key**, name it, and copy the key (`pxai_…`). It is shown once.
+3. Add it to the project as a secret variable, for example `PXXL_AI_KEY`.
+
+A key belongs to one project. Its usage counts toward that project's budget
+and is paid from the project owner's AI tokens.
+
+## Call a model
+
+<CodeGroup>
+
+```js Node (openai)
+import OpenAI from "openai";
+
+const ai = new OpenAI({
+  baseURL: "https://api.pxxl.app/api/v3/ai/v1",
+  apiKey: process.env.PXXL_AI_KEY,
+});
+
+const reply = await ai.chat.completions.create({
+  model: "claude-haiku-5-5",
+  messages: [{ role: "user", content: "Write a one-line welcome message." }],
+});
+console.log(reply.choices[0].message.content);
+```
+
+```python Python (openai)
+import os
+from openai import OpenAI
+
+ai = OpenAI(base_url="https://api.pxxl.app/api/v3/ai/v1", api_key=os.environ["PXXL_AI_KEY"])
+reply = ai.chat.completions.create(
+    model="claude-haiku-5-5",
+    messages=[{"role": "user", "content": "Write a one-line welcome message."}],
+)
+print(reply.choices[0].message.content)
+```
+
+```bash curl
+curl https://api.pxxl.app/api/v3/ai/v1/chat/completions \
+  -H "Authorization: Bearer $PXXL_AI_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"claude-haiku-5-5","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+</CodeGroup>
+
+Streaming works too: pass `stream: true`.
+
+## Models
+
+`GET /api/v3/ai/v1/models` lists the models and their prices per million
+tokens. Today they are:
+
+| Model | Maker |
+| --- | --- |
+| `claude-haiku-5-5` | Anthropic |
+| `claude-sonnet-5` | Anthropic |
+| `gpt-5.4-mini` | OpenAI |
+| `gpt-5.6-luna` | OpenAI |
+| `gemini-3.5-flash` | Google |
+| `glm-5.2` | Z.AI |
+
+A model that is not in the list is refused with `model_not_available`.
+
+## Billing
+
+Each request costs AI tokens for the tokens it really used, at the same rates
+as the Pxxl agent. Buy AI tokens from your wallet in **Billing → AI tokens**;
+prices show in your currency.
+
+- A request that fails, or that the model refuses, costs nothing.
+- When the owner's AI tokens run out, requests answer `402` with
+  `AI_TOKENS_EXHAUSTED` until they top up.
+
+## Budget
+
+Set a monthly budget in **AI Gateway → Budget**. Once the project's spend for
+the calendar month (UTC) reaches it, requests answer `402` with
+`AI_BUDGET_EXCEEDED`. The next month starts from zero. Set it to 0 for no
+budget.
+
+## Cache
+
+Identical requests can be answered from a cache, at no cost:
+
+- Turn it on for the project in **AI Gateway → Cache**, and choose how long
+  answers are kept (up to 7 days).
+- Or add `x-pxxl-cache: 1` to a request to cache it for an hour. Send
+  `x-pxxl-cache: 0` to skip the cache for one request.
+
+Only non-streaming requests are cached, and only when every field (model,
+messages, temperature and so on) is the same. Responses carry
+`x-pxxl-cache: hit` or `miss`.
+
+## Usage and privacy
+
+**AI Gateway → Usage** shows this month's requests, tokens and cost per model,
+and the latest requests with status and latency. Pxxl logs the model, token
+counts, cost, status and timing of each request. It does **not** store your
+prompts or the answers.
+
+## Errors
+
+Errors use the OpenAI shape, `{ "error": { "message", "type", "code" } }`:
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 401 | `invalid_api_key` | Missing, wrong or revoked key. |
+| 400 | `model_not_available` | The model is not in the list. |
+| 400 | `invalid_request` | The body is not a chat completion request. |
+| 402 | `AI_TOKENS_EXHAUSTED` | The project owner has no AI tokens left. |
+| 402 | `AI_BUDGET_EXCEEDED` | The project reached its monthly budget. |
+| 502 | `ai_upstream_error` | The model did not answer. Retry. |

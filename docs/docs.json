@@ -194,6 +194,7 @@
             "pages": [
               "ai/agent",
               "ai/mcp",
+              "ai/gateway",
               "ai/agents"
             ],
             "icon": "sparkles"
