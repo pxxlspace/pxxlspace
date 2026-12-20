@@ -146,6 +146,7 @@
               "databases/private",
               "databases/extensions",
               "databases/backups",
+              "databases/replicas",
               "databases/postgres-versions"
             ],
             "icon": "database"
