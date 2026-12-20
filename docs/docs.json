@@ -207,12 +207,18 @@
               "account/startup-program",
               "account/settings",
               "account/two-factor",
-              "account/single-sign-on",
-              "account/audit-log",
-              "account/recovery",
-              "account/security"
+              "account/recovery"
             ],
             "icon": "user"
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "security/overview",
+              "security/data-protection",
+              "security/single-sign-on",
+              "security/audit-log"
+            ]
           },
           {
             "group": "Migrate",
@@ -706,6 +712,26 @@
     {
       "source": "/vault/overview",
       "destination": "/secrets/vault"
+    },
+    {
+      "source": "/security",
+      "destination": "/security/overview"
+    },
+    {
+      "source": "/trust",
+      "destination": "/security/overview"
+    },
+    {
+      "source": "/ndpa",
+      "destination": "/security/data-protection"
+    },
+    {
+      "source": "/account/single-sign-on",
+      "destination": "/security/single-sign-on"
+    },
+    {
+      "source": "/account/audit-log",
+      "destination": "/security/audit-log"
     }
   ],
   "fonts": {

@@ -1,0 +1,58 @@
+---
+title: "Security"
+description: "How Pxxl keeps your apps, data and account safe: isolation, encryption, access control, audit logs and how to report a security issue."
+---
+
+This page describes the controls that protect what you run on Pxxl, and the ones you control yourself. For how we handle personal data under the NDPA and GDPR, see [Data protection](/security/data-protection).
+
+## Your apps are isolated
+
+- **Sandboxed containers.** Every app runs in its own sandboxed container with its own network. One customer's app can't reach another customer's containers, files or private network.
+- **Private networking is per account.** [Private addresses](/networking/private-networking) are reachable only from your own projects.
+- **Isolated builds.** Builds run in short-lived, isolated builders. Dockerfiles are built by a restricted builder that refuses instructions that could break out of it; see [Dockerfile builds](/deploy/builds).
+- **Abuse controls.** Crypto-mining and other abuse are detected and stopped, so a noisy neighbour can't take your capacity.
+
+## Your data is encrypted
+
+| Where | How |
+| --- | --- |
+| **In transit** | HTTPS with automatic certificates on every domain. [Databases](/databases/connect) accept TLS with full certificate verification (`sslmode=verify-full`). |
+| **Environment variables and secrets** | Stored encrypted (AES-256-GCM) in a dedicated secrets store, never in plain text in our database. That covers project, global, preview and shared variables, secret files and variable history. Values are never shown to MCP connections or agent tokens. |
+| **Build logs** | If a build prints one of your secret values, or a common credential such as a cloud key, Git token, payment key or private key, Pxxl replaces it with `[redacted:NAME]` before the log is stored or streamed. |
+| **Volumes** | New [volumes](/projects/scaling#volumes) are encrypted at rest. |
+| **Object storage** | [Storage](/storage/bucket-settings) objects are encrypted at rest with AES-256. |
+| **Database backups** | [Backups](/databases/backups) are encrypted. |
+
+## You control who has access
+
+- **Two-factor authentication.** Turn on [2FA](/account/two-factor) with an authenticator app. It applies after GitHub, Google and GitLab sign-in too, and sensitive actions, including revealing variable values, ask for a fresh code. New spaceships **require 2FA** for every member by default, and paid accounts are reminded to turn it on.
+- **Single sign-on.** On Enterprise, members sign in through your identity provider with [OpenID Connect](/security/single-sign-on), and you can require it.
+- **Team roles.** Owner, Admin, Moderator, Developer, Editor and Viewer. New invites start as **Viewer**. See [Teams](/account/teams).
+- **Scoped, expiring keys.** API keys can be limited to one project and a few scopes, and expire after 1 hour to 90 days. Agent tokens give AI agents only deploy and logs on one project. [MCP connections](/ai/mcp) set None, Read or Update per area.
+- **Protect what you deploy.** [Password protection](/projects/password-protection) for previews and private apps; [rate limits, access rules and security headers](/networking/edge-settings#security) at the edge.
+- **Private databases.** Keep a database off the internet with [private databases](/databases/private), or limit it to an [access list](/databases/access).
+
+## Everything is logged
+
+- Your **activity log** records sign-ins, key creation, rotation and deletion, and every change made with an API key (with the key's ID, never its secret).
+- Spaceship owners and admins have an [audit log](/security/audit-log) of variable, deployment, member and security changes, exportable as CSV or JSON. Variable values are never recorded.
+- **Login attempts** are recorded, and new devices must be verified by email before they can sign in.
+- Pxxl staff access production systems only with individual keys, and privileged access is logged.
+
+## How we run the platform
+
+- Customer data is backed up regularly, and backups are encrypted.
+- Changes are tested on a staging branch before they reach production.
+- The live state of every component is on [status.pxxl.app](https://status.pxxl.app).
+
+## Certifications
+
+Pxxl doesn't hold a SOC 2 or ISO 27001 report today. SOC 2 is planned; we'll publish its status here when the work begins. For a security questionnaire, write to [help@pxxl.app](mailto:help@pxxl.app).
+
+## Report a security issue
+
+Email [help@pxxl.app](mailto:help@pxxl.app) with the subject **Security Incident**. Include what you found, how to reproduce it, and how to reach you. We confirm we've received it and keep you updated until it's fixed.
+
+Please don't test against other customers' apps or data, run denial-of-service tests, or access more data than you need to show the issue.
+
+If we find a breach that affects your data, we tell you within **48 hours** of confirming it. See [Data protection](/security/data-protection#if-something-goes-wrong).
