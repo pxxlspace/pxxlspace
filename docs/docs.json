@@ -313,6 +313,146 @@
   },
   "redirects": [
     {
+      "source": "/getting-started",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/deployment",
+      "destination": "/deploy/builds"
+    },
+    {
+      "source": "/dashboard-guide",
+      "destination": "/projects/overview"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/projects/overview"
+    },
+    {
+      "source": "/domains",
+      "destination": "/domains/overview"
+    },
+    {
+      "source": "/quick-fixes",
+      "destination": "/troubleshooting/deployments"
+    },
+    {
+      "source": "/quick-fixes/domain-proxy-ssl-settings",
+      "destination": "/domains/proxy"
+    },
+    {
+      "source": "/quick-fixes/force-https-www",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/websocket-support",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/proxy-waf-rate-limits",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/proxy-access-rules",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/proxy-headers-maintenance",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/proxy-upstream-protection",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/domain-security",
+      "destination": "/troubleshooting/proxy-security"
+    },
+    {
+      "source": "/quick-fixes/ssl-certificate",
+      "destination": "/troubleshooting/domains"
+    },
+    {
+      "source": "/quick-fixes/dns-records",
+      "destination": "/troubleshooting/domains"
+    },
+    {
+      "source": "/quick-fixes/connect-domain",
+      "destination": "/troubleshooting/domains"
+    },
+    {
+      "source": "/quick-fixes/domain-404",
+      "destination": "/troubleshooting/domains"
+    },
+    {
+      "source": "/quick-fixes/domain-503",
+      "destination": "/troubleshooting/domains"
+    },
+    {
+      "source": "/quick-fixes/after-buying-domain",
+      "destination": "/domains/buy"
+    },
+    {
+      "source": "/quick-fixes/project-port",
+      "destination": "/troubleshooting/deployments"
+    },
+    {
+      "source": "/quick-fixes/static-route-404",
+      "destination": "/troubleshooting/deployments"
+    },
+    {
+      "source": "/quick-fixes/artifact-expired",
+      "destination": "/deploy/rollbacks"
+    },
+    {
+      "source": "/quick-fixes/database-not-visible",
+      "destination": "/troubleshooting/databases"
+    },
+    {
+      "source": "/quick-fixes/oauth-callback",
+      "destination": "/troubleshooting/oauth"
+    },
+    {
+      "source": "/quick-fixes/oauth-bad-verification-code",
+      "destination": "/troubleshooting/oauth"
+    },
+    {
+      "source": "/quick-fixes/:slug*",
+      "destination": "/troubleshooting/deployments"
+    },
+    {
+      "source": "/databases-cron",
+      "destination": "/databases/overview"
+    },
+    {
+      "source": "/pxxl-toml",
+      "destination": "/reference/pxxl-toml"
+    },
+    {
+      "source": "/cdn-proxy",
+      "destination": "/storage/overview"
+    },
+    {
+      "source": "/frameworks",
+      "destination": "/deploy/frameworks"
+    },
+    {
+      "source": "/github-previews",
+      "destination": "/deploy/previews"
+    },
+    {
+      "source": "/domain-reselling",
+      "destination": "/tools/domain-reseller"
+    },
+    {
+      "source": "/reseller-storefront",
+      "destination": "/tools/domain-reseller"
+    },
+    {
+      "source": "/api",
+      "destination": "/integrations/api/overview"
+    },
+    {
       "source": "/deploy/overview",
       "destination": "/deploy/builds"
     },

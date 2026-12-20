@@ -30,7 +30,7 @@ const jobs = await pxxl.cronjobs.list();
 The grouped client includes:
 
 - `identity` and `api` for account details and direct API requests.
-- `cdn` / `assets` for files, proxy logs, usage, and edge functions.
+- `cdn` / `assets` for files, proxy logs, and usage.
 - `storage` for buckets, objects, S3 access keys, analytics, and billing.
 - `domains` for TLD prices, availability, registration, DNS, nameservers,
   certificates, custom-domain connections, and domain orders.
