@@ -101,6 +101,7 @@
               "projects/crash-alerts",
               "projects/terminal",
               "projects/jobs",
+              "projects/queues",
               "projects/password-protection",
               "projects/log-drains"
             ],
