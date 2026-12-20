@@ -28,7 +28,7 @@ Open **Deploy** in the dashboard and pick where your code comes from. Whichever 
   <Step title="Connect GitHub">
     Choose **GitHub** and install the Pxxl GitHub App. GitHub asks which repositories Pxxl may read: pick **Only select repositories** and choose yours, or allow all. To add more later, change the app's access in GitHub under **Settings > Applications**.
   </Step>
-  <Step title="Pick the repository">
+
     Choose the repository and the branch to deploy, usually `main`. You can also deploy a specific commit with **Select Commit**.
 
     <Frame>
@@ -58,10 +58,14 @@ Choose **GitLab**, connect your GitLab account, and pick the project and branch.
 
 ### Self-hosted GitLab
 
-For your own GitLab server, choose **Connect self-hosted GitLab** on the Deploy page, or **Self-hosted** on the GitLab card in **Settings > Connections**, and enter:
+For your own GitLab server, choose **Connect self-hosted GitLab** on the Deploy page, or **Self-hosted** on the GitLab card in **Settings > Security > Connected accounts**, and enter:
 
 1. **GitLab address**, such as `https://gitlab.example.com`.
 2. **Access token**: a personal or group access token with the `api` scope. Pxxl needs it to list projects, read code and add the webhook.
+
+<Frame caption="Connecting a self-hosted GitLab instance.">
+  <img src="/images/git-providers/gitlab-self-hosted.png" alt="The GitLab card in Connected accounts with the self-hosted form: GitLab address and Access token fields and a Connect instance button." />
+</Frame>
 
 Your server must be reachable from the internet over HTTPS, so Pxxl can clone the code and GitLab can send pushes to Pxxl.
 
@@ -73,7 +77,7 @@ Projects you created before the webhook existed need **Repair webhook** once.
 
 ## Bitbucket
 
-Pxxl connects to Bitbucket Cloud with an API token. You can also connect from the Bitbucket card in **Settings > Connections**.
+Pxxl connects to Bitbucket Cloud with an API token. You can also connect from the Bitbucket card in **Settings > Security > Connected accounts**.
 
 <Steps>
   <Step title="Create an API token">
@@ -81,6 +85,10 @@ Pxxl connects to Bitbucket Cloud with an API token. You can also connect from th
   </Step>
   <Step title="Connect Bitbucket">
     On the Deploy page choose **Bitbucket**, then **Connect Bitbucket**, and enter your Atlassian email and the token.
+
+    <Frame caption="Connecting Bitbucket from the Deploy page.">
+      <img src="/images/git-providers/bitbucket-deploy.png" alt="The Connect Bitbucket form on the Deploy page with Atlassian email and API token fields and the six required scopes." />
+    </Frame>
   </Step>
   <Step title="Pick the repository">
     Filter by workspace or search, then choose **Import** next to the repository and pick the branch. Pxxl fills in the setup as for GitHub.
