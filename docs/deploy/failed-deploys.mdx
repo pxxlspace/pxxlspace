@@ -25,6 +25,10 @@ log, the **Why it failed** card shows:
 - **How to fix it**, and where: in your code, in the project settings, in
   `pxxl.toml`, in your dependencies or in the environment variables.
 
+<Frame caption="A failed build with its explanation, the lines that matter and the fix.">
+  <img src="/images/failed-deploys/why-it-failed.jpeg" alt="A failed deployment page: the Why it failed card names the cause, the failed step Build and the command npm run build, shows two TypeScript error lines, and says how to fix it in your code." />
+</Frame>
+
 The card says **Explained by Pxxl AI** when the AI wrote the explanation, and
 **From the build log** when it came from Pxxl's own rules for well-known errors.
 Explanations are free; they don't use your AI tokens.
@@ -55,6 +59,10 @@ Nothing reaches your repository until you say so:
 2. The next time a deploy fails, the **Drafted fix** card shows the summary and
    the change, file by file. You also get a notification.
 3. Click **Open pull request** to send it to GitHub, or **Dismiss** to drop it.
+
+<Frame caption="A drafted fix: one changed import and one changed line, ready for review.">
+  <img src="/images/failed-deploys/drafted-fix.jpeg" alt="The Drafted fix card under the explanation: a summary, a diff of src/routes/orders.ts that renames formatPrice to formatAmount in two places, and the Open pull request and Dismiss buttons." />
+</Frame>
 
 Open pull request creates a branch named `pxxl/fix-…` from the commit that
 failed and opens a pull request against the deployed branch. Pxxl never merges
