@@ -22,7 +22,7 @@ The grace period is one budget that starts when traffic moves to the new deploym
 2. Pxxl sends `SIGTERM` to your app.
 3. If your app hasn't exited when the grace period ends, Pxxl sends `SIGKILL`. Your app always gets at least 5 seconds between the two.
 
-Open WebSocket and other upgraded connections don't hold up the shutdown. They close when the old deployment stops, so make your clients reconnect.
+Open WebSocket and other upgraded connections don't hold up the shutdown, except on projects with [persistent connection domains](/domains/persistent-connections). There, Pxxl also waits for open sockets to close, up to the grace period. When you haven't set one, those projects get a longer default: 30 seconds on Free, 120 seconds on Plus and Pro, 300 seconds on Enterprise. Make your clients reconnect either way: a socket still open when the grace period ends is closed.
 
 When you stop a project from the dashboard, your app also gets `SIGTERM` first, and `SIGKILL` after the grace period, up to 30 seconds.
 

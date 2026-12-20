@@ -1,0 +1,43 @@
+---
+title: "Health checks"
+description: "Make sure a new deployment is really up before it gets traffic, and restart an app that stops answering."
+---
+
+Pxxl checks your app's health path at two moments: before a new deployment gets traffic (readiness), and while it runs (liveness). Open the project, then **Settings > Health**.
+
+## Readiness
+
+A new deployment gets traffic only after its health path answers with a status below 500. Until then, the deployment it replaces keeps serving.
+
+**Stability window** asks for more: the app must keep answering for that many seconds before it goes live. Use it for apps that start, answer once and then crash, for example on a bad migration.
+
+| Setting | Range | Default |
+| --- | --- | --- |
+| Health path | Any path | `/` |
+| Stability window | 0–120 seconds | 0 (off) |
+
+## Liveness
+
+With **Liveness checks** on, Pxxl keeps probing the running app. After the set number of failures in a row, it restarts the container.
+
+| Setting | Range | Default |
+| --- | --- | --- |
+| Interval | 10–300 seconds | 30 |
+| Failures before restart | 1–10 | 3 |
+| Timeout | 1–30 seconds, shorter than the interval | 5 |
+
+- Checks start after the app has had time to boot: 60 seconds, or interval × failures if that is longer.
+- A probe fails on a timeout, a refused connection or a status of 500 or above.
+- A restart uses your [graceful shutdown](/projects/graceful-shutdown) grace period.
+- If three restarts in 15 minutes don't help, Pxxl stops restarting and alerts you, so a broken release doesn't restart forever.
+
+Each restart shows on the project's timeline and sends an alert, at most once an hour.
+
+<Tip>
+  Point the health path at a cheap route that checks what the app needs, like its database connection. Avoid routes that call slow third-party APIs: their outages would restart your app.
+</Tip>
+
+## Related
+
+- [Crash alerts](/projects/crash-alerts)
+- [Graceful shutdown](/projects/graceful-shutdown)

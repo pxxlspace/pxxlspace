@@ -82,9 +82,27 @@ To restore, choose **Restore** on a backup. Pxxl first takes a safety backup of 
 
 ## Autoscaling
 
-Autoscaling adds replicas when your app is under load and removes them when load drops, up to the plan's replica limit. It's on **Enterprise**.
+Autoscaling adds replicas when your app is under load and removes them when load drops, between the minimum and maximum you set. It's on **Enterprise**.
 
-Turn it on with **Turn on** in the **Autoscaling** card. While it runs, the card shows the live replicas and how traffic is split between them.
+Turn it on with **Turn on** in the **Autoscaling** card, then set:
+
+| Setting | What it does | Range |
+| --- | --- | --- |
+| **Minimum replicas** | Replicas that always run. | 1 to your plan's limit |
+| **Maximum replicas** | The most autoscaling ever runs. | 1 to your plan's limit |
+| **Target CPU** | Average CPU per replica, as a share of its allocation, that autoscaling keeps the app at. | 20–95%, default 70% |
+| **Target requests per second** | Requests per second per replica. 0 scales on CPU only. | 0–100,000 |
+| **Scale-down delay** | How long load must stay low before a replica is removed. | 1–60 minutes, default 5 |
+
+### How autoscaling decides
+
+Pxxl checks the load every 30 seconds:
+
+- **Up.** After two checks in a row above target, Pxxl adds as many replicas as the load needs at once. At twice the target CPU, 2 replicas become 4.
+- **Down.** Once the load has stayed below target for the scale-down delay, Pxxl removes one replica at a time.
+- **Hold.** Within 10% of the target nothing changes, and nothing changes while metrics are missing.
+
+New replicas start from your last build, so scaling never rebuilds your app. Every change shows on the project's timeline, for example **Scaled up to 3 replicas**, with the reason.
 
 ## Where to go next
 

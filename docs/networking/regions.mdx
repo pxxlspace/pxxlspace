@@ -25,6 +25,7 @@ In **Deploy > Build Configuration**, open the region picker:
 - **Default (automatic)** lets Pxxl place the project where there's healthy capacity. It's the first option and the only one on the Free plan.
 - A region marked **Recommended** is the one closest to you, based on your location.
 - A region that's full or being serviced stays in the list, greyed out, with **Temporarily unavailable · fallback region will be used** or **Waiting for healthy capacity**.
+- A region with no room for new apps on your plan right now is marked **Full on your plan** and can't be chosen. **Recommended** always points at a region you can deploy in.
 - On Plus and above you can also choose **Your server**, to deploy on a server you [brought to Pxxl](/servers/overview).
 
 Each deploy's log names the region it runs in, with the app's resources, for example `Deploying in Europe West (2 vCPU, 4.0 GB RAM)`. With **Default (automatic)**, that line tells you which region Pxxl picked.
@@ -60,6 +61,18 @@ Running in Europe West because US East had no room when it last deployed.
 ```
 
 Choose **Move back to US East** when you want to try your chosen region again.
+
+A **new** app, or one that isn't running, can't start in a region that's full on your plan. The deploy stops with a message that names an open region, for example:
+
+```text
+This region is full on the Free plan right now. Deploy in Europe West instead, or upgrade for priority placement.
+```
+
+Apps that are already running keep redeploying in their region.
+
+<Note>
+  **Lagos region launching.** A West African region is being prepared. Once it opens, projects from Nigeria and nearby countries will be recommended it.
+</Note>
 
 ## Regions and the rest of the platform
 

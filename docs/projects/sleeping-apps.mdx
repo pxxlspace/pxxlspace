@@ -1,0 +1,32 @@
+---
+title: "Sleeping apps"
+description: "Free web services with no traffic for 7 days go to sleep, and the next visit wakes them up."
+---
+
+On the Free plan, a web service with no traffic for 7 days goes to sleep. Its container stops; its code, settings, domains and data stay. Paid plans never sleep.
+
+## Waking up
+
+The next visit wakes the app. Pxxl starts it again from its last build, usually in a few seconds, without rebuilding.
+
+- **Browsers** see a short **Waking up** page that refreshes on its own, then land on the page they asked for.
+- **API clients** sending GET or HEAD are redirected to the same URL once the app is up. Other methods get `503` with a `Retry-After` header, so they can retry. The request body isn't replayed.
+
+Bots, link previews and uptime monitors don't wake an app. A monitor that pings a sleeping app sees the paused page.
+
+After a wake, the app goes back to sleep if it has no traffic for 24 hours.
+
+## When an app can't wake
+
+The app stays paused, and the page says so, when:
+
+- its last build is older than 7 days. [Redeploy](/projects/deployments) it.
+- the region it runs in is full for Free apps. Redeploy it, or [move it](/networking/regions).
+
+## Timeline
+
+The project's timeline shows **Put to sleep after no traffic** and **Woke on request** entries, so you can see when the app slept and woke.
+
+## Keep an app awake
+
+Upgrade to a paid plan. Pinging the app from a script doesn't keep it awake: automated traffic doesn't count.

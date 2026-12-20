@@ -95,6 +95,8 @@
               "projects/settings",
               "projects/observability",
               "projects/scaling",
+              "projects/health-checks",
+              "projects/sleeping-apps",
               "projects/graceful-shutdown",
               "projects/crash-alerts",
               "projects/terminal",
