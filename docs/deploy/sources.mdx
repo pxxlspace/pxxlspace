@@ -58,10 +58,10 @@ Choose **GitLab**, connect your GitLab account, and pick the project and branch.
 
 ### Self-hosted GitLab
 
-For your own GitLab server, choose **Connect self-hosted GitLab** and enter:
+For your own GitLab server, choose **Connect self-hosted GitLab** on the Deploy page, or **Self-hosted** on the GitLab card in **Settings > Connections**, and enter:
 
-1. The server's address, such as `https://gitlab.example.com`.
-2. A personal or group access token with the `api` scope. Pxxl needs it to list projects, read code and add the webhook.
+1. **GitLab address**, such as `https://gitlab.example.com`.
+2. **Access token**: a personal or group access token with the `api` scope. Pxxl needs it to list projects, read code and add the webhook.
 
 Your server must be reachable from the internet over HTTPS, so Pxxl can clone the code and GitLab can send pushes to Pxxl.
 
@@ -73,7 +73,7 @@ Projects you created before the webhook existed need **Repair webhook** once.
 
 ## Bitbucket
 
-Pxxl connects to Bitbucket Cloud with an API token.
+Pxxl connects to Bitbucket Cloud with an API token. You can also connect from the Bitbucket card in **Settings > Connections**.
 
 <Steps>
   <Step title="Create an API token">
@@ -83,7 +83,7 @@ Pxxl connects to Bitbucket Cloud with an API token.
     On the Deploy page choose **Bitbucket**, then **Connect Bitbucket**, and enter your Atlassian email and the token.
   </Step>
   <Step title="Pick the repository">
-    Filter by workspace or search, then pick the repository and branch. Pxxl fills in the setup as for GitHub.
+    Filter by workspace or search, then choose **Import** next to the repository and pick the branch. Pxxl fills in the setup as for GitHub.
   </Step>
 </Steps>
 
@@ -91,7 +91,7 @@ Pxxl connects to Bitbucket Cloud with an API token.
 - **Pull requests** get a [preview deployment](/deploy/previews) on paid plans.
 - Bitbucket doesn't say which files a push changed, so [watch paths](/deploy/builds#watch-paths) don't skip Bitbucket pushes.
 - Check or repair the webhook in **Settings > Git**, as for GitLab.
-- To disconnect, choose **Disconnect** on the Bitbucket card. Projects already created keep their last build.
+- To swap the token, choose **Replace token** on the Bitbucket card. To disconnect, choose **Disconnect**. Projects already created keep their last build.
 
 ## Pxxl Drop
 
