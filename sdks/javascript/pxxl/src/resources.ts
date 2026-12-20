@@ -128,8 +128,6 @@ export class PxxlAssets {
   space() { return this.client.getCDNSpace(); }
   createSpace(input?: { name?: string }) { return this.client.createCDNSpace(input); }
   proxyLogs(input?: { limit?: number; projectId?: string }) { return this.client.cdnProxyLogs(input); }
-  edgeFunctions(input?: { projectId?: string; status?: string; limit?: number }) { return this.client.listEdgeFunctions(input); }
-  createEdgeFunction(input: Parameters<PxxlClient["createEdgeFunction"]>[0]) { return this.client.createEdgeFunction(input); }
 }
 
 export class PxxlStorage {

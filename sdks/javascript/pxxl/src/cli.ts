@@ -979,18 +979,6 @@ async function cdn(client: PxxlClient, args: string[]) {
     }));
     return printJSON(result);
   }
-  if (command === "edge-functions") {
-    const result = await spinner("Fetching edge functions", () => client.listEdgeFunctions({
-      projectId: flagValue(args, "--project"),
-      status: flagValue(args, "--status"),
-      limit: flagValue(args, "--limit") ? Number(flagValue(args, "--limit")) : undefined,
-    }));
-    return printJSON(result);
-  }
-  if (command === "edge-function-create") {
-    const result = await spinner("Creating edge function", () => client.createEdgeFunction(jsonFlag(args, "--data") as { name: string }));
-    return printJSON(result);
-  }
   if (command === "delete") {
     const id = required(args.shift(), "asset id");
     await client.deleteAsset(id);

@@ -82,16 +82,6 @@ export interface PxxlRequestOptions extends RequestInit {
   skipContentType?: boolean;
 }
 
-export interface EdgeFunctionInput {
-  name: string;
-  projectId?: string;
-  route?: string;
-  runtime?: string;
-  source?: string;
-  status?: string;
-  metadata?: Record<string, unknown>;
-}
-
 export type DomainCurrency = "NGN" | "USD";
 
 export interface CustomerInput {
@@ -906,14 +896,6 @@ export class PxxlClient {
 
   async cdnProxyLogs(input: { limit?: number; projectId?: string } = {}): Promise<unknown> {
     return this.request(`/cdn/proxy-logs${queryString(input)}`);
-  }
-
-  async listEdgeFunctions(input: { projectId?: string; status?: string; limit?: number } = {}): Promise<unknown> {
-    return this.request(`/cdn/edge-functions${queryString(input)}`);
-  }
-
-  async createEdgeFunction(input: EdgeFunctionInput): Promise<unknown> {
-    return this.request("/cdn/edge-functions", { method: "POST", body: JSON.stringify(input) });
   }
 
   async listStorageBuckets(): Promise<{ buckets: StorageBucket[]; total?: number; access?: unknown }> {
