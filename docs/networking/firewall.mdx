@@ -32,6 +32,10 @@ Each rule set can be **Block**, **Log only** or **Off**. Every set starts as **L
 
 The managed rules look at the URL, the query string, the referrer and the user agent. They never read the request body.
 
+<Frame caption="Managed rules. Each set is Block, Log only or Off.">
+  <img src="/images/firewall/managed-rules.png" alt="Firewall managed rules: six sets (SQL injection, cross-site scripting, path traversal, command injection, sensitive files, vulnerability scanners), each with Block, Log only and Off." />
+</Frame>
+
 ## Custom rules
 
 Choose **Add rule**, give the rule a name, choose what happens (**Then**), and add one or more conditions. A request must match **all** of a rule's conditions.
@@ -58,6 +62,14 @@ Rules run from top to bottom. Use the arrows to reorder them and the switch to t
 
 Blocked visitors see a short "Request blocked" page with a reference code. API clients get JSON instead: `{"error":"blocked","ref":"…"}`. Search **Events** for the reference to find out which rule matched.
 
+<Frame caption="Custom rules run top to bottom.">
+  <img src="/images/firewall/custom-rules.png" alt="Four custom rules in order: Allow office, Block WordPress probes, Challenge unusual countries and a disabled log-only rule, each with move, edit and an on/off switch." />
+</Frame>
+
+<Frame caption="A rule with two conditions. Every condition must match.">
+  <img src="/images/firewall/custom-rule-editor.png" alt="The rule editor with a name, the Challenge action and two conditions: country is none of NG, GH, US, GB and path starts with /checkout." />
+</Frame>
+
 ## Rate limits
 
 Choose **Add rate limit**, then set:
@@ -68,6 +80,14 @@ Choose **Add rate limit**, then set:
 - **Conditions** *(optional)*: count only matching requests, such as `Path` `is` `/api/login` and `Method` `is one of` `POST`.
 
 <Note>Each edge server keeps its own counts. A visitor whose traffic is split across several edge servers can send a little more than the limit before being stopped.</Note>
+
+<Frame caption="Rate limits with what they count and what they match.">
+  <img src="/images/firewall/rate-limits.png" alt="Two rate limits: 5 login attempts per minute per visitor, and 600 API requests per minute per X-Api-Key header." />
+</Frame>
+
+<Frame caption="Editing a rate limit.">
+  <img src="/images/firewall/rate-limit-editor.png" alt="The rate limit editor: name, Block over the limit, 5 requests in a 60 second window, counted per visitor, for POST requests to /api/login." />
+</Frame>
 
 ## Bot challenge
 
@@ -83,6 +103,10 @@ Turn on **Challenge new visitors** and browsers that load a page solve a short p
 
 When a flood of requests is hitting your app, turn on **Under attack**. While it's on, every request on every path must pass the browser check first. That includes API calls, so scripts and bots without a valid cookie are stopped at the edge. Choose how long it stays on (1 hour, 6 hours, 24 hours, or until you turn it off). The **Paths that skip the check** still apply.
 
+<Frame caption="Under attack is on until the time shown, then turns itself off.">
+  <img src="/images/firewall/under-attack.png" alt="Under attack mode switched on until a set time, above the bot challenge settings." />
+</Frame>
+
 ### Bypass token
 
 Your uptime monitors, CI jobs and partners can't solve browser checks. Choose **Create token** and copy the token. It is shown only once. Then send it as a header:
@@ -92,6 +116,10 @@ curl -H "X-Pxxl-Security-Bypass: pxsb_…" https://example.com/health
 ```
 
 Requests with a valid token skip every rule, limit and challenge. The edge removes the header, so your app never sees the token. **Replace token** creates a new token and stops the old one from working. **Remove** turns off the bypass.
+
+<Frame caption="After you create it, only the token's hint is shown.">
+  <img src="/images/firewall/bypass-token.png" alt="The bypass token card showing only the token's hint, with Remove and Replace token buttons, below the paths that skip the check." />
+</Frame>
 
 ## Events
 
