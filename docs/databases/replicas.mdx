@@ -1,0 +1,83 @@
+---
+title: "Replicas and standby"
+description: "Add a standby that takes over when a Postgres database goes down, and read replicas for read-only traffic."
+---
+
+A replica is a live copy of a managed PostgreSQL database. It streams every change from the database as it happens. There are two kinds:
+
+| | Standby | Read replica |
+|---|---|---|
+| What it's for | Takes over when the database goes down | Read-only queries |
+| How many | 1 per database | Up to 2 per database |
+| Takes over automatically | Yes | No |
+
+Replicas are on the **Pro** and **Enterprise** plans, for managed PostgreSQL databases.
+
+## Add a replica
+
+Send the role you want, `standby` or `read`:
+
+```bash
+curl -X POST https://server.pxxl.app/api/v3/databases/<id>/replicas \
+  -H "Authorization: Bearer $PXXL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"role":"standby"}'
+```
+
+The answer is `202 Accepted`: the replica first copies the whole database, which takes a few minutes for a large one. Its status is `creating` until the copy is done, then `streaming`.
+
+## Check how far behind a replica is
+
+```bash
+curl https://server.pxxl.app/api/v3/databases/<id>/replicas \
+  -H "Authorization: Bearer $PXXL_API_KEY"
+```
+
+Each replica has a `status` and how far it is behind the database, in seconds (`lagSeconds`) and in bytes of changes still to apply (`lagBytes`):
+
+| Status | Meaning |
+|---|---|
+| `creating` | Copying the database |
+| `streaming` | Up to date, or close to it |
+| `lagging` | Further behind than usual |
+| `failed` | The replica could not be made, or stopped working. Remove it and add a new one. |
+
+## Automatic failover
+
+Pxxl checks the database every 30 seconds. After 3 failed checks in a row, the standby takes over:
+
+- It becomes the database. Its address stays the same, so your apps reconnect without changing anything.
+- Open connections are dropped and your apps have to reconnect.
+- The old database is stopped.
+- Point-in-time recovery starts again on the new database.
+
+A standby is only promoted if it is at most 30 seconds or 64 MB behind. If it is further behind, Pxxl does not promote it, so you don't lose more changes than that.
+
+After a failover the database has no standby. Add a new one to stay protected.
+
+## Fail over yourself
+
+You can move the database to its standby at any time, for example to test that your apps reconnect:
+
+```bash
+curl -X POST https://server.pxxl.app/api/v3/databases/<id>/failover \
+  -H "Authorization: Bearer $PXXL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"confirm":true}'
+```
+
+Without `"confirm": true` the call is refused, because open connections are dropped. If the database has no standby, the call returns `409`.
+
+## Remove a replica
+
+```bash
+curl -X DELETE https://server.pxxl.app/api/v3/databases/<id>/replicas/<replicaId> \
+  -H "Authorization: Bearer $PXXL_API_KEY"
+```
+
+A standby that has taken over is the database itself now, so it can't be removed this way.
+
+## Where to go next
+
+- [Backups](/databases/backups): replicas copy mistakes too. A dropped table is dropped on every replica, so keep backups on.
+- [Connect to a database](/databases/connect)
