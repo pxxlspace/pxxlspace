@@ -129,12 +129,6 @@ class PxxlClient:
     def cdn_proxy_logs(self, **params: Any) -> dict[str, Any]:
         return self._request("GET", "/cdn/proxy-logs" + _query(params))
 
-    def list_edge_functions(self, **params: Any) -> dict[str, Any]:
-        return self._request("GET", "/cdn/edge-functions" + _query(params))
-
-    def create_edge_function(self, values: Mapping[str, Any]) -> dict[str, Any]:
-        return self._request("POST", "/cdn/edge-functions", json_body=values)
-
     def list_storage_buckets(self) -> dict[str, Any]:
         return self._request("GET", "/storage/buckets")
 
