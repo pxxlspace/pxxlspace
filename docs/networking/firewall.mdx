@@ -1,0 +1,136 @@
+---
+title: "Firewall"
+description: "Block attacks, rate-limit abusive clients and challenge bots at the Pxxl edge, before a request reaches your app."
+---
+
+The **Firewall** checks every request at the Pxxl edge before it reaches your app. Like the other edge rules, it applies to **every domain of the project**, including domains you add later. Changes are live within a minute, with no redeploy.
+
+Open a project, then **Networking** → **Firewall**. It has five pages:
+
+| Page | What it does |
+| --- | --- |
+| **Managed rules** | Ready-made protection against SQL injection, cross-site scripting, path traversal, command injection, sensitive files and vulnerability scanners. |
+| **Custom rules** | Your own rules. Each one can allow, block, challenge or log requests that match a path, header, country, network, user agent or IP. |
+| **Rate limits** | Limits for each path, method, visitor or header, each with its own window and action. |
+| **Bot challenge** | A short browser check for new visitors, an **Under attack** switch, and a bypass token for your own tools. |
+| **Events** | What the firewall blocked, challenged or logged, with the top rules, visitors, paths and countries. |
+
+The firewall checks a request in this order: your custom rules (top to bottom), then the managed rules, then the rate limits, then the bot challenge. The first rule that **allows**, **blocks** or **challenges** the request decides what happens. A **log only** match lets the request through and records it in **Events**.
+
+## Managed rules
+
+Each rule set can be **Block**, **Log only** or **Off**. Every set starts as **Log only**. Watch **Events** for a few days and check that nothing you need would be blocked. Then switch the set to **Block**.
+
+| Set | Catches |
+| --- | --- |
+| SQL injection | `UNION SELECT`, `' OR 1=1`, time-based probes such as `sleep(5)` in the URL and referrer |
+| Cross-site scripting | `<script>`, `onerror=` handlers and `javascript:` URLs in the URL and referrer |
+| Path traversal | `../` and its encoded forms, `/etc/passwd`, Windows system files |
+| Command injection | Shell chaining such as `;cat /etc/passwd`, Log4Shell `${jndi:` strings and PHP code |
+| Sensitive files | `.env`, `.git/`, SSH keys, database dumps and backup files |
+| Vulnerability scanners | User agents of attack tools such as sqlmap, Nikto and Nuclei |
+
+The managed rules look at the URL, the query string, the referrer and the user agent. They never read the request body.
+
+## Custom rules
+
+Choose **Add rule**, give the rule a name, choose what happens (**Then**), and add one or more conditions. A request must match **all** of a rule's conditions.
+
+| When | Example |
+| --- | --- |
+| Path | starts with `/wp-admin` |
+| Query string | contains `debug=1` |
+| Method | is one of `PUT, DELETE` |
+| Domain | is `api.example.com` |
+| User agent | contains `python-requests` |
+| Visitor IP | is one of `203.0.113.7, 198.51.100.0/24` |
+| Country | is none of `NG, GH, US` |
+| Header *(Pro)* | `X-Api-Key` is missing |
+| Network (ASN) *(Pro)* | is one of `AS14061` |
+
+The **matches pattern** check takes a regular expression. Patterns run in linear time, so a long URL can't slow them down.
+
+Rules run from top to bottom. Use the arrows to reorder them and the switch to turn one off without deleting it. A common setup:
+
+1. **Allow** your office or CI addresses.
+2. **Block** paths your app doesn't have, such as `/wp-login.php` on a Node app.
+3. **Challenge** a country or network an attack is coming from.
+
+Blocked visitors see a short "Request blocked" page with a reference code. API clients get JSON instead: `{"error":"blocked","ref":"…"}`. Search **Events** for the reference to find out which rule matched.
+
+## Rate limits
+
+Choose **Add rate limit**, then set:
+
+- **Requests** and **Per seconds**: for example 5 requests per 60 seconds for a login form.
+- **Counted**: per visitor, per visitor and path, per domain (all visitors share one limit), or per header value, such as per API key *(Pro)*.
+- **Over the limit**: **Block** answers `429 Too Many Requests` with a `Retry-After` header. **Challenge** asks for a browser check. **Log only** records the request.
+- **Conditions** *(optional)*: count only matching requests, such as `Path` `is` `/api/login` and `Method` `is one of` `POST`.
+
+<Note>Each edge server keeps its own counts. A visitor whose traffic is split across several edge servers can send a little more than the limit before being stopped.</Note>
+
+## Bot challenge
+
+### Challenge new visitors *(Plus and above)*
+
+Turn on **Challenge new visitors** and browsers that load a page solve a short proof-of-work check once. It takes about a second, and visitors don't have to click anything. They then get a signed cookie that lasts for the time you choose. API calls, images, scripts and other requests that aren't page loads are not challenged.
+
+- **Check strength**: Light, Standard or Strong. A stronger check takes longer on slow phones.
+- **Visitors stay cleared for**: from 1 hour to 7 days.
+- **Paths that skip the check**: one per line, for example `/api/*` or `/webhooks/*`. A trailing `*` matches everything under the path.
+
+### Under attack *(every plan)*
+
+When a flood of requests is hitting your app, turn on **Under attack**. While it's on, every request on every path must pass the browser check first. That includes API calls, so scripts and bots without a valid cookie are stopped at the edge. Choose how long it stays on (1 hour, 6 hours, 24 hours, or until you turn it off). The **Paths that skip the check** still apply.
+
+### Bypass token
+
+Your uptime monitors, CI jobs and partners can't solve browser checks. Choose **Create token** and copy the token. It is shown only once. Then send it as a header:
+
+```bash
+curl -H "X-Pxxl-Security-Bypass: pxsb_…" https://example.com/health
+```
+
+Requests with a valid token skip every rule, limit and challenge. The edge removes the header, so your app never sees the token. **Replace token** creates a new token and stops the old one from working. **Remove** turns off the bypass.
+
+## Events
+
+**Events** shows what the firewall did:
+
+- Totals for blocked, challenged, passed challenges, logged-only requests, and the number of unique visitors.
+- A chart per hour (per day for 7 or 30 days).
+- The top rules, visitor IPs, paths and countries.
+- The 50 most recent events, each with its reference code.
+
+Events update every minute.
+
+## Plans
+
+| | Free | Plus | Pro | Enterprise |
+| --- | --- | --- | --- | --- |
+| Managed rules | ✓ | ✓ | ✓ | ✓ |
+| Custom rules | 3 | 10 | 50 | 200 |
+| Rate limits | 1 | 5 | 25 | 100 |
+| Under attack | ✓ | ✓ | ✓ | ✓ |
+| Challenge new visitors, challenge action | | ✓ | ✓ | ✓ |
+| Header and network (ASN) conditions, per-header limits | | | ✓ | ✓ |
+| Event history | 24 hours | 24 hours | 7 days | 30 days |
+
+## API and AI agents
+
+The same settings are available from the [API](/api) and from MCP tools for AI agents:
+
+| | REST | MCP tool |
+| --- | --- | --- |
+| Read | `GET /projects/:id/security` | `project_security_get` |
+| Save | `PUT /projects/:id/security` | `project_security_update` |
+| Under attack | `POST /projects/:id/security/under-attack` with `{"enabled": true, "durationMinutes": 60}` | `project_security_under_attack` |
+| Events | `GET /projects/:id/security/events?hours=24` | `project_security_events` |
+| Bypass token | `POST` / `DELETE /projects/:id/security/bypass-token` | (dashboard and API only) |
+
+`durationMinutes: 0` keeps under-attack mode on until you turn it off.
+
+## Related
+
+- [Project networking](/networking/edge-settings): HTTPS, IP and country access lists, simple per-minute rate limiting and headers.
+- [Persistent connections](/domains/persistent-connections)
