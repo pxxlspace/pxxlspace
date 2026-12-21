@@ -10,7 +10,7 @@
   "favicon": "/favicon.png",
   "thumbnails": {
     "preset": "classic",
-    "appearance": "dark",
+    "appearance": "light",
     "background": "/images/og/background.png",
     "fonts": {
       "family": "Cabinet Grotesk",
@@ -27,20 +27,6 @@
     "dark": "#381838"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Dashboard",
-        "href": "https://pxxl.app/dashboard"
-      },
-      {
-        "label": "Changelog",
-        "href": "https://pxxl.app/changelog"
-      },
-      {
-        "label": "Status",
-        "href": "https://status.pxxl.app"
-      }
-    ],
     "primary": {
       "type": "button",
       "label": "Deploy Now",
@@ -55,7 +41,7 @@
           {
             "group": "Get started",
             "pages": [
-              "introduction",
+              "index",
               "quickstart",
               "get-started/cli"
             ],
@@ -69,6 +55,7 @@
               "deploy/previews",
               "deploy/rollbacks",
               "deploy/frameworks",
+              "deploy/multi-service",
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",
@@ -79,7 +66,9 @@
           {
             "group": "Secrets",
             "pages": [
+              "secrets/overview",
               "secrets/environment-variables",
+              "secrets/secret-files",
               "secrets/variable-references",
               "secrets/vault",
               "secrets/provider-sync",
@@ -93,16 +82,30 @@
               "projects/overview",
               "projects/deployments",
               "projects/settings",
-              "projects/observability",
               "projects/scaling",
+              "projects/volumes",
               "projects/graceful-shutdown",
-              "projects/crash-alerts",
               "projects/terminal",
               "projects/jobs",
-              "projects/password-protection",
-              "projects/log-drains"
+              "projects/password-protection"
             ],
             "icon": "folder"
+          },
+          {
+            "group": "Observability",
+            "icon": "chart-line",
+            "pages": [
+              "observability/overview",
+              "observability/logs",
+              "observability/app-logs",
+              "observability/log-drains",
+              "observability/traces",
+              "observability/web-analytics",
+              "observability/speed-insights",
+              "observability/monitoring",
+              "observability/alerts",
+              "observability/crash-alerts"
+            ]
           },
           {
             "group": "Domains",
@@ -113,6 +116,7 @@
               "domains/transfers",
               "domains/dns",
               "domains/wildcards",
+              "domains/custom-hostnames",
               "domains/proxy",
               "domains/persistent-connections"
             ],
@@ -139,6 +143,7 @@
               "databases/private",
               "databases/extensions",
               "databases/backups",
+              "databases/branches",
               "databases/postgres-versions"
             ],
             "icon": "database"
@@ -193,6 +198,7 @@
             "group": "AI",
             "pages": [
               "ai/agent",
+              "ai/connect-your-agent",
               "ai/mcp",
               "ai/agents"
             ],
@@ -475,7 +481,7 @@
     },
     {
       "source": "/deploy/multiple-services",
-      "destination": "/deploy/monorepos"
+      "destination": "/deploy/multi-service"
     },
     {
       "source": "/projects/project-workspace",
@@ -515,7 +521,7 @@
     },
     {
       "source": "/storage/log-drains",
-      "destination": "/projects/log-drains"
+      "destination": "/observability/log-drains"
     },
     {
       "source": "/storage/database-backups",
@@ -732,6 +738,42 @@
     {
       "source": "/account/audit-log",
       "destination": "/security/audit-log"
+    },
+    {
+      "source": "/deploy/services",
+      "destination": "/deploy/multi-service"
+    },
+    {
+      "source": "/projects/observability",
+      "destination": "/observability/overview"
+    },
+    {
+      "source": "/projects/app-logs",
+      "destination": "/observability/app-logs"
+    },
+    {
+      "source": "/projects/traces",
+      "destination": "/observability/traces"
+    },
+    {
+      "source": "/projects/speed-insights",
+      "destination": "/observability/speed-insights"
+    },
+    {
+      "source": "/projects/alerts",
+      "destination": "/observability/alerts"
+    },
+    {
+      "source": "/projects/crash-alerts",
+      "destination": "/observability/crash-alerts"
+    },
+    {
+      "source": "/projects/log-drains",
+      "destination": "/observability/log-drains"
+    },
+    {
+      "source": "/introduction",
+      "destination": "/"
     }
   ],
   "fonts": {
@@ -744,5 +786,14 @@
     "body": {
       "family": "Inter"
     }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "perplexity"
+    ]
   }
 }

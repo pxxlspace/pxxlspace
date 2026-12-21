@@ -1,11 +1,15 @@
 ---
-title: "Sandboxes"
+title: "Run sandboxes from the SDK"
+sidebarTitle: "Run sandboxes"
 description: "Create sandboxes, run commands, and manage files from the Node.js and Python SDKs."
 ---
 
-[Sandboxes](/sandboxes/overview) are in the Node.js and Python SDKs. In Go and Rust, call the [sandbox routes](/integrations/api/sandboxes) with the [raw request method](/integrations/sdk/errors-raw-requests).
+Create [sandboxes](/sandboxes/overview) from code, run commands in them, move files in and out, control their network, and save snapshots. Sandboxes are in the Node.js and Python SDKs. In Go and Rust, call the [sandbox routes](/integrations/api/sandboxes) with the [raw request method](/integrations/sdk/errors-raw-requests).
 
-Use an API key scoped to `all` or `sandbox` with `read_write`. The client's `teamId` applies to every sandbox call.
+## Prerequisites
+
+- The Node.js or Python SDK.
+- An API key scoped to `all` or `sandbox` with `read_write`. The client's `teamId` applies to every sandbox call.
 
 ## Create and use a sandbox
 
@@ -63,7 +67,7 @@ Use an API key scoped to `all` or `sandbox` with `read_write`. The client's `tea
 
 ## Stream command output
 
-Pass a callback to get output as it's produced. The call still resolves with the exit code once the command ends. If the Gateway answers with plain JSON instead of a stream, the callback gets the whole output once.
+Pass a callback to get output as it's produced. The call still resolves with the exit code once the command ends. If the API answers with plain JSON instead of a stream, the callback gets the whole output once.
 
 <Tabs>
   <Tab title="Node.js">
@@ -87,7 +91,7 @@ Pass a callback to get output as it's produced. The call still resolves with the
   </Tab>
 </Tabs>
 
-## Labels
+## Label sandboxes
 
 Labels are up to 20 `key: value` pairs. Filter the list by them, and replace them on a handle.
 
@@ -195,7 +199,7 @@ The sandbox must be running (409 otherwise), and your plan keeps a set number of
 
 Default-size `node`, `python`, and `base` sandboxes start from a warm pool in about 2 seconds, so `waitUntilReady()` usually returns almost at once. Nothing to configure.
 
-## Background processes
+## Run background processes
 
 Start a server or watcher with `background`, see it in the process list, and stop it with a signal.
 
@@ -227,7 +231,7 @@ Start a server or watcher with `background`, see it in the process list, and sto
 
 `kill()` throws `PxxlAPIError` with status `404` when there's no such process.
 
-## Binary files
+## Read and write binary files
 
 Write bytes and they go base64-encoded; read with `binary` to get bytes back. Strings are written as text.
 
@@ -299,7 +303,7 @@ Create options: `name`, `template` (`base`, `node`, `python`, `go`, `rust`, `bun
 
 `pxxl.sandboxes` also has ID-based methods, such as `exec(id, command)` and `readFile(id, path)`, if you don't want a handle.
 
-## Errors
+## Handle errors
 
 API errors throw `PxxlAPIError` in both SDKs, with the HTTP status. A plan or wallet problem has `upgradeRequired` (`upgrade_required` in Python) set. See [errors](/integrations/sdk/errors-raw-requests).
 
@@ -314,3 +318,21 @@ try {
   else throw error;
 }
 ```
+
+## Troubleshooting
+
+- **`SandboxError` from `waitUntilReady()`.** The sandbox reached `failed` or the wait timed out. Read `error.sandbox.status` and `sandbox.logs()`.
+- **A plan gate error (`upgradeRequired`).** A plan or wallet problem. Upgrade to Plus or top up your wallet.
+- **`PxxlAPIError` 400 from a network change.** An entry is invalid: a private range, an internal name, more than 64 entries, or an empty allowlist. A 409 means the server can't enforce policies.
+- **`egressApplied` is `false`.** The sandbox was created before network policies. The change applies at its next start.
+- **409 when taking a snapshot.** The sandbox must be running.
+- **403 when taking a snapshot.** Your plan's snapshot count is used up: Plus 5, Pro 25, Enterprise 100.
+- **409 when deleting a snapshot.** Sandboxes still use it. `details.sandboxIds` lists them.
+- **`SandboxSnapshotError`.** Saving the snapshot failed.
+- **`kill()` throws 404.** There's no process with that ID.
+
+## Next steps
+
+- [Sandboxes](/sandboxes/overview), for templates, plans, and pricing.
+- [Sandbox API](/integrations/api/sandboxes), for the sandbox and snapshot objects.
+- [Handle errors](/integrations/sdk/errors-raw-requests), for the SDK error types.

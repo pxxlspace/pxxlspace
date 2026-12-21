@@ -1,0 +1,54 @@
+---
+title: "Alerts and uptime checks"
+sidebarTitle: "Set up alerts"
+description: "Get told when error rates or response times climb, and when your site stops answering."
+---
+
+Pxxl watches two things for you: how requests to your app behave (errors and response times at the edge), and whether your site answers at all (uptime checks). Alerts go to your email, in-app notifications and the [integrations](/observability/crash-alerts#where-alerts-go) the project sends to, such as Slack or a webhook.
+
+These are not crash alerts. When the live app's process crashes or runs out of memory, [Crash alerts](/observability/crash-alerts) tell you, and they're on by default.
+
+## Traffic alerts
+
+<Steps>
+  <Step title="Open Traffic alerts">
+    Open the project, then **Settings > Traffic alerts**.
+  </Step>
+  <Step title="Turn on an alert and set its threshold">
+    Turn on the error rate alert, the slow responses alert, or both, and choose the threshold.
+  </Step>
+</Steps>
+
+<Frame caption="Error rate alert turned on, with its threshold and window. The latency alert is off.">
+  <img src="/images/observability/traffic-alerts.jpeg" alt="Traffic alerts card: Error rate alert on at 5% of requests for 10 minutes, showing OK now 0%; Latency alert off at p95 1000 ms for 10 minutes." />
+</Frame>
+
+| Alert | Fires when | You choose |
+| --- | --- | --- |
+| **Error rate** | The share of requests answered with a 5xx status passes your threshold | 1 to 100% |
+| **Slow responses** | The 95th-percentile response time passes your threshold | 50 ms to 60 s |
+
+Pxxl checks every 5 minutes, using the requests of the last 5 minutes at the edge. Bots are left out, and a window with fewer than 20 requests never fires, so one failed request at night doesn't page you. You get one alert when it fires and one when it recovers, not one every 5 minutes.
+
+## Uptime checks
+
+<Steps>
+  <Step title="Open Uptime">
+    Open the project, then **Settings > Uptime**.
+  </Step>
+  <Step title="Add a check">
+    Add the URL to check and how often: every 1 to 60 minutes.
+  </Step>
+</Steps>
+
+A check counts as failing on a timeout, a connection or TLS error, or a status of 400 and above. It is **down** after two failures in a row, and **up** again on the next success. The check shows its last result, response time and error.
+
+## Troubleshooting
+
+- **An error rate alert never fires on a quiet site.** A 5-minute window with fewer than 20 requests never fires, and bots are left out.
+- **An uptime check shows down while the site loads in your browser.** Any status of 400 and above counts as a failure. Point the check at a URL that answers with a success status.
+
+## Next steps
+
+- [Crash alerts](/observability/crash-alerts), for alerts when your app crashes or restarts in a loop.
+- [Traces](/observability/traces), to find which part of a slow request takes the time.

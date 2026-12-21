@@ -1,5 +1,6 @@
 ---
 title: "WordPress"
+sidebarTitle: "Launch a WordPress site"
 description: "Launch a managed WordPress site from a starter: Blank, Blog, Business, or a WooCommerce store that takes payments with Bachs."
 ---
 
@@ -12,7 +13,12 @@ Pxxl runs WordPress for you: the site, its private MariaDB database and its stor
 | **Starters** | Blank, Blog, Business, Store |
 | **Store payments** | [Bachs Payment Gateway for WooCommerce](https://wordpress.org/plugins/bachs-payment-gateway-for-woocommerce/) |
 
-## Starters
+## Prerequisites
+
+- A paid plan.
+- For the **Store** starter, a [Bachs](https://bachs.io) account to take payments.
+
+## Pick a starter
 
 | Starter | What the site comes with |
 | --- | --- |
@@ -119,16 +125,14 @@ Stores created before December 17, 2026 came with Paystack instead. They keep it
 
 ## Troubleshooting
 
-| What you see | What to do |
-| --- | --- |
-| Order stays **Pending payment** after the customer paid | The webhook isn't arriving. Check the webhook URL and signing secret match the Bachs portal. To see exactly what Bachs sends, point it at a [Pxxl webhook endpoint](/tools/webhooks) first. |
-| Order is **On hold** | The customer paid less than the total. Review it in **WooCommerce > Orders**. |
-| Visitors see "coming soon" | The store is still in Coming soon mode. Choose **Live** in **WooCommerce > Settings > Site visibility**. |
-| Bachs doesn't show at checkout | It's turned off, or your store currency isn't one Bachs supports. The plugin shows a notice in the admin when the currency is the problem. |
-| The log says the starter was skipped in part | The site works. Install the missing plugin from **Plugins > Add New**. |
+- **An order stays Pending payment after the customer paid.** The webhook isn't arriving. Check the webhook URL and signing secret match the Bachs portal. To see exactly what Bachs sends, point it at a [Pxxl webhook endpoint](/tools/webhooks) first.
+- **An order is On hold.** The customer paid less than the total. Review it in **WooCommerce > Orders**.
+- **Visitors see "coming soon".** The store is still in Coming soon mode. Choose **Live** in **WooCommerce > Settings > Site visibility**.
+- **Bachs doesn't show at checkout.** It's turned off, or your store currency isn't one Bachs supports. The plugin shows a notice in the admin when the currency is the problem.
+- **The log says the starter was skipped in part.** The site works. Install the missing plugin from **Plugins > Add New**.
 
-## Related
+## Next steps
 
-- [Deployment sources](/deploy/sources#wordpress)
-- [Pxxl variables for WordPress](/secrets/pxxl-variables#wordpress)
-- [Webhooks](/tools/webhooks)
+- [Deployment sources](/deploy/sources#wordpress), for the other ways to deploy.
+- [Pxxl variables for WordPress](/secrets/pxxl-variables#wordpress), for the variables the site gets.
+- [Webhooks](/tools/webhooks), to inspect what Bachs sends your store.

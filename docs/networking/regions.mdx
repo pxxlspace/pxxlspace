@@ -1,9 +1,12 @@
 ---
 title: "Regions"
-description: "Choose where your app runs, move a project to another region, and what happens when a region is full."
+sidebarTitle: "Choose a region"
+description: "Choose where your app runs, move a project to another region, and see what happens when a region is full."
 ---
 
 A region is the group of data centers your app runs in. Pick the one closest to your users, or to the database and APIs your app calls most, to cut latency on every request.
+
+Region matters most for web services and databases. Static sites are served from the Pxxl edge close to each visitor, so their region matters little.
 
 | Region | Slug | Location |
 | --- | --- | --- |
@@ -14,18 +17,16 @@ A region is the group of data centers your app runs in. Pick the one closest to 
 
 The pickers show the regions available to you right now. Use the slug when an API call, SDK method or CLI flag asks for a region.
 
-<Note>
-  Static sites are served from the Pxxl edge close to each visitor, so their region matters little. Region matters most for web services and databases.
-</Note>
-
 ## Choose a region when you deploy
 
 In **Deploy > Build Configuration**, open the region picker:
 
-- **Default (automatic)** lets Pxxl place the project where there's healthy capacity. It's the first option and the only one on the Free plan.
-- A region marked **Recommended** is the one closest to you, based on your location.
-- A region that's full or being serviced stays in the list, greyed out, with **Temporarily unavailable · fallback region will be used** or **Waiting for healthy capacity**.
-- On Plus and above you can also choose **Your server**, to deploy on a server you [brought to Pxxl](/servers/overview).
+| Option | What it does |
+| --- | --- |
+| **Default (automatic)** | Pxxl places the project where there's healthy capacity. It's the first option and the only one on the Free plan. |
+| A region marked **Recommended** | The one closest to you, based on your location. |
+| A greyed-out region | Full or being serviced. It shows **Temporarily unavailable · fallback region will be used** or **Waiting for healthy capacity**. |
+| **Your server** | Plus and above: deploy on a server you [brought to Pxxl](/servers/overview). |
 
 Each deploy's log names the region it runs in, with the app's resources, for example `Deploying in Europe West (2 vCPU, 4.0 GB RAM)`. With **Default (automatic)**, that line tells you which region Pxxl picked.
 
@@ -47,7 +48,7 @@ You don't need to redeploy by hand to move a project.
 
 Limits:
 
-- A project with a [volume](/projects/scaling#volumes) can't move region yet.
+- A project with a [volume](/projects/volumes) can't move region yet.
 - Your databases don't move with the project. If the app and its database end up in different regions, the settings show a warning: every query then crosses the distance between them.
 
 ## When a region is full
@@ -71,13 +72,14 @@ Choose **Move back to US East** when you want to try your chosen region again.
 | [Static outbound IP](/networking/static-outbound-ip) | Copenhagen, for apps in every region. |
 | [Persistent connections](/domains/persistent-connections) | The Europe or Lagos WebSocket edge you pick per domain. |
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Project settings" icon="gear" href="/projects/settings#general">
-    Port, region and runtime server.
-  </Card>
-  <Card title="Servers" icon="server" href="/servers/overview">
-    Run projects on your own server.
-  </Card>
-</CardGroup>
+- **The project runs in a different region than you chose.** Your region had no room when it last deployed, so Pxxl used a nearby one. Choose **Move back to** your region (for example **Move back to US East**) in **Settings > General > Region** to try again.
+- **You can't move the project.** Projects with a [volume](/projects/volumes) can't move region yet.
+- **Settings warn that the app and database are in different regions.** Databases don't move with the project, so every query crosses the distance between them.
+- **You can only pick Default (automatic).** It's the only option on the Free plan.
+
+## Next steps
+
+- [Project settings](/projects/settings#general), for port, region and runtime server.
+- [Servers](/servers/overview), to run projects on your own server.

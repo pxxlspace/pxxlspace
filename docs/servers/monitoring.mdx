@@ -1,11 +1,14 @@
 ---
 title: "Monitoring and alerts"
-description: "Health checks, metrics, events, and alerts for your linked servers."
+sidebarTitle: "Monitor a server"
+description: "Check the health, metrics, events and alerts of the servers you linked to Pxxl."
 ---
 
-The agent checks in every 30 seconds. A server that misses check-ins for **3 minutes** shows as offline.
+Every server you link reports its health and usage to Pxxl, and Pxxl alerts you when it goes offline, an app crashes, or disk or memory runs low. The agent checks in every 30 seconds. A server that misses check-ins for **3 minutes** shows as offline.
 
-## Health
+This covers your own linked servers. For projects on Pxxl servers, see [Monitoring and app metrics](/observability/monitoring).
+
+## Check health
 
 The **Overview** tab and `pxxl servers health` show each part of the server:
 
@@ -21,7 +24,7 @@ The **Overview** tab and `pxxl servers health` show each part of the server:
 
 The page also shows the OS, kernel, cloud provider, public IP, and location.
 
-## Metrics
+## Read metrics
 
 The agent sends a sample about once a minute: load, memory, disk, and the CPU and memory your apps use. Metrics are kept 8 days. Pick **Last hour**, **6 hours**, **24 hours**, or **7 days** in the **Monitoring** tab; each point covers 1 minute, 5 minutes, 15 minutes or 2 hours respectively.
 
@@ -29,7 +32,7 @@ The agent sends a sample about once a minute: load, memory, disk, and the CPU an
 pxxl servers metrics
 ```
 
-## Events
+## Read events
 
 Every link, check-in gap, app restart, terminal session, update, and operation is an event. Events are kept 30 days.
 
@@ -53,7 +56,9 @@ Alerts go to the workspace owner, and to a team's owner and admins:
 - A push notification for outages and crashes.
 - Email, unless you turn it off.
 
-Turn each kind on or off in **Settings > Alerts**:
+### Turn alerts on or off
+
+Turn each kind on or off in **Settings > Alerts**, or from the CLI:
 
 ```bash
 pxxl servers settings --set alertResources=false --set alertEmail=true
@@ -66,3 +71,12 @@ Resolved alerts are kept 90 days.
 ```bash
 pxxl servers alerts --limit 30   # default 15
 ```
+
+## Troubleshooting
+
+- **The server shows as offline.** It missed check-ins for 3 minutes. On the server, run `sudo pxxl-agent status` or `sudo pxxl-agent check` to test the connection to Pxxl.
+
+## Next steps
+
+- [Safe operations](/servers/operations), to free up disk space or look into a slow server.
+- [Server terminal](/servers/terminal), to open a shell on the server.

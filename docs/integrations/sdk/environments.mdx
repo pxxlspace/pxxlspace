@@ -1,19 +1,25 @@
 ---
-title: "Environment variables"
+title: "Manage environment variables"
+sidebarTitle: "Manage environment variables"
 description: "List, compare, push, and edit encrypted project configuration."
 ---
 
-Pxxl encrypts every value. List calls return names and metadata, not secret values. For how variables reach your app, see [environment variables](/secrets/environment-variables).
+Use the SDK to compare your local variables with a project's, push the changes, and edit single variables. Pxxl encrypts every value. List calls return names and metadata, not secret values. For how variables reach your app, see [environment variables](/secrets/environment-variables).
 
 ```mermaid
 flowchart LR
   Local["Local values"] --> Diff["Compare names and hashes"]
   Diff --> Push["Push changed values"]
-  Push --> Vault["Encrypted project secrets"]
-  Vault --> Runtime["Deployment runtime"]
+  Push --> Store["Encrypted project secrets"]
+  Store --> Runtime["Deployment runtime"]
 ```
 
-## Variable input
+## Prerequisites
+
+- A project ID.
+- A read-and-write API key if you call `env.reveal()`.
+
+## Variable fields
 
 <ParamField body="projectId" type="string" required>
   Project receiving the variables.
@@ -149,7 +155,7 @@ In Go and Rust, put `replace` inside the input object. Python takes `global_=Tru
   `replace: true` removes stored variables that are not in `vars`. Run a diff first.
 </Warning>
 
-## Environment operations
+## Add, reveal, and remove variables
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -171,6 +177,8 @@ const revealed = await pxxl.env.reveal("proj_123", "STRIPE_KEY");
 
 `pxxl.environments` is the same object as `pxxl.env`.
 
+## Other languages
+
 | Operation | Go | Python | Rust |
 | --- | --- | --- | --- |
 | List | `ListProjectEnv(ctx, id, global)` | `list_project_env(id, global_=False)` | `list_project_env(id, global)` |
@@ -178,3 +186,8 @@ const revealed = await pxxl.env.reveal("proj_123", "STRIPE_KEY");
 | Push | `PushProjectEnv(ctx, id, global, input)` | `push_project_env(id, values, global_=False, replace=False)` | `push_project_env(id, global, input)` |
 
 Adding, editing, revealing, and removing single variables is in Node.js only.
+
+## Next steps
+
+- [Environment variables](/secrets/environment-variables), for how variables reach your app.
+- [Projects and deployments](/integrations/sdk/projects-deployments), to deploy and restart projects.

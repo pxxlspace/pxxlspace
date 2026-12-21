@@ -1,0 +1,38 @@
+---
+title: "Observability"
+sidebarTitle: "Observability overview"
+description: "Find the right tool to see what your app is doing, how visitors experience it, and when something needs you."
+---
+
+Every project has an **Observability** tab. It answers three questions: what is my app doing, how do visitors experience it, and when should I be told something is wrong.
+
+This page helps you pick a tool. Each tool has its own page with the steps.
+
+## Which tool to use
+
+| Tool | Answers |
+| --- | --- |
+| [Logs](/observability/logs) | What is my app printing? What happened before the crash? |
+| [Log drains](/observability/log-drains) | How do I keep logs in my own tools? |
+| [Traces](/observability/traces) | Where does a slow request spend its time? |
+| [Web analytics](/observability/web-analytics) | Who visits, from where, and what does the edge block? |
+| [Speed insights](/observability/speed-insights) | How fast do pages load for real visitors? |
+| [Monitoring](/observability/monitoring) | How much CPU and memory does each instance use? |
+| [Alerts and uptime](/observability/alerts) | When do error rates, response times or uptime need me? |
+| [Crash alerts](/observability/crash-alerts) | When does my live app crash or run out of memory? |
+
+## Find out why an app is slow or failing
+
+Look at three things together:
+
+- **Logs** for errors and stack traces.
+- **Web analytics** for a traffic spike or a wave of blocked requests.
+- **Monitoring** for memory at its limit or CPU pinned at 100%.
+
+When pages feel slow to visitors but the server looks fine, open **Speed insights**: it measures load time in the visitor's browser, including images, scripts and fonts the server never sees.
+
+## Next steps
+
+- [Logs](/observability/logs), for live output, 90 days of history and the CLI.
+- [Alerts and uptime](/observability/alerts), to be told about error rates, slow responses and downtime.
+- [Traces](/observability/traces), to see OpenTelemetry traces next to your logs.

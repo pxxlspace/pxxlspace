@@ -1,11 +1,14 @@
 ---
 title: "Domain reseller"
-description: "Sell domains to your own users through the API, SDK, or CLI. Pxxl charges the wholesale price to your wallet; you add your markup."
+sidebarTitle: "Resell domains"
+description: "Sell domains to your own users through the API, SDK or CLI, paid from your wallet at wholesale price plus your markup."
 ---
 
 The domain reseller lets you buy, renew, transfer, and manage domains for your own customers. Each purchase is charged to your [wallet](/account/wallet) at the wholesale price. What you charge your customer is up to you.
 
 Use it when your product gives each customer a domain: a website builder, a store platform, an agency dashboard, or a SaaS with branded customer sites.
+
+This is not for domains you use yourself. To register a domain for your own projects, see [Buy a domain](/domains/buy).
 
 | | |
 | --- | --- |
@@ -13,6 +16,11 @@ Use it when your product gives each customer a domain: a website builder, a stor
 | **Charged to** | Your Pxxl wallet, at wholesale price plus a 2% fee (at most $10 per domain) |
 | **Access** | Reseller keys (`pxxl_rsl_...`), from **Tools > Domain reseller** |
 | **Clients** | REST API, the CLI, and the JavaScript, Python, Go and Rust SDKs |
+
+## Prerequisites
+
+- A Pro or Enterprise plan.
+- A [wallet](/account/wallet) with enough balance for the domains you buy.
 
 ## Prices
 
@@ -27,7 +35,7 @@ Your wallet holds US dollars. A `.cv` purchase is converted at the day's naira r
 
 Promotional prices for normal buyers don't apply to reseller purchases.
 
-## Set up
+## Set up the reseller
 
 <Steps>
   <Step title="Open the reseller">
@@ -40,7 +48,7 @@ Promotional prices for normal buyers don't apply to reseller purchases.
     [Top up your wallet](/account/wallet). Purchases fail with `INSUFFICIENT_FUNDS` when it's short.
   </Step>
   <Step title="Set your markup (optional)">
-    In **Settings**, set your markup and defaults. See [Your markup](#your-markup).
+    In **Settings**, set your markup and defaults. See [Set your markup](#set-your-markup).
   </Step>
   <Step title="Save the key for the CLI">
     ```bash
@@ -128,7 +136,7 @@ Two safety options:
 - `maxChargeMinor`: the purchase fails with `PRICE_CHANGED` if the charge would be higher. Use the `chargeMinor` from the quote you showed your customer.
 - `Idempotency-Key` header (`idempotencyKey` in the SDKs): a retry with the same key returns the first result and never buys twice.
 
-## Your markup
+## Set your markup
 
 Set it in **Tools > Domain reseller > Settings**, with `pxxl domains reseller settings`, or with `updateSettings`:
 
@@ -180,7 +188,7 @@ DNS records are editable while the domain uses Pxxl's nameservers. After you poi
 
 A nameserver change is confirmed with the registry before the domain takes other changes. A `.cv` domain bought minutes ago may not be in the registry yet. Until it is, changes answer `409` with code `domain_processing`, and Pxxl keeps retrying on its own.
 
-### Transfers
+### Transfer a domain
 
 Transfer a domain in from another registrar with its EPP code:
 
@@ -192,7 +200,7 @@ It costs the regular transfer price plus the reseller fee (2%, at most $10), and
 
 To move a domain away, get its code with `transfer-code`. That also unlocks it at the registrar.
 
-### Renewals
+### Renew a domain
 
 Renew any time with `renew`. When a resold `.cv` domain comes due, its renewal invoice is ₦6,000 a year. Turn on `autoRenew` and Pxxl pays due renewals from your wallet. Keep enough balance: a renewal that can't be paid is left for you to pay.
 
@@ -263,3 +271,16 @@ curl -X POST https://server.pxxl.app/api/v3/domain-reseller/domains \
 | `400` | `TRANSFER_FAILED` | The registry refused the transfer. Check the EPP code and the lock. |
 | `502` | `AVAILABILITY_FAILED` | The registrar didn't answer. Nothing was charged. |
 | `503` | `BUSY` | The domain is being bought right now. Try again in a moment. |
+
+## Troubleshooting
+
+- **A purchase fails with `INSUFFICIENT_FUNDS`.** Your wallet is short. [Top up your wallet](/account/wallet); nothing was charged.
+- **A purchase fails with `PRICE_CHANGED`.** The charge is above the `maxChargeMinor` you sent. Get a new quote and show your customer the new price.
+- **Changes to a new `.cv` domain answer `409` with `domain_processing`.** A `.cv` domain bought minutes ago may not be in the registry yet. Pxxl keeps retrying on its own; try again shortly.
+- **A general API key can't buy reseller domains.** Only reseller keys (`pxxl_rsl_...`) open the reseller API. Create one in **Tools > Domain reseller > Keys**.
+- **DNS records can't be changed.** Records are editable only while the domain uses Pxxl's nameservers. After you point it at other nameservers, manage records there.
+
+## Next steps
+
+- [Wallet](/account/wallet), to top up the balance your purchases are paid from.
+- [Buy a domain](/domains/buy), for domains you use on your own projects.

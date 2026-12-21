@@ -1,21 +1,26 @@
 ---
 title: "Sandboxes API"
-description: "Create sandboxes, run commands, read and write files, and pause, resume, or delete them."
+sidebarTitle: "Sandboxes"
+description: "Create sandboxes, run commands, read and write files, and pause, resume, or delete them over the API."
 ---
 
-[Sandboxes](/sandboxes/overview) are isolated Linux workspaces billed per second from your wallet. These routes need a key scoped to `all` or `sandbox`. `GET` routes need `read`; everything else needs `read_write`. Sandboxes are on Plus, Pro, and Enterprise: an API key on a free plan gets `402`, a dashboard session gets `403`.
-
-Pass `?teamId=` to work with a team's sandboxes. A team-scoped key only sees its team's sandboxes.
+[Sandboxes](/sandboxes/overview) are isolated Linux workspaces billed per second from your wallet. These routes create sandboxes, run commands in them, read and write files, manage processes, snapshots and network policies, and pause, resume or delete them.
 
 All paths are relative to `https://server.pxxl.app/api/v3`.
 
-## Endpoints
+## Prerequisites
+
+- A key scoped to `all` or `sandbox`. `GET` routes need `read`; everything else needs `read_write`. See [Authenticate](/integrations/api/authentication#scopes).
+- Plus, Pro, or Enterprise. An API key on a free plan gets `402`, a dashboard session gets `403`.
+- Pass `?teamId=` to work with a team's sandboxes. A team-scoped key only sees its team's sandboxes.
+
+## All endpoints
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
 | `GET` | `/sandboxes/pricing` | None. Public, no key needed. | Rates, sizes, templates with versions, and plan limits |
 | `GET` | `/sandboxes` | `teamId?`, `label?` (repeatable) | `{ sandboxes, usage, hints, pricing }` |
-| `GET` | `/sandboxes/summary` | `teamId?` | `{ data }`: counts, cost, runway and hints. See [summary](#account-summary) |
+| `GET` | `/sandboxes/summary` | `teamId?` | `{ data }`: counts, cost, runway and hints. See [summary](#read-the-account-summary) |
 | `POST` | `/sandboxes` | See [create](#create-a-sandbox) | `202` with `{ sandbox }` |
 | `GET` | `/sandboxes/{id}` | None | `{ sandbox }` |
 | `PATCH` | `/sandboxes/{id}` | `name?`, `autoStopMinutes?`, `previewAccess?`, `labels?`, `egress?` | `{ sandbox }`, plus `egressApplied` and `message?` when `egress` is set |
@@ -24,7 +29,7 @@ All paths are relative to `https://server.pxxl.app/api/v3`.
 | `GET` | `/sandboxes/{id}/files` | `path?` | `{ files }` |
 | `GET` | `/sandboxes/{id}/file` | `path`, `encoding?` (`base64`) | `{ path, content, encoding? }` |
 | `PUT` | `/sandboxes/{id}/file` | `path`, `content`, `encoding?` (`base64`) | The saved file |
-| `GET` | `/sandboxes/{id}/processes` | None | `{ processes }`. See [processes](#processes) |
+| `GET` | `/sandboxes/{id}/processes` | None | `{ processes }`. See [processes](#manage-processes) |
 | `DELETE` | `/sandboxes/{id}/processes/{pid}` | `signal?` (`TERM`, `KILL`, `INT`, `HUP`) | `{ pid, signal }` |
 | `POST` | `/sandboxes/{id}/start` | None. Alias `/resume`. | `{ sandbox }` |
 | `POST` | `/sandboxes/{id}/stop` | None. Alias `/pause`. | `{ sandbox }` |
@@ -388,7 +393,7 @@ curl --no-buffer --request POST https://server.pxxl.app/api/v3/sandboxes/sbx_123
 
 The last line is `exit`, or `error` with a `message` if the command couldn't run.
 
-## Files
+## Read and write files
 
 Paths are inside the sandbox. Files are up to 2 MB.
 
@@ -428,7 +433,7 @@ curl "https://server.pxxl.app/api/v3/sandboxes/sbx_123/file?path=/workspace/logo
 { "path": "/workspace/logo.png", "encoding": "base64", "content": "iVBORw0KGgoAAAANSUhEUgAA..." }
 ```
 
-## Processes
+## Manage processes
 
 `GET /sandboxes/{id}/processes` lists what's running in the sandbox:
 
@@ -448,7 +453,7 @@ curl --request DELETE "https://server.pxxl.app/api/v3/sandboxes/sbx_123/processe
   --header "Authorization: Bearer $PXXL_API_KEY"
 ```
 
-## Start, stop, and delete
+## Start, stop, or delete a sandbox
 
 | Method | Path | What it does |
 | --- | --- | --- |
@@ -456,7 +461,7 @@ curl --request DELETE "https://server.pxxl.app/api/v3/sandboxes/sbx_123/processe
 | `POST` | `/sandboxes/{id}/stop` | Pause. Billing stops and `/workspace` is kept. Alias `/pause`. |
 | `DELETE` | `/sandboxes/{id}` | Delete the sandbox and its `/workspace`. This can't be undone. |
 
-## Logs and usage
+## Read logs and usage
 
 `GET /sandboxes/{id}/logs` returns provisioning events and the container's recent output:
 
@@ -475,7 +480,7 @@ curl --request DELETE "https://server.pxxl.app/api/v3/sandboxes/sbx_123/processe
 }
 ```
 
-## Account summary
+## Read the account summary
 
 `GET /sandboxes/summary` is the account at a glance. The dashboard, the CLI (`pxxl sandbox summary`) and the AI agent all read it.
 
@@ -502,7 +507,7 @@ curl --request DELETE "https://server.pxxl.app/api/v3/sandboxes/sbx_123/processe
   - `idle` means a running sandbox has had no activity for 15 minutes or more.
   - `runway` means the wallet covers less than 2 hours of the running sandboxes.
 
-## Private previews
+## Make a preview private
 
 Every sandbox has a preview URL. Set `previewAccess` when you create the sandbox, or later with `PATCH`:
 
@@ -519,7 +524,7 @@ curl -X POST "https://server.pxxl.app/api/v3/sandboxes/$ID/preview-link" -H "Aut
 
 The link works for 12 hours. Opening it sets a cookie for that preview host only and removes the token from the address. Your app never sees the token or the cookie.
 
-## Background commands
+## Run a background command
 
 Add `"background": true` to start a long-running process, such as a dev server or a watcher, without waiting for it to finish:
 
@@ -527,9 +532,9 @@ Add `"background": true` to start a long-running process, such as a dev server o
 { "command": "npm run dev -- --port $PORT", "background": true }
 ```
 
-The response comes back at once with `{ "background": true, "pid": 46, "logFile": "/tmp/pxxl-bg/1795542369859626457.log" }`. The process keeps running until the sandbox stops or you [stop it](#processes). Read its output with another exec, for example `tail -n 50 <logFile>`.
+The response comes back at once with `{ "background": true, "pid": 46, "logFile": "/tmp/pxxl-bg/1795542369859626457.log" }`. The process keeps running until the sandbox stops or you [stop it](#manage-processes). Read its output with another exec, for example `tail -n 50 <logFile>`.
 
-## Preview analytics
+## Read preview analytics
 
 `GET /sandboxes/{id}/analytics?timeframe=24h` returns traffic to the sandbox's preview URL: requests, unique visitors, bandwidth and status codes over time. It has the same shape as a project's traffic analytics.
 
@@ -546,7 +551,7 @@ Pxxl notifies whoever pays for the sandbox: you, or the spaceship owner for a te
 
 Wallet lines for sandbox usage read like `Sandbox api-test · 2 vCPU · 4 GB · 3h 12m`.
 
-## Terminal
+## Open a terminal
 
 `POST /sandboxes/{id}/terminal/ticket` returns a short-lived `wsUrl` for an interactive shell. Connect to it within `expiresIn` seconds. It works once.
 
@@ -556,3 +561,19 @@ Wallet lines for sandbox usage read like `Sandbox api-test · 2 vCPU · 4 GB · 
 | You receive | `{"type":"output","data":"..."}`, `{"type":"status","shell":"bash","cwd":"/workspace"}`, `{"type":"closed"}`, `{"type":"error","data":"..."}` |
 
 The terminal is available when terminals are enabled for your account. Otherwise this route returns `403`. `pxxl sandbox terminal <id>` connects for you.
+
+## Troubleshooting
+
+- **`402` on create or start.** Your wallet has less than $0.25 (or ten minutes at this size), or the API key's plan is free. Top up the wallet or upgrade.
+- **`429` with `reason` `sandbox_running_limit` or `sandbox_limit`.** You reached your plan's running or total sandbox limit. Stop or delete a sandbox first.
+- **`409` on exec.** The sandbox isn't `running`. Start it and retry.
+- **`egressApplied: false` after a policy change.** The sandbox was created before network policies. The policy applies at its next start.
+- **`409` when deleting a snapshot.** The snapshot is still saving, or sandboxes still use it. `sandboxIds` lists them.
+- **Private preview answers `401`.** Open it through a link from `POST /sandboxes/{id}/preview-link`. Links work for 12 hours.
+- **`403` on the terminal ticket.** Terminals aren't enabled for your account.
+
+## Next steps
+
+- [Sandboxes overview](/sandboxes/overview), for sizes, templates and billing.
+- [Sandboxes SDK](/integrations/sdk/sandboxes), to do the same from JavaScript or Python.
+- [Sandboxes CLI](/sandboxes/cli), for `pxxl sandbox` commands.

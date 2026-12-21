@@ -1,11 +1,14 @@
 ---
 title: "Pxxl Agent"
+sidebarTitle: "Use the Pxxl Agent"
 description: "Ask an AI agent to deploy, debug and operate your projects, databases, domains and servers, and let it watch them for you."
 ---
 
 The Pxxl Agent is an AI teammate inside your dashboard that does DevOps for you. Ask in plain words, "deploy my repo", "why did the last deploy fail?", "point shop.example.com at the storefront", and it reads your projects, logs, domains, databases and servers, makes a plan, and carries it out. Anything that changes something waits for your approval first.
 
 It's built for founders and small teams who want to ship without learning every corner of the platform, and for anyone who'd rather ask than click through settings.
+
+This is the agent built into the dashboard. To work with your Pxxl account from Claude, Cursor, Codex or another AI client, connect it through [MCP](/ai/mcp) instead.
 
 | | |
 | --- | --- |
@@ -14,6 +17,11 @@ It's built for founders and small teams who want to ship without learning every 
 | **Changes** | Always shown as an approval card first. Reads happen straight away. |
 | **Agents** | Up to 3, each with its own name, personality and model |
 | **Tasks** | Background watches on your projects, with alerts and optional AI diagnosis |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- AI tokens left in your balance. Your plan includes an allowance.
 
 ## Start a chat
 
@@ -60,7 +68,7 @@ The agent works through the same API as the dashboard, with tools grouped by are
 
 On your servers, the agent only uses the fixed list of safe operations. It never runs free-form shell commands.
 
-## Approvals
+## Approve changes
 
 The agent reads freely, but it asks before it changes anything. When it wants to act, it shows an **approval card** with exactly what it will do. Nothing happens until you approve; **Reject** tells it to stop or try something else. When several actions are queued, you can approve them together.
 
@@ -88,13 +96,13 @@ The allowance tops your balance *up to* that amount at each renewal; unused toke
 
 When you run out, the agent stops and says so. It never charges your wallet on its own. To keep going, choose **Top up AI tokens** and pay any amount from $1 from your [wallet](/account/wallet).
 
-## Models
+## Choose a model
 
 Each agent uses one model. The default, and the one we recommend for most work, is **Claude Haiku 5.5**. You can pick others, such as Claude Sonnet 5, GPT-5.4 Mini or Gemini 3.5 Flash, in the agent's settings. Bigger models use tokens faster.
 
 Each message can take up to 12 rounds and 40 tool calls before the agent stops and reports back. Messages can be up to 8,000 characters.
 
-## Agents
+## Set up more agents
 
 You can have up to **3 agents**, for example one for deploys and one for monitoring. Each has:
 
@@ -132,16 +140,16 @@ The top of the **Tasks** panel shows what's running now and anything **waiting f
 
 Limits: 20 running tasks per agent, 300 per account, and at most 6 alerts an hour from one task.
 
-## Use your own AI tool instead
-
-To work with your Pxxl account from Claude, Cursor, Codex or another AI client, connect it through [MCP](/ai/mcp).
-
 ## Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| "Pxxl Agents are available on Plus, Pro and Enterprise plans" | Upgrade from Free. |
-| "You're out of AI tokens" | **Top up AI tokens**, or wait for your plan to renew. |
-| The agent is waiting and nothing happens | It's waiting for your approval. Check the approval card or **Tasks > Waiting for you**. |
-| It worked on the wrong project | Tag the project with `@` so there's no doubt. |
-| A task keeps alerting | It's limited to 6 alerts an hour. Fix the cause, or pause the task. |
+- **"Pxxl Agents are available on Plus, Pro and Enterprise plans".** Upgrade from Free.
+- **"You're out of AI tokens".** Choose **Top up AI tokens**, or wait for your plan to renew.
+- **The agent is waiting and nothing happens.** It's waiting for your approval. Check the approval card or **Tasks > Waiting for you**.
+- **It worked on the wrong project.** Tag the project with `@` so there's no doubt.
+- **A task keeps alerting.** It's limited to 6 alerts an hour. Fix the cause, or pause the task.
+
+## Next steps
+
+- [MCP](/ai/mcp), to use your Pxxl account from your own AI client.
+- [Safe operations](/servers/operations), for what the agent can run on your servers.
+- [Wallet](/account/wallet), to top up AI tokens.

@@ -1,0 +1,58 @@
+---
+title: "Monitoring and app metrics"
+sidebarTitle: "Monitor CPU and memory"
+description: "Chart CPU and memory for each instance, and chart your app's own Prometheus metrics."
+---
+
+**Monitoring** charts CPU and memory for each instance of your app. **App metrics** adds charts from the Prometheus metrics your app serves itself.
+
+These are server-side numbers. For requests and visitors, see [Web analytics](/observability/web-analytics); for page load time in the browser, see [Speed insights](/observability/speed-insights).
+
+| | |
+| --- | --- |
+| **Monitoring** | Plus and above. Not shown for static sites. |
+| **App metrics** | Paid plans. Read every minute, kept 14 days. |
+
+<Frame>
+  <img src="/images/project-monitoring.jpeg" alt="The Monitoring tab with CPU and memory charts for a project's instances." />
+</Frame>
+
+## Read the charts
+
+Open the project's **Monitoring** tab.
+
+- **CPU** as a percentage of what the instance is given.
+- **Memory** used out of the instance's limit, with its peak.
+- Pick a period: **24h**, **48h**, **72h**, **7d** or **30d**.
+- Pick one instance, or all of them, when the project has replicas. **Refresh** reloads the data.
+
+| What you see | What it usually means |
+| --- | --- |
+| Memory climbing steadily until a restart | A leak, or a cache without a limit. |
+| Memory flat at the limit, then a restart | The app ran out of memory. Give it more in [Compute and scaling](/projects/scaling) or use less. |
+| CPU pinned at 100% during traffic spikes | It's time for more CPU or more replicas. |
+
+## App metrics
+
+If your app serves Prometheus metrics, Pxxl can chart them.
+
+<Steps>
+  <Step title="Set the metrics path">
+    In **Observability > App metrics**, set the path your app serves metrics on, such as `/metrics`, and choose **Save**.
+  </Step>
+  <Step title="Redeploy">
+    Redeploy the project. Pxxl reads the path every minute and keeps 14 days.
+  </Step>
+</Steps>
+
+<Frame caption="Set the path your app serves Prometheus metrics on, then redeploy.">
+  <img src="/images/observability/app-metrics.jpeg" alt="App metrics card with a Metrics path field set to /metrics, a Save button, and an example of Prometheus text." />
+</Frame>
+
+Common metric families get ready-made charts: requests per second, error rate, p95 latency from `*_duration_seconds` histograms, memory and CPU, Node.js heap and event loop lag, Go goroutines and GC, and open file descriptors. Any other metric can be charted on its own.
+
+## Next steps
+
+- [Compute and scaling](/projects/scaling), to give an instance more CPU or memory, or add replicas.
+- [Crash alerts](/observability/crash-alerts), to be told when the app runs out of memory.
+- [Logs](/observability/logs), for what the app printed before a restart.

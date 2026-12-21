@@ -1,11 +1,14 @@
 ---
-title: "Response patterns"
+title: "Read SDK responses"
+sidebarTitle: "Read responses"
 description: "Understand returned data, lists, files, empty results, and errors across every Pxxl SDK."
 ---
 
+This page shows what SDK methods give back: single resources, lists, action results, files, and errors. It applies to every SDK and every resource.
+
 SDK methods return the parsed JSON body for successful calls. You do not need to check HTTP status codes. Failed calls throw or return an error.
 
-## Single resources
+## Read a single resource
 
 Create and get methods return a resource or a small named wrapper.
 
@@ -29,7 +32,7 @@ Some Node.js methods unwrap the resource for you. For example, `customers.create
 | Python | Dictionaries that keep the API's JSON shape |
 | Rust | Typed structs for a few core calls; `serde_json::Value` for everything else |
 
-## Lists
+## Read a list
 
 List methods return an array with a count or pagination details.
 
@@ -54,7 +57,7 @@ List methods return an array with a count or pagination details.
 
 Go unwraps a few lists into slices. `ListAssets`, `ListTLDs`, `ListDomains`, `ListCronJobs`, and `ListCronJobRuns` return the array directly.
 
-## Actions
+## Read an action result
 
 Start, stop, trigger, resync, and similar calls return the API's action result.
 
@@ -67,7 +70,7 @@ Start, stop, trigger, resync, and similar calls return the API's action result.
 
 Some delete methods return nothing. In Node.js these resolve to `undefined`. In Go they return only an `error`, in Python `None`, and in Rust `()`.
 
-## Files
+## Download a file
 
 Download methods return binary data instead of JSON.
 
@@ -78,7 +81,7 @@ Download methods return binary data instead of JSON.
 | Python | `bytes` |
 | Rust | `Vec<u8>` |
 
-## Errors
+## Handle errors and plan limits
 
 A non-2xx response raises an SDK error. Plan and resource limits come back with structured fields.
 
@@ -149,8 +152,16 @@ The SDK reads these fields from the body or from a nested `details` object. It f
 | Python | `PxxlAPIError` | `status_code`, `message`, `body`, `details`, `code`, `limit`, `current`, `required_plan`, `upgrade_required` |
 | Rust | `PxxlError::Api` | `status`, `message`, `body`, and `is_plan_gate()` |
 
-In Node.js, a network failure also throws `PxxlAPIError`, with `status` set to `0`.
-
 <Note>
   Response examples show the fields used most often. The API can add fields without breaking existing integrations.
 </Note>
+
+## Troubleshooting
+
+- **`PxxlAPIError` with `status` `0` in Node.js.** The request never got a response: a network failure also throws `PxxlAPIError`, with `status` set to `0`. Check connectivity and retry.
+- **A call fails with a plan gate.** The body sets `upgradeRequired`, the status is `402`, or the code contains `PLAN`, `LIMIT`, or `UPGRADE`. Read `limit`, `current`, and `requiredPlan` from the error instead of parsing the message.
+
+## Next steps
+
+- [Handle errors and raw requests](/integrations/sdk/errors-raw-requests), to call routes that have no SDK method yet.
+- [Install the SDK](/integrations/sdk/overview), if you have not created a client yet.

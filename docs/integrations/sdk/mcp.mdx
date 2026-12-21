@@ -1,11 +1,12 @@
 ---
-title: "MCP"
+title: "Call MCP tools from the SDK"
+sidebarTitle: "Call MCP tools"
 description: "Call Pxxl tools and resources through the Model Context Protocol."
 ---
 
-The default endpoint is `https://mcp.pxxl.app/mcp`. The SDK sends JSON-RPC 2.0 requests with your API key and protocol version `2025-06-18`, and returns the inner `result`. To connect an AI client to Pxxl instead, see [MCP](/ai/mcp).
+The SDK can call Pxxl's MCP server from your own code: list tools, call them, and read resources. The default endpoint is `https://mcp.pxxl.app/mcp`. The SDK sends JSON-RPC 2.0 requests with your API key and protocol version `2025-06-18`, and returns the inner `result`.
 
-`pxxl.mcp` needs an MCP connection key, created on the dashboard's **MCP** page. A regular API key is rejected with `invalid MCP API key`. Pass it as `mcpApiKey` (and `mcpEndpoint` to change the endpoint) to the `Pxxl` constructor.
+This is not how you connect an AI client to Pxxl. For that, see [MCP](/ai/mcp).
 
 ```mermaid
 sequenceDiagram
@@ -20,25 +21,10 @@ sequenceDiagram
   MCP-->>SDK: structured result
 ```
 
-## MCP operations
+## Prerequisites
 
-| Operation | Node.js | Parameters | Returns |
-| --- | --- | --- | --- |
-| Initialize | `mcp.initialize()` | None | Protocol version, capabilities, and server info |
-| Ping | `mcp.ping()` | None | Empty successful result |
-| List tools | `mcp.listTools()` | None | Tool definition array |
-| Call tool | `mcp.callTool(name, arguments?)` | Tool name and arguments | MCP tool result |
-| List resources | `mcp.listResources()` | None | Resource definition array |
-| Read resource | `mcp.readResource(uri)` | Resource URI | MCP resource contents |
-| Raw RPC | `mcp.rpc(method, params?)` | JSON-RPC method and params | Inner JSON-RPC result |
-
-In Go, Python, and Rust, one method sends any JSON-RPC call:
-
-| SDK | Method |
-| --- | --- |
-| Go | `client.MCP(ctx, endpoint, method, params)`, where an empty `endpoint` uses the default |
-| Python | `client.mcp_rpc(method, params=None, endpoint=...)` |
-| Rust | `client.mcp_rpc(method, params, endpoint)`, where `None` uses the default |
+- An MCP connection key, created on the dashboard's **MCP** page. A regular API key is rejected with `invalid MCP API key`.
+- In Node.js, pass it as `mcpApiKey` (and `mcpEndpoint` to change the endpoint) to the `Pxxl` constructor.
 
 ## List tools
 
@@ -111,6 +97,38 @@ const result = await pxxl.mcp.callTool("projects_list", { limit: 10 });
 }
 ```
 
+## Handle MCP errors
+
 MCP errors can arrive as a JSON-RPC error or as `isError: true` inside a tool result. The SDK throws for JSON-RPC errors. Check `isError` yourself for tool-level failures.
 
 `pxxl.mcp` throws a plain `Error` with the JSON-RPC message. The flat `pxxl.mcpRPC(method, params?, endpoint?)` method throws `PxxlAPIError` instead. Go returns an error, Python raises `RuntimeError` for a JSON-RPC error and `PxxlAPIError` for an HTTP error, and Rust returns `PxxlError::Api`.
+
+## MCP methods
+
+| Operation | Node.js | Parameters | Returns |
+| --- | --- | --- | --- |
+| Initialize | `mcp.initialize()` | None | Protocol version, capabilities, and server info |
+| Ping | `mcp.ping()` | None | Empty successful result |
+| List tools | `mcp.listTools()` | None | Tool definition array |
+| Call tool | `mcp.callTool(name, arguments?)` | Tool name and arguments | MCP tool result |
+| List resources | `mcp.listResources()` | None | Resource definition array |
+| Read resource | `mcp.readResource(uri)` | Resource URI | MCP resource contents |
+| Raw RPC | `mcp.rpc(method, params?)` | JSON-RPC method and params | Inner JSON-RPC result |
+
+In Go, Python, and Rust, one method sends any JSON-RPC call:
+
+| SDK | Method |
+| --- | --- |
+| Go | `client.MCP(ctx, endpoint, method, params)`, where an empty `endpoint` uses the default |
+| Python | `client.mcp_rpc(method, params=None, endpoint=...)` |
+| Rust | `client.mcp_rpc(method, params, endpoint)`, where `None` uses the default |
+
+## Troubleshooting
+
+- **`invalid MCP API key`.** The client sent a regular API key. Create an MCP connection key on the dashboard's **MCP** page and pass it as `mcpApiKey`.
+- **A tool call returns but did not work.** Tool-level failures come back as `isError: true` inside the result, and the SDK does not throw for them. Check `isError` yourself.
+
+## Next steps
+
+- [MCP](/ai/mcp), to connect an AI client to Pxxl.
+- [Handle errors](/integrations/sdk/errors-raw-requests), for the SDK's error types.

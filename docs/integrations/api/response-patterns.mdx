@@ -1,9 +1,12 @@
 ---
-title: "API response patterns"
-description: "Understand resources, collections, actions, downloads, and API errors."
+title: "API response format"
+sidebarTitle: "Response format"
+description: "Read resources, collections, action results, downloads and errors, and retry creation safely."
 ---
 
-## Resources
+Every API endpoint returns one of a few shapes: a single resource, a collection, a short action result, a binary download or an error. This page shows each one, how pagination differs by module, and how to retry a create call without making a duplicate.
+
+## Read a single resource
 
 Most single-resource endpoints return the resource under a named field.
 
@@ -30,7 +33,7 @@ Some routes return the resource directly. Cron job create, get, and update work 
 
 Older domain and billing routes add `"error": false` on success and `"error": true` on failure instead of `success`.
 
-## Collections
+## Read a collection
 
 The collection key names the resource. Counts and pagination fields sit beside the array, and their names vary by module.
 
@@ -55,7 +58,7 @@ The collection key names the resource. Counts and pagination fields sit beside t
 | Cron runs | `total`, `page`, `limit`, `totalPages` |
 | Databases, teams, contacts, invoices | `total` or `count` |
 
-## Actions
+## Read an action result
 
 Start, stop, restart, trigger, and delete endpoints return a short result. Some also return the updated resource.
 
@@ -69,7 +72,7 @@ Start, stop, restart, trigger, and delete endpoints return a short result. Some 
 
 Queued work returns `201` or `202`. Deploys, redeploys, rollbacks, and rebuilds return a `deploymentId`. Cron triggers return a `runId`. Server actions return an `action` you can poll.
 
-## Idempotent creation
+## Retry creation safely
 
 Database, storage bucket, storage access key, and cron job creation accept an `Idempotency-Key` header of 8 to 180 characters. Retrying with the same key and body does not create a duplicate. Reusing a key with a different body returns `409` with code `idempotency_key_reused`. A retry while the first request is still running returns `409` with code `creation_in_progress` and `Retry-After: 2`.
 
@@ -83,7 +86,7 @@ curl --request POST https://server.pxxl.app/api/v3/storage/buckets \
   --data '{"name":"uploads"}'
 ```
 
-## Downloads
+## Download a file
 
 Download endpoints return binary content. Read the `Content-Type` and `Content-Disposition` response headers instead of parsing JSON.
 
@@ -124,3 +127,16 @@ Errors use the HTTP status code and a JSON body with a `message`. Some add a `co
 <Note>
   Examples show stable fields used by clients. Pxxl can add response fields without breaking existing integrations.
 </Note>
+
+## Troubleshooting
+
+- **`409` with code `idempotency_key_reused`.** You reused an `Idempotency-Key` with a different body. Send a new key for a new request.
+- **`409` with code `creation_in_progress`.** The first request with that key is still running. Wait for `Retry-After: 2` and retry.
+- **Access key secret missing on retry.** Storage access key retries return `idempotentReplay: true` without the secret. Store the secret from the first response.
+- **`503`.** A creation lock or dependency is busy. Retry shortly.
+
+## Next steps
+
+- [Authenticate](/integrations/api/authentication), for the `401`, `402` and `403` messages in detail.
+- [Databases](/integrations/api/databases), an example of a module that uses idempotent creation.
+- [CDN and Storage](/integrations/api/cdn-storage), for paginated assets and binary downloads.

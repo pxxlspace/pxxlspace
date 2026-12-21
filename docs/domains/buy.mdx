@@ -1,9 +1,24 @@
 ---
 title: "Buy a domain"
-description: "Search for a domain, register it on Pxxl, connect it to a project, and keep it renewed."
+sidebarTitle: "Buy a domain"
+description: "Search for a domain, register it on Pxxl, connect it to a project and keep it renewed."
 ---
 
-Buy a domain on Pxxl and you skip DNS setup entirely: Pxxl registers it, runs its DNS, and points it at your project when you connect it. Renewals, DNS records and the certificate all live in one dashboard.
+Buy a domain on Pxxl and you skip DNS setup: Pxxl registers it, runs its DNS, and points it at your project when you connect it. Renewals, DNS records and the certificate all live in one dashboard.
+
+If you already own the domain elsewhere, you don't need to buy it again: [connect it](/domains/connect), or [transfer it](/domains/transfers) to Pxxl.
+
+| | |
+| --- | --- |
+| **Term** | 1 to 10 years (or the ending's maximum) |
+| **Currency** | Naira in Nigeria, US dollars elsewhere |
+| **VAT** | 8% on domain invoices |
+| **Renewal** | Never charged without asking: you pay a renewal invoice |
+
+## Prerequisites
+
+- The registrant's real contact details: name, email, phone and address. This is the legal owner of the domain.
+- A card, or funds in your [wallet](/account/wallet).
 
 ## Search and buy
 
@@ -15,7 +30,7 @@ Buy a domain on Pxxl and you skip DNS setup entirely: Pxxl registers it, runs it
     Add the domains you want and choose how many years to register, from 1 up to 10 (or the ending's maximum).
   </Step>
   <Step title="Enter the registrant">
-    At checkout (**Register domains**), enter the registrant contact: name, email, phone and address. This is the legal owner of the domain, so use real details. You can add add-ons such as WHOIS privacy here.
+    At checkout (**Register domains**), enter the registrant contact: name, email, phone and address. Use real details. You can add add-ons such as WHOIS privacy here.
   </Step>
   <Step title="Pay the invoice">
     Pxxl raises an invoice. Pay it by card, or with **Pay with wallet** from your [wallet](/account/wallet).
@@ -36,7 +51,7 @@ pxxl domains tlds                 # prices for every ending
 - Domain invoices include **8% VAT**.
 - The full list is on the [domain pricing page](https://pxxl.app/domain/tld-pricing).
 
-## What happens after you pay
+## Follow the registration
 
 Pxxl registers the domain with the registry. The domain's **Overview** shows the progress:
 
@@ -59,9 +74,26 @@ This usually takes a few minutes. Pxxl then adds two records so the domain works
   ICANN requires the registrant's email to be confirmed. Watch for a "verify your domain contact" email and click its link within 15 days, or the registry can suspend the domain. Some endings, such as `.us`, ask extra eligibility questions on the domain's page.
 </Note>
 
+### Order status
+
+The domain's page shows where the order is. Each status shows how long ago it started.
+
+| Status | What it means |
+| --- | --- |
+| **Order received** | Payment is in; registration starts within a minute. |
+| **Registering** | Pxxl is registering the domain with the registry. |
+| **Setting up DNS** | Registered; Pxxl DNS is being set up. |
+| **Registration delayed** | The registry hasn't finished yet. Pxxl retries automatically and our team is alerted; you don't need to do anything. |
+| **Domain is ready** | The domain is yours and ready to use. |
+| **Setup needs attention** | Registration failed. The message says what happened; contact support if it doesn't say what to do. |
+
+<Frame>
+  <img src="/images/domains/order-status-delayed.jpeg" alt="A domain still being set up: the steps list on the left, and in Details an Order row reading “Registration delayed · 45 min” with the message that Pxxl keeps retrying automatically." />
+</Frame>
+
 ## Connect it to a project
 
-A new domain isn't attached to a project yet. Connect it:
+A new domain isn't attached to a project yet.
 
 <Steps>
   <Step title="Open the project">
@@ -70,7 +102,7 @@ A new domain isn't attached to a project yet. Connect it:
   <Step title="Add the domain">
     Choose **Custom Domain** and enter the domain you bought.
   </Step>
-  <Step title="Done">
+  <Step title="Wait a minute or two">
     DNS is already on Pxxl, so the domain goes live within a minute or two, with HTTPS.
   </Step>
 </Steps>
@@ -79,7 +111,7 @@ A new domain isn't attached to a project yet. Connect it:
 
 On a domain bought on Pxxl, the **Subdomains** tab creates a subdomain and connects it to a project in one step: type `api`, pick the project, choose **Create**. Pxxl adds the DNS record for you. Subdomains need Plus or above.
 
-## Renewals
+## Renew a domain
 
 Pxxl never charges you for a renewal without asking. Instead:
 
@@ -97,13 +129,13 @@ After the expiry date, the renewal invoice can still be paid during the registry
 - A `.cv` domain can't be transferred in from another registrar yet.
 - Nameserver changes are queued and can take a few minutes.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="DNS records" icon="list" href="/domains/dns">
-    Add email, verification and other records.
-  </Card>
-  <Card title="Domain settings" icon="gear" href="/domains/proxy">
-    Registration details, lock and transfers.
-  </Card>
-</CardGroup>
+- **The order shows Registration delayed.** The registry hasn't finished yet. Pxxl retries automatically and the team is alerted; you don't need to do anything.
+- **The order shows Setup needs attention.** Registration failed. Read the message on the domain's page; contact support if it doesn't say what to do.
+- **The domain risks suspension.** The registrant email hasn't been confirmed. Click the link in the "verify your domain contact" email within 15 days.
+
+## Next steps
+
+- [DNS records](/domains/dns), to add email, verification and other records.
+- [Domain settings](/domains/proxy), for registration details, lock and transfers.

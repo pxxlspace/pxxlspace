@@ -1,9 +1,10 @@
 ---
 title: "Teams"
+sidebarTitle: "Manage a team"
 description: "Share projects, databases and domains with teammates in a spaceship, and control what each person can do."
 ---
 
-A team on Pxxl is called a **spaceship**. It's a shared workspace: projects, environment variables, domains, databases, sandboxes, cron jobs and storage that belong to the team rather than to one person. Members see and work on the same things, with a role that sets what they're allowed to change.
+A team on Pxxl is called a **spaceship**. It's a shared workspace: projects, environment variables, domains, databases, sandboxes, cron jobs and storage that belong to the team rather than to one person. Members see and work on the same things, with a role that sets what they're allowed to change. It isn't a second account: each member keeps their own.
 
 Use a spaceship as soon as more than one person works on an app, when a client or co-founder needs to see deploys and logs, or when you want billing to sit with one owner while others ship.
 
@@ -21,6 +22,10 @@ Read-only viewers are free and don't use a seat.
 - **Each member keeps their own account.** Members can still have personal projects outside the spaceship.
 - **You switch between workspaces.** The switcher in the top-left of the dashboard shows your personal workspace and every spaceship you belong to. Whatever you create is created in the workspace that's selected.
 
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. See [Plans](/account/plans).
+
 ## Create a spaceship
 
 <Steps>
@@ -34,8 +39,6 @@ Read-only viewers are free and don't use a seat.
     Pick it in the workspace switcher. New projects, databases and domains now go into the spaceship.
   </Step>
 </Steps>
-
-If your plan doesn't include teams you'll see "Your current plan does not include team workspaces". Upgrade to Plus or above from [Plans](/account/plans).
 
 ## Invite people
 
@@ -55,7 +58,7 @@ Invitations are valid for 7 days. You can resend or cancel a pending invitation 
 
 People can only join through an invitation. There's no way to add someone directly.
 
-## Roles
+## Set roles and permissions
 
 | Role | What they can do |
 | --- | --- |
@@ -78,7 +81,7 @@ You can also fine-tune a member's permissions per area (projects, environment va
 
 Open a personal project's settings and move it to the spaceship. From then on the spaceship owner pays for it. Databases and domains can be added to a spaceship the same way.
 
-## Extra seats
+## Buy extra seats
 
 When the spaceship is full, the owner can buy extra seats for ₦2,000 or $1.50 per seat per month (20% off yearly). The first period is prorated; removing seats takes effect at the next renewal.
 
@@ -93,8 +96,6 @@ Owners and admins can require every member to use two-factor authentication, wit
 - **Leave**: any member except the owner can leave from **Team**.
 - **Transfer ownership**: the owner picks another member. The new owner's plan must include teams and fit the spaceship's members, projects, databases and domains. Billing moves to them, and the old owner stays on as an admin.
 - **Delete**: only the owner can delete a spaceship. Choose whether its projects move back to your personal workspace (the default) or are deleted.
-
-An owner who tries to leave sees "Transfer ownership to another member first, or delete the spaceship."
 
 ## Use a spaceship from the CLI and API
 
@@ -113,15 +114,17 @@ Set `PXXL_TEAM_ID` to override the selected team for one command or in CI:
 PXXL_TEAM_ID=<team-id> pxxl projects list
 ```
 
-An [API key](/account/settings#api-keys) created for a spaceship only works inside that spaceship. Using it with another team's ID returns `403 API key is scoped to a different spaceship`.
+An [API key](/account/settings#api-keys) created for a spaceship only works inside that spaceship.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="API keys and settings" icon="key" href="/account/settings">
-    Create keys for the CLI, SDK and CI.
-  </Card>
-  <Card title="Plans and usage" icon="receipt" href="/account/plans">
-    Team and seat limits by plan.
-  </Card>
-</CardGroup>
+- **"Your current plan does not include team workspaces".** Teams start on Plus. Upgrade from [Plans](/account/plans).
+- **"Transfer ownership to another member first, or delete the spaceship."** The owner can't leave. Transfer ownership or delete the spaceship.
+- **New invitations wait instead of being sent.** The spaceship has no free seat, for example because the owner's plan dropped or a renewal went unpaid and extra seats stopped counting. Free a seat, cancel a pending invitation, or buy seats.
+- **`403 API key is scoped to a different spaceship`.** A key made for one spaceship was used with another team's ID. Use a key made for that team, or a personal key.
+
+## Next steps
+
+- [API keys and settings](/account/settings), to create keys for the CLI, SDK and CI.
+- [Two-factor authentication](/account/two-factor), to require 2FA for every member.
+- [Plans and usage](/account/plans), for team and seat limits by plan.

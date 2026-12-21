@@ -1,9 +1,21 @@
 ---
 title: "CLI commands"
+sidebarTitle: "CLI commands"
 description: "Every pxxl command, its flags and examples, grouped by what you're doing."
 ---
 
-This page lists every `pxxl` command. If you're new to the CLI, read the [CLI overview](/cli/overview) first: it covers signing in, linking a folder, and how a command picks its project.
+This page lists every `pxxl` command, grouped by what you're doing: deploying, reading logs, managing variables, domains, databases and the rest. Use it to look up a command's flags. If you're new to the CLI, read [Set up the CLI](/cli/overview) first: it covers signing in, linking a folder, and how a command picks its project.
+
+## Install
+
+The CLI is the npm package `@pxxlapp/pxxl` and needs Node.js 18 or newer. Install it and sign in with an API key:
+
+```bash
+npm install -g @pxxlapp/pxxl
+pxxl login --api-key pxxl_your_key
+```
+
+Other package managers and `npx` are in [Install](/cli/overview#install); for CI, see [Use the CLI in CI](/cli/overview#use-the-cli-in-ci).
 
 ## How to read this page
 
@@ -415,3 +427,9 @@ pxxl mcp resources
 pxxl mcp read <uri>
 pxxl mcp ping
 ```
+
+## Next steps
+
+- [Set up the CLI](/cli/overview), for global flags, exit codes and using the CLI in CI.
+- [pxxl.toml](/reference/pxxl-toml), for the settings `pxxl init`, `link` and `deploy` write.
+- [Deploy with the CLI](/get-started/cli), for a first deploy step by step.

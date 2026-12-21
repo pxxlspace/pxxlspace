@@ -1,11 +1,12 @@
 ---
 title: "Projects"
-description: "A project is one deployed app on Pxxl: its code source, builds, domains, variables, logs and settings in one place."
+sidebarTitle: "How projects work"
+description: "Learn what a project holds, which tab does what, and what happens on each deploy."
 ---
 
 A project is one app running on Pxxl. It holds where the code comes from (a GitHub repository, a Dockerfile or a Docker image), every deployment of that code, the domains that reach it, its environment variables and everything you use to watch and run it.
 
-Every page in this group describes one part of the project page. Start here to learn the layout, then jump to the part you need.
+This page explains the layout of the project page. Each part has its own page with the steps.
 
 <Frame>
   <img src="/images/project-overview.jpeg" alt="A project's Overview tab: the app card with its status, instances and last build, its variables on the left and its domains on the right." />
@@ -26,32 +27,30 @@ pxxl projects get <project-id>
 
 ## Project tabs
 
-Tabs appear in this order by default. You can drag them into your own order; Pxxl remembers it for your account.
+Tabs appear in this order by default. Drag them into your own order; Pxxl remembers it for your account.
 
 | Tab | What it's for | Plan |
 | --- | --- | --- |
 | **Overview** | A map of the app: the service card (status, running instances, last build), its variables, databases, cron jobs, open PR previews and domains. | All |
 | **Dockerfile** or **Image** | Shown only for Dockerfile and Docker-image projects. | All |
 | **Deployments** | Every build with its commit, branch, status and build time. Rebuild, roll back or cancel from here. See [Deployments and rollbacks](/projects/deployments). | All |
-| **Live Logs** | What your app prints right now. See [Logs, analytics and monitoring](/projects/observability). | All |
+| **Live Logs** | What your app prints right now. See [Logs](/observability/logs). | All |
 | **Secrets** | [Environment variables](/secrets/environment-variables), secret files and preview variables. | All |
 | **Networking** | Domains, port, WebSockets, private networking, tunnels, static IP and edge rules. See [Project networking](/networking/edge-settings). | All |
 | **Web Analytics** | Visits, requests, blocked requests, top paths, countries and busiest times. | Plus and above |
 | **Functions** | Routes of your [functions](/deploy/functions), a test console and their logs. Static sites only. | All, with plan limits |
 | **Monitoring** | CPU and memory per instance over time. Not shown for static sites. | Plus and above |
 | **Terminal** | A shell inside a running instance. Not shown for static sites. See [Terminal](/projects/terminal). | Plus and above |
-| **Compute & Scaling** | CPU, memory, replicas, volumes and autoscaling. Not shown for static sites. See [Compute and scaling](/projects/scaling). | Paid plans |
+| **Compute & Scaling** | CPU, memory, replicas, volumes and autoscaling. Not shown for static sites. See [Compute and scaling](/projects/scaling). | All plans. Raising resources or adding replicas needs a paid plan; Free can only lower them. |
 | **Settings** | Build commands, Git, health check, auto-deploy, protection, log drains, transfer and deletion. See [Project settings](/projects/settings). | All |
 
 The plan that counts is the plan of the project's owner (the team owner for a team project), not the plan of the person looking at it.
 
 ## Header actions
 
-The project header has the actions you reach for most:
-
 | Action | What it does |
 | --- | --- |
-| **Redeploy** | Builds and deploys again. You can pick the latest commit or a specific one, and turn **Use build cache** off for a clean build. |
+| **Redeploy** | Builds and deploys again. Pick the latest commit or a specific one, and turn **Use build cache** off for a clean build. |
 | **Restart** | Restarts the running instances without building. |
 | **Resume** / **Start** | Brings a paused or stopped project back. |
 | **Pause Auto Deployments** | Stops pushes from deploying until you turn it back on. The app keeps running. |
@@ -70,7 +69,7 @@ After each deploy, check **Overview** (is it **Running**?), then **Deployments**
 
 ## Volumes
 
-Files your app writes inside its container are lost when it redeploys or restarts. Add a volume when files must survive, such as uploads or a SQLite file. Volumes live in **Compute & Scaling** and need a paid plan. See [Compute and scaling](/projects/scaling#volumes).
+Files your app writes inside its container are lost when it redeploys or restarts. Add a volume when files must survive, such as uploads or a SQLite file. Volumes live in **Compute & Scaling** and need a paid plan. See [Volumes](/projects/volumes).
 
 ## Lifecycle
 
@@ -83,19 +82,8 @@ Files your app writes inside its container are lost when it redeploys or restart
 
 A **Redeploy** also brings back a paused or stopped project.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Deployments and rollbacks" icon="rocket" href="/projects/deployments">
-    Redeploy, rebuild a commit, roll back, cancel.
-  </Card>
-  <Card title="Project settings" icon="gear" href="/projects/settings">
-    Build commands, Git, health check, transfer and delete.
-  </Card>
-  <Card title="Preview deployments" icon="code-branch" href="/deploy/previews">
-    A live URL for every pull request.
-  </Card>
-  <Card title="Logs, analytics and monitoring" icon="chart-line" href="/projects/observability">
-    See what your app prints and how it performs.
-  </Card>
-</CardGroup>
+- [Deployments and rollbacks](/projects/deployments), to redeploy, rebuild a commit, roll back or cancel.
+- [Project settings](/projects/settings), for build commands, Git, health check, transfer and deletion.
+- [Preview deployments](/deploy/previews), for a live URL on every pull request.

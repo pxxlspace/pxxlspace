@@ -1,0 +1,119 @@
+---
+title: "Volumes"
+sidebarTitle: "Add a volume"
+description: "Add disk space that survives deploys and restarts, back it up and restore it, and learn what a volume changes about scaling and regions."
+---
+
+Everything your app writes inside its container is lost on the next deploy. A volume is a folder that keeps its files across deploys, restarts and crashes. Use it for a SQLite database, uploads your app processes, a search index, or any state the app manages on disk.
+
+A volume isn't object storage: for files served to many instances or from the edge, use [Storage](/storage/overview).
+
+| | |
+| --- | --- |
+| **Where** | Project > **Compute & Scaling** > **Volumes** |
+| **Plans** | Plus (2 volumes), Pro (5), Enterprise (10). Not on Free. |
+| **Size** | 500 MB reserved per volume |
+| **Projects** | Server apps (Node, Python, Go, PHP, Docker and others). Static sites don't run a container, so they have no volumes. |
+| **Backups** | Automatic, every few hours, kept for your plan's retention |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- A server app. Static sites have no volumes.
+
+## Add a volume
+
+<Steps>
+  <Step title="Open Volumes">
+    Open the project, then **Compute & Scaling**, and choose **Add volume** in the **Volumes** section.
+
+    <Frame caption="Volumes lists each volume with its size and mount path. Click one for its usage and backups.">
+      <img src="/images/volumes/volumes-list.jpeg" alt="The Volumes section of Compute and Scaling, showing one 500 MB volume named data mounted at /pb_data and an Add volume button." />
+    </Frame>
+  </Step>
+  <Step title="Name it and pick the mount path">
+    Give it a short name, such as `my-data`, and the folder your app writes to, such as `/app/uploads` or `/data`. The mount path defaults to `/app`.
+
+    <Frame caption="Add volume asks for a name and a mount path.">
+      <img src="/images/volumes/add-volume.jpeg" alt="The Add volume panel with a Name field (placeholder my-data) and a Mount path field set to /app." />
+    </Frame>
+  </Step>
+  <Step title="Redeploy">
+    The volume is attached on the next deploy. From then on, the app reads and writes the mount path like any folder, and its files survive every deploy.
+  </Step>
+</Steps>
+
+You can add a volume before the project's first deploy too.
+
+<Tip>
+  Mount the volume on a folder of its own (`/data`), not over your app's code. A volume mounted on `/app` hides the files your build put there.
+</Tip>
+
+## See what's in it
+
+Click a volume to open it.
+
+| View | What's there |
+| --- | --- |
+| **Overview** | Name, mount path, reserved size, filesystem capacity and space available. |
+| **Usage** | Disk use over time. Gaps mean no measurement, not zero. |
+| **Backups** | The schedule, how long backups are kept, every backup with its size, **Back up now**, **Download** and **Restore**. |
+
+Usage figures are for information; they don't add a charge.
+
+## Backups and restore
+
+Pxxl backs up each volume automatically. The **Backups** view shows the exact schedule (for example *Backed up every 6 hours · kept 14 days*). How long backups are kept depends on the plan:
+
+| Plan | Kept for |
+| --- | --- |
+| Plus | 7 days |
+| Pro | 14 days |
+| Enterprise | 30 days |
+
+Each backup is marked **Scheduled**, **Started by hand** or **Before restore**.
+
+- **Back up now** takes a backup straight away. If one is already running, you see *A backup of this volume is already running*; after several in a row, *Too many manual backups of this volume. Try again in a few minutes.*
+- **Download** gives you the backup as an archive.
+- **Restore** replaces the volume's contents with the backup. Type the volume's name to confirm. Pxxl first takes a **Before restore** backup of the current contents, then restarts the app with the restored files.
+
+## Remove and bring back a volume
+
+**Remove** detaches the volume from the project. Its data is kept for **7 days**, under **Deleted volumes**, in case you change your mind.
+
+- To bring it back, choose **Restore** under **Deleted volumes**, then redeploy to attach it.
+- If all your plan's volumes are in use, delete another one or upgrade first.
+- You can't add a new volume with the name of a deleted one while its data is still kept. Restore it instead, or pick another name.
+
+Deleting the project deletes its volumes. [Transferring](/projects/settings) the project to another account keeps them.
+
+## What a volume changes
+
+A volume lives next to the one server that runs your app. That keeps reads and writes fast, and it means:
+
+- **One instance.** A project with a volume runs one instance. It can't add [replicas or autoscale](/projects/scaling), because replicas on other servers can't share the files.
+- **A short pause on each deploy.** The old version stops before the new one mounts the volume, so two versions never write to it at once. Expect a few seconds of downtime per deploy. [Graceful shutdown](/projects/graceful-shutdown) lets the old version finish its requests first.
+- **No region change.** You can't [move the project to another region](/networking/regions) while it has a volume: *This project has persistent storage. Move or remove its volume before changing region.* Contact support if you need to move one.
+
+<Tip>
+  If you need several instances, zero-downtime deploys or another region, keep files in [Storage](/storage/overview) (S3-compatible, served from the edge) and state in a [managed database](/databases/overview). Use a volume for what only one instance writes.
+</Tip>
+
+## Through MCP and the API
+
+The [MCP server](/ai/mcp) has `project_volumes_list`, `project_volume_inspect`, `project_volume_add` and `project_volume_remove`. The API routes are under `/api/v3/projects/{id}/volumes`.
+
+## Troubleshooting
+
+- **"Upgrade to a paid plan to add volumes."** The project's workspace is on Free. Upgrade to Plus or above.
+- **"Your plan includes N persistent volume(s). Upgrade to add another volume."** All your plan's volumes are in use. Remove one, or upgrade.
+- **"A volume with that nickname or mount path already exists"** Another volume of this project uses that name or folder. Pick another name or mount path.
+- **"A deleted volume named X still has its data."** That name belongs to a deleted volume that can still be restored. Restore it from **Deleted volumes**, or pick another name.
+- **"Cannot stop the previous deployment that holds the persistent volume"** The old version didn't stop, so the new one couldn't take the volume. Deploy again. If it keeps failing, contact support with the deployment ID.
+- **The app's code is missing after adding a volume.** A volume mounted on `/app` hides the files your build put there. Mount it on a folder of its own, such as `/data`.
+
+## Next steps
+
+- [Compute and scaling](/projects/scaling), for CPU, memory and replicas.
+- [Storage](/storage/overview), for files that several instances or regions need.
+- [Databases](/databases/overview), for state that must survive more than one server.

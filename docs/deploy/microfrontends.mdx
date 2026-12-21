@@ -1,5 +1,6 @@
 ---
-title: "Microfrontends"
+title: "Microfrontends: several projects on one domain"
+sidebarTitle: "Split paths across projects"
 description: "Serve several projects on one domain, each owning its own paths and deploying on its own."
 ---
 
@@ -13,29 +14,42 @@ Each project keeps its own repository, builds, deployments, rollbacks and
 standalone domain. The split happens at the Pxxl edge in the same request, so
 there is no extra hop, and a visitor never sees which project answered.
 
-Microfrontends are available on Plus, Pro and Enterprise. Every key is also in the [pxxl.toml reference](/reference/pxxl-toml#microfrontends).
+This is not path routing inside one project: to redirect or rewrite paths within one app, use [redirects and rewrites](/deploy/routing). Every key is also in the [pxxl.toml reference](/reference/pxxl-toml#microfrontends).
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. See [Limits](#limits).
+- The default app and every other app as projects in the same workspace.
 
 ## Set it up
 
-Add a `[microfrontends]` section to the **default app's** `pxxl.toml` and
-deploy it. Name each other project and the paths it owns:
+<Steps>
+  <Step title="Add the section">
+    Add a `[microfrontends]` section to the **default app's** `pxxl.toml`. Name each other project and the paths it owns:
 
-```toml
-[microfrontends]
-child_domains = "serve"
+    ```toml
+    [microfrontends]
+    child_domains = "serve"
 
-[microfrontends.apps.docs]
-project = "acme-docs"
-paths = ["/docs", "/docs/:path*"]
+    [microfrontends.apps.docs]
+    project = "acme-docs"
+    paths = ["/docs", "/docs/:path*"]
 
-[microfrontends.apps.blog]
-project = "acme-blog"
-paths = ["/blog", "/blog/:path*"]
-```
+    [microfrontends.apps.blog]
+    project = "acme-blog"
+    paths = ["/blog", "/blog/:path*"]
+    ```
+  </Step>
+  <Step title="Deploy the default app">
+    The group goes live with the default app's next deployment.
+  </Step>
+  <Step title="Check the group">
+    Open **Networking** > **Microfrontends** in the default app. See [Dashboard](#dashboard).
+  </Step>
+</Steps>
 
 Everything the default app's domains receive that no app claims stays with the
-default app. The group goes live with the default app's next deployment, and
-from then on:
+default app. Once the group is live:
 
 - deploying an app updates the group's domains within seconds of that app
   going live, with no redeploy of the default app;
@@ -137,7 +151,7 @@ domains do while the app is in a group:
 
 ## Dashboard
 
-Open the default app or any app, then **Networking** → **Microfrontends**:
+Open the default app or any app, then **Networking** > **Microfrontends**:
 
 - every app, the paths it owns and the deployment the group serves for it;
 - checks that found problems, such as a page that loads assets from paths the
@@ -214,10 +228,14 @@ requests between apps.
 
 ## Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| An app's page is unstyled or blank on the group's domain | Its assets load from paths it doesn't own. Set a base path (see [Static apps](#static-apps)); the dashboard lists the offending URLs. |
-| An app's paths show "Deployment unavailable" | The app has no live deployment, or it is stopped. Deploy it; the group picks it up when it goes live. |
-| An app's paths answer 403 "This app is protected" | The app has deployment protection on. Limit it to previews or turn it off. |
-| A deploy fails with `invalid pxxl.toml: [microfrontends] ...` | Two apps claim the same path, a project name is wrong, or a path takes every request. The message names the app. |
-| The group shows "not applied" | The plan doesn't include microfrontends, or a project named in `pxxl.toml` isn't in the default app's workspace. |
+- **An app's page is unstyled or blank on the group's domain.** Its assets load from paths it doesn't own. Set a base path (see [Static apps](#static-apps)); the dashboard lists the offending URLs.
+- **An app's paths show "Deployment unavailable".** The app has no live deployment, or it is stopped. Deploy it; the group picks it up when it goes live.
+- **An app's paths answer 403 "This app is protected".** The app has deployment protection on. Limit it to previews or turn it off.
+- **A deploy fails with `invalid pxxl.toml: [microfrontends] ...`.** Two apps claim the same path, a project name is wrong, or a path takes every request. The message names the app.
+- **The group shows "not applied".** The plan doesn't include microfrontends, or a project named in `pxxl.toml` isn't in the default app's workspace.
+
+## Next steps
+
+- [Redirects, rewrites and headers](/deploy/routing), for the rules each app keeps on its own paths.
+- [Multi-service apps](/deploy/multi-service), to compare microfrontends with services and separate projects.
+- [pxxl.toml reference](/reference/pxxl-toml#microfrontends), for every key.

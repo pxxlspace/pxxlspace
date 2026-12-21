@@ -1,32 +1,15 @@
 ---
-title: "Authentication and teams"
-description: "Authenticate SDK calls, inspect the active identity, and set team context."
+title: "Authenticate and set a team"
+sidebarTitle: "Authenticate and set a team"
+description: "Authenticate SDK calls with an API key, check the active identity, and set a default team."
 ---
 
-Create an API key in [account settings](/account/settings), then store it as `PXXL_API_KEY`. Every SDK sends it as a bearer token to `https://server.pxxl.app/api/v3`.
+Every SDK call is authenticated with a Pxxl API key. This page covers the client options, setting a default team, and checking which identity and usage a key sees. Every SDK sends the key as a bearer token to `https://server.pxxl.app/api/v3`.
 
-## Client options
+## Prerequisites
 
-<ParamField body="apiKey" type="string" required>
-  Secret API key. Go, Python, and Rust refuse to create a client without one.
-</ParamField>
-
-<ParamField body="teamId" type="string">
-  Default team for calls that accept a team. A method's own `teamId` argument overrides it. Go has no client-level team, so pass the team ID to each call.
-</ParamField>
-
-Each SDK has a few extra options:
-
-| SDK | Option | What it does |
-| --- | --- | --- |
-| Node.js | `fetchImpl` | Use your own `fetch` function |
-| Node.js | `mcpApiKey`, `mcpEndpoint` | Use a different key or endpoint for `pxxl.mcp` |
-| Go | `pxxl.WithHTTPClient(client)` | Use your own `*http.Client` |
-| Go | `pxxl.WithBaseURL(url)` | Send requests to another API base URL |
-| Python | `timeout` | Request timeout in seconds, default `60.0` |
-| Rust | `.with_base_url(url)` | Send requests to another API base URL |
-
-In Node.js and Python, set the `PXXL_API_URL` environment variable to test against a staging or local Gateway (the Node.js `baseUrl` option is ignored). The `pxxl` CLI reads it too. It accepts only an `https://` host under `pxxl.app` or `localhost`, so your key is never sent anywhere else.
+- An API key, created in [account settings](/account/settings) and stored as `PXXL_API_KEY`.
+- The SDK installed. See [Install the SDK](/integrations/sdk/overview).
 
 ## Create a client
 
@@ -62,7 +45,32 @@ In Node.js and Python, set the `PXXL_API_URL` environment variable to test again
   </Tab>
 </Tabs>
 
-## Identity operations
+## Client options
+
+<ParamField body="apiKey" type="string" required>
+  Secret API key. Go, Python, and Rust refuse to create a client without one.
+</ParamField>
+
+<ParamField body="teamId" type="string">
+  Default team for calls that accept a team. A method's own `teamId` argument overrides it. Go has no client-level team, so pass the team ID to each call.
+</ParamField>
+
+Each SDK has a few extra options:
+
+| SDK | Option | What it does |
+| --- | --- | --- |
+| Node.js | `fetchImpl` | Use your own `fetch` function |
+| Node.js | `mcpApiKey`, `mcpEndpoint` | Use a different key or endpoint for `pxxl.mcp` |
+| Go | `pxxl.WithHTTPClient(client)` | Use your own `*http.Client` |
+| Go | `pxxl.WithBaseURL(url)` | Send requests to another API base URL |
+| Python | `timeout` | Request timeout in seconds, default `60.0` |
+| Rust | `.with_base_url(url)` | Send requests to another API base URL |
+
+## Point the client at another API
+
+In Node.js and Python, set the `PXXL_API_URL` environment variable to point the client at another Pxxl API host (the Node.js `baseUrl` option is ignored). The `pxxl` CLI reads it too. It accepts only an `https://` host under `pxxl.app` or `localhost`, so your key is never sent anywhere else.
+
+## Check the active identity
 
 | Operation | Node.js | Go | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -89,6 +97,8 @@ const identity = await pxxl.identity.whoami();
 }
 ```
 
+## Read account usage
+
 `stats()` and `usage()` return the same usage overview: project and deployment totals, build usage, plan limits, and recent activity.
 
 ```ts
@@ -113,8 +123,16 @@ const usage = await pxxl.identity.usage();
 }
 ```
 
+## API key permissions
+
 API keys can be read-only or read-write. A key's scope can limit it to one area, such as deployments, domains, storage, or tools.
 
 <Warning>
   Use SDK keys only in trusted servers, workers, and CI. Do not expose them in browser bundles.
 </Warning>
+
+## Next steps
+
+- [Work in a team](/integrations/sdk/analytics-teams), for team-scoped calls.
+- [Read responses](/integrations/sdk/response-patterns), for return shapes and errors.
+- [Deploy a project](/integrations/sdk/projects-deployments), for your first platform call.

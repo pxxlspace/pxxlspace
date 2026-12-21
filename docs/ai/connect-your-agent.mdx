@@ -1,0 +1,159 @@
+---
+title: "Connect your agent"
+sidebarTitle: "Sign in your AI agent"
+description: "Sign your AI agent in to Pxxl with OAuth in one line, then choose the team, projects and access on a Pxxl page."
+---
+
+Your agent connects to the Pxxl MCP server and signs in with your Pxxl account. You don't copy or paste a key: the agent opens a Pxxl page, you choose what it can do, and it's connected.
+
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Server URL** | `https://mcp.pxxl.app/mcp` |
+| **Sign-in** | OAuth 2.1 with PKCE. Agents register themselves; nothing to set up first. |
+| **You choose** | Your account or a team, which projects, and Read only, Deploy or Full access |
+| **Revoke** | Any time, under **MCP** in the dashboard |
+
+This is sign-in without a key. For CI or a client without OAuth, [create an MCP connection with a key](/ai/mcp) instead. Keys keep working.
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- An AI client that supports remote MCP servers with OAuth.
+
+## Add Pxxl to your agent
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http pxxl https://mcp.pxxl.app/mcp
+    ```
+
+    Then run `/mcp` in Claude Code, pick **pxxl** and choose **Authenticate**. Your browser opens Pxxl.
+  </Tab>
+  <Tab title="Codex">
+    ```bash
+    codex mcp add pxxl --url https://mcp.pxxl.app/mcp && codex mcp login pxxl
+    ```
+  </Tab>
+  <Tab title="Cursor">
+    Open this link to add the server, then choose **Connect** next to `pxxl` in **Cursor Settings > MCP**:
+
+    ```text
+    cursor://anysphere.cursor-deeplink/mcp/install?name=pxxl&config=eyJ1cmwiOiJodHRwczovL21jcC5weHhsLmFwcC9tY3AifQ==
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    ```bash
+    code --add-mcp '{"name":"pxxl","type":"http","url":"https://mcp.pxxl.app/mcp"}'
+    ```
+
+    VS Code asks you to sign in the first time the server starts.
+  </Tab>
+  <Tab title="Gemini CLI">
+    ```bash
+    gemini mcp add --transport http pxxl https://mcp.pxxl.app/mcp
+    ```
+
+    Then run `/mcp auth pxxl` in Gemini CLI.
+  </Tab>
+  <Tab title="Claude and ChatGPT">
+    Add a custom connector with the URL `https://mcp.pxxl.app/mcp`:
+
+    - **Claude** (web and desktop): **Settings > Connectors > Add custom connector**, then **Connect**.
+    - **ChatGPT**: **Settings > Apps & Connectors > Create**, with **OAuth** as the authentication.
+  </Tab>
+  <Tab title="MCP Inspector">
+    ```bash
+    npx @modelcontextprotocol/inspector
+    ```
+
+    Choose **Add Servers > Add manually**, pick **streamable-http**, enter `https://mcp.pxxl.app/mcp` and choose **Add**. Turn the server on: Inspector opens Pxxl to sign in, then shows **Connected**.
+  </Tab>
+</Tabs>
+
+Any other client that supports remote MCP servers with OAuth works the same way: give it the server URL.
+
+## Choose what the agent can do
+
+When the agent signs in, Pxxl shows you who is asking and where you'll return to. Sign in to Pxxl first if you aren't already.
+
+<Steps>
+  <Step title="Check the agent">
+    The page names the agent and the address it returns you to. Agents name themselves, so Pxxl marks them **Not reviewed by Pxxl**. Only continue if you started this connection.
+
+    <Frame>
+      <img src="/images/ai/connect-consent.png" alt="The Connect Claude Code to Pxxl page: the agent's name, Not reviewed by Pxxl, the return address on this computer, and the signed-in account." />
+    </Frame>
+  </Step>
+  <Step title="Pick the account">
+    Choose your own account or a team you belong to. With a team, the agent sees that team and the team's projects that you own. Team projects owned by another member are shown but can't be picked.
+
+    <Frame>
+      <img src="/images/ai/connect-team.png" alt="The Account set to a team: the agent sees the team and the team's projects you own; a project owned by another member is greyed out with the reason." />
+    </Frame>
+  </Step>
+  <Step title="Pick the projects">
+    Leave **All projects** on, or pick the projects the agent may use. On your own account, **All projects** includes projects you create later.
+
+    <Frame>
+      <img src="/images/ai/connect-projects.png" alt="The Projects section with All projects turned off and two projects picked." />
+    </Frame>
+  </Step>
+  <Step title="Pick the access">
+    - **Read only**: look at projects, deployments and logs; change nothing.
+    - **Deploy**: ship and configure the chosen projects (deploys, environment variables, repositories, domains, DNS); everything else read-only.
+    - **Full access**: change anything you can, including databases and storage.
+
+    Billing is never writable. Secrets and environment values are never shown to the agent.
+
+    <Frame>
+      <img src="/images/ai/connect-access.png" alt="The Access section with Read only, Deploy and Full access, Deploy selected, and the Approve and Deny buttons." />
+    </Frame>
+  </Step>
+  <Step title="Approve">
+    Choose **Approve**. Pxxl sends you back to the agent, which is now connected. **Deny** sends it back with nothing.
+  </Step>
+</Steps>
+
+## See and revoke connected agents
+
+Each agent you sign in appears under **MCP** in the dashboard, marked **OAuth**. Open it to see its requests, change its permissions, turn it off for a while, or sign it out.
+
+<Frame>
+  <img src="/images/ai/connect-connections.png" alt="The MCP page: Sign in from your agent with the Claude Code command, and two connections, MCP Inspector and Claude Code, each with an OAuth label." />
+</Frame>
+
+- **Change access**: the connection's **Permissions** tab works the same as for key connections.
+- **Pause**: turn **Connection enabled** off in **Settings**. The agent's requests stop at once.
+- **Sign out**: **Settings > Revoke and delete**. Every token the agent holds stops working at once.
+
+<Frame>
+  <img src="/images/ai/connect-revoke.png" alt="The connection's Settings tab, Sign-in section: the agent, where it returns to, the access chosen at sign-in, when it signed in and its status." />
+</Frame>
+
+Signing the same agent in again updates its connection instead of adding a second one.
+
+## How the sign-in works
+
+For client developers and the curious:
+
+- The server follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization). A request without a token gets `401` with `WWW-Authenticate: Bearer resource_metadata="https://mcp.pxxl.app/.well-known/oauth-protected-resource/mcp"`.
+- Discovery: `https://mcp.pxxl.app/.well-known/oauth-protected-resource/mcp` and `https://mcp.pxxl.app/.well-known/oauth-authorization-server`.
+- Clients register with [dynamic client registration](https://datatracker.ietf.org/doc/html/rfc7591) at `/oauth/register`. Every client is public (`token_endpoint_auth_method: none`). Redirect URIs must be `https`, `http` on `localhost`/`127.0.0.1`/`[::1]` (any port), or an app scheme such as `cursor://`.
+- PKCE with `S256` is required. The `resource` parameter, if sent, must be `https://mcp.pxxl.app/mcp`.
+- Scopes: `mcp:read`, `mcp:deploy`, `mcp:full`. They preselect the access level; the person signing in has the final say, and the token response's `scope` says what they chose.
+- Access tokens (`pxxl_mcpat_…`) last one hour. Refresh tokens (`pxxl_mcprt_…`) last 30 days and are replaced on every use. Using a refresh token a second time signs the agent out.
+- Revoke with `POST /oauth/revoke` (RFC 7009).
+
+## Troubleshooting
+
+- **The page says "Connecting agents needs a paid plan".** MCP is part of Plus, Pro and Enterprise. Upgrade, then start the connection again from your agent.
+- **"This request expired" or "Already answered".** Sign-in requests last 15 minutes and can be answered once. Start the connection again from your agent.
+- **A team project can't be picked.** Agents can only act on projects you own. Ask the project's owner to connect their own agent, or to transfer the project.
+- **The agent says it was signed out.** Its connection was deleted or turned off, or its refresh token was used twice. Turn the connection back on, or sign the agent in again.
+
+## Next steps
+
+- [MCP](/ai/mcp), for the tools your agent can call and key-based connections.
+- [Using Pxxl with AI agents](/ai/agents), to keep agent access small and safe.

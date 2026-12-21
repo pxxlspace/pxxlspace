@@ -1,9 +1,12 @@
 ---
 title: "Migrate from Netlify"
+sidebarTitle: "From Netlify"
 description: "Move a Netlify site to Pxxl and translate netlify.toml, _redirects, _headers and Netlify Functions."
 ---
 
-A Netlify site becomes a Pxxl project: a static site for plain builds, or a web service for SSR frameworks. The importer brings over the repository, build settings and readable variables. Your redirect and header rules move into [`pxxl.toml`](/reference/pxxl-toml), because Pxxl doesn't read Netlify's config files.
+A Netlify site becomes a Pxxl project: a static site for plain builds, or a web service for SSR frameworks. The importer brings over the repository, build settings and readable variables. Your redirect and header rules move into [`pxxl.toml`](/reference/pxxl-toml), because Pxxl doesn't read Netlify's config files. Netlify Forms and Identity have no Pxxl equivalent; see [Replace Forms and Identity](#replace-forms-and-identity).
+
+The steps every migration shares, such as moving data and switching DNS, are in [Migrate to Pxxl](/migrate/overview).
 
 <Warning>
 Pxxl ignores `netlify.toml`, `_redirects` and `_headers`. Until you move those rules to `pxxl.toml`, redirects, proxies and custom headers won't apply on Pxxl.
@@ -26,6 +29,11 @@ Pxxl ignores `netlify.toml`, `_redirects` and `_headers`. Until you move those r
 | Forms, Identity | Not built in. Use your own backend or a service. |
 | Netlify DNS | Your registrar's DNS or [Pxxl DNS](/domains/dns) |
 
+## Prerequisites
+
+- Access to the Netlify account that owns the site, to create a token.
+- The site's repository on GitHub, under an account or organization where the Pxxl GitHub app is installed.
+
 ## Move the site
 
 <Steps>
@@ -43,7 +51,7 @@ Pxxl ignores `netlify.toml`, `_redirects` and `_headers`. Until you move those r
   </Step>
 </Steps>
 
-## netlify.toml to pxxl.toml
+## Translate netlify.toml to pxxl.toml
 
 <CodeGroup>
 ```toml netlify.toml
@@ -118,7 +126,7 @@ Cache-Control = "public, max-age=31536000"
 | `for` in `[[headers]]` | `source` |
 | `[headers.values]` | `[headers.headers]` |
 
-## _redirects and _headers
+## Translate _redirects and _headers
 
 Each line of `_redirects` is one rule:
 
@@ -160,9 +168,9 @@ X-Frame-Options = "DENY"
 Referrer-Policy = "strict-origin-when-cross-origin"
 ```
 
-You can delete `_redirects` and `_headers` once the rules are in `pxxl.toml`. Up to 64 routing rules fit in one project. See [Routing](/deploy/routing).
+You can delete `_redirects` and `_headers` once the rules are in `pxxl.toml`. Up to 2,048 routing rules fit in one project. See [Routing](/deploy/routing).
 
-## Netlify Functions
+## Port Netlify Functions
 
 Netlify handlers return `{ statusCode, body }`. Pxxl functions use Web `Request`/`Response` or `(req, res)`. Move each file from `netlify/functions/` to `api/` and rewrite the wrapper:
 
@@ -199,7 +207,7 @@ destination = "/api/:name"
 
 Netlify Edge Functions have no direct equivalent. Move their logic into a function or into your app.
 
-## Scheduled functions
+## Recreate scheduled functions
 
 A scheduled function becomes a normal function plus a [cron job](/cron-jobs) that calls it:
 
@@ -211,14 +219,14 @@ pxxl cron create --name nightly-report --schedule "0 2 * * *" \
 
 Schedules are in UTC. Check the secret in the function so only the cron job can run it.
 
-## Forms and Identity
+## Replace Forms and Identity
 
 Pxxl doesn't process HTML forms or provide user accounts. Common replacements:
 
 - **Forms**: post to a function in `api/` that stores the entry in a [database](/databases/overview) or sends an email.
 - **Identity**: an auth library in your app, or a hosted auth service.
 
-## Domains
+## Move the domain
 
 Add the domain to the Pxxl project and update its records. If the domain uses Netlify DNS, copy any other records (mail, verification) to your new DNS host before you change nameservers. See [Switch DNS last](/migrate/overview#step-5-switch-dns-last).
 
@@ -231,3 +239,17 @@ Add the domain to the Pxxl project and update its records. If the domain uses Ne
 - [ ] Recreate scheduled functions as cron jobs.
 - [ ] Replace Forms and Identity if you use them.
 - [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).
+
+## Troubleshooting
+
+- **Redirects, proxies or custom headers don't apply.** Pxxl ignores `netlify.toml`, `_redirects` and `_headers`. Move the rules to `pxxl.toml`.
+- **Secret variables came over empty.** Netlify doesn't reveal secret values. Add them by hand.
+- **Calls to `/.netlify/functions/...` fail.** Functions now live under `/api/`. Update the calls, or add a rewrite from `/.netlify/functions/:name` to `/api/:name`.
+- **A redirect with `conditions` doesn't work.** `Country`, `Role` and `Language` conditions aren't supported. Use `has` conditions on headers instead.
+- **Mail stops after the nameserver change.** Records that lived in Netlify DNS weren't copied. Copy mail and verification records to your new DNS host before you change nameservers.
+
+## Next steps
+
+- [Routing](/deploy/routing), for every rule and its limits.
+- [Functions](/deploy/functions), for function limits per plan.
+- [Migrate to Pxxl](/migrate/overview), for moving data and switching DNS.
