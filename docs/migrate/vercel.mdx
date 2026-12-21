@@ -74,7 +74,7 @@ Pxxl reads routing from `vercel.json` in your base directory or repository root 
 | `outputDirectory` | Only to find static files next to Functions |
 | `routes` (legacy), `builds`, `functions`, `crons`, `regions`, `trailingSlash`, `buildCommand`, `installCommand`, `framework` | No |
 
-Rules in `vercel.json` keep their order. The file can be up to 64 KiB.
+Rules in `vercel.json` keep their order. The file can be up to 1 MiB, with up to 2,048 rules. See [Routing](/deploy/routing) for the limits.
 
 <Warning>
 Define routing in one file only. If both `pxxl.toml` and `vercel.json` have routing rules, the deploy fails with `ROUTING_SOURCE_CONFLICT: pxxl.toml and vercel.json both define routing; keep routing in one file`. A `pxxl.toml` with only `[build]` or `[functions]` is fine next to `vercel.json`.
