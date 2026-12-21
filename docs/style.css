@@ -48,3 +48,124 @@ h4 {
   margin-bottom: 0 !important;
   vertical-align: middle;
 }
+
+.pxxl-hero-button {
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.pxxl-hero-button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pxxl-hero-button-primary {
+  background: #de59db;
+  border-color: #de59db;
+}
+
+.pxxl-hero-button-primary:hover {
+  background: #c94bc6;
+}
+
+.pxxl-home-heading {
+  margin: 2.5rem 0 1rem;
+  font-family: "Cabinet Grotesk", var(--pxxl-docs-font), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* No section label above page titles. */
+#header .eyebrow {
+  display: none !important;
+}
+
+/* Home hero, after the pxxl.app landing hero: map on the right, headline bottom left, teams bottom right. */
+.pxxl-hero {
+  background: #fff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.pxxl-hero-map {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 22%, black 85%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 22%, black 85%, transparent);
+}
+
+.pxxl-hero-fade {
+  background: linear-gradient(to top, #fff, transparent);
+}
+
+.pxxl-hero-title {
+  margin: 0;
+  font-family: "Cabinet Grotesk", var(--pxxl-docs-font), sans-serif;
+  font-size: clamp(2.6rem, 6vw, 3.8rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: #0a0a0a;
+}
+
+.pxxl-hero .pxxl-hero-button {
+  color: #0a0a0a;
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.pxxl-hero .pxxl-hero-button:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.pxxl-hero .pxxl-hero-button-primary {
+  color: #fff;
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+}
+
+.pxxl-hero .pxxl-hero-button-primary:hover {
+  background: #262626;
+}
+
+.dark .pxxl-hero {
+  background: #0b0b0c;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.dark .pxxl-hero-map,
+.dark .pxxl-hero-teams {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.dark .pxxl-hero-fade {
+  background: linear-gradient(to top, #0b0b0c, transparent);
+}
+
+.dark .pxxl-hero-title {
+  color: #fafafa;
+}
+
+.dark .pxxl-hero .pxxl-hero-button {
+  color: #fafafa;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.dark .pxxl-hero .pxxl-hero-button-primary {
+  color: #0a0a0a;
+  background: #fafafa;
+  border-color: #fafafa;
+}
+
+.pxxl-introduction-cards {
+  max-width: 64rem;
+  margin: 2.5rem auto 0;
+}

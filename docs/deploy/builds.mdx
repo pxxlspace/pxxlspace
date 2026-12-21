@@ -1,9 +1,12 @@
 ---
-title: "Builds and deployments"
-description: "What happens between a push and a live URL: the build pipeline, statuses, health checks, the build cache and the build settings."
+title: "How builds work: pipeline, health checks and build settings"
+sidebarTitle: "How builds work"
+description: "Understand what happens between a push and a live URL, and change the build settings, health checks and build cache."
 ---
 
 Every deployment goes through the same pipeline, whether it starts from a Git push, a `pxxl deploy`, a Pxxl Drop upload or a redeploy. Pxxl gets your source, builds it in an isolated builder, starts the new version next to the old one, checks it's healthy, and only then moves traffic over. If anything fails along the way, the version that's live stays live.
+
+This page covers building and releasing a new version. Making an earlier build live again without building is a [rollback](/deploy/rollbacks), and builds for pull requests are [preview deployments](/deploy/previews).
 
 ## Two project types
 
@@ -195,11 +198,19 @@ While it waits, the deployment's page shows **Waiting for CI** and **Build start
 
 **Cancel older builds** is on by default. When you push a newer commit to the same branch, Pxxl stops the older builds of that branch that are still queued or building, so the newest commit goes live sooner and you don't pay build minutes for a version that would be replaced straight away.
 
-1. Open your project and go to **Settings → Build**.
-2. Find **Cancel older builds** under **Wait for CI**, and turn it on or off.
-3. Select **Save**.
+<Steps>
+  <Step title="Open the build settings">
+    Open your project and go to **Settings > Build**.
+  </Step>
+  <Step title="Change the switch">
+    Find **Cancel older builds** under **Wait for CI**, and turn it on or off.
+  </Step>
+  <Step title="Save">
+    Select **Save**.
+  </Step>
+</Steps>
 
-<Frame caption="Cancel older builds and Skip CI commits sit under Wait for CI in Settings → Build.">
+<Frame caption="Cancel older builds and Skip CI commits sit under Wait for CI in Settings > Build.">
   <img src="/images/build-settings-cancel-skip/settings-build-toggles.png" alt="Build settings with the Wait for CI, Cancel older builds and Skip CI commits switches, and the Reset and Save changes buttons" />
 </Frame>
 
@@ -223,16 +234,23 @@ Turn it off if every commit must build and deploy, for example when each deploym
 [pxxl skip]
 ```
 
-1. Open your project and go to **Settings → Build**.
-2. Turn on **Skip CI commits** and select **Save**.
-3. Push a commit with a tag:
-
-```bash
-git commit -m "docs: fix typo [skip ci]"
-git push
-```
-
-4. Open **Deployments**. The push shows as **Skipped: commit message contains [skip ci]**. Nothing was built, and it used no build minutes.
+<Steps>
+  <Step title="Open the build settings">
+    Open your project and go to **Settings > Build**.
+  </Step>
+  <Step title="Turn it on">
+    Turn on **Skip CI commits** and select **Save**.
+  </Step>
+  <Step title="Push a commit with a tag">
+    ```bash
+    git commit -m "docs: fix typo [skip ci]"
+    git push
+    ```
+  </Step>
+  <Step title="Check Deployments">
+    Open **Deployments**. The push shows as **Skipped: commit message contains [skip ci]**. Nothing was built, and it used no build minutes.
+  </Step>
+</Steps>
 
 For a push with several commits, only the latest (head) commit's message counts. To deploy a skipped commit anyway, open the menu on its row and choose **Rebuild same commit**. Manual deploys are never skipped.
 
@@ -317,15 +335,20 @@ Pxxl also reports back to GitHub: each deployment shows as a GitHub Deployment o
 - **Notifications:** in **Settings > Account > Notifications**, choose browser or email alerts for started deployments, successful builds, successful deployments and failed deployments.
 - **Webhooks:** in **Settings > Developer > Webhooks**, get signed HTTP calls for events like `deployment.created` and `deployment.status_changed`. See [Webhooks](/tools/webhooks).
 
-## When a deploy fails
+## Troubleshooting
 
-Your current version stays online. Open the failed deployment, or run `pxxl errors`, and read the first error in the log.
+When a deploy fails, your current version stays online. Open the failed deployment, or run `pxxl errors`, and read the first error in the log. The usual causes, by where it failed:
 
-| Where it failed | Usual causes |
-| --- | --- |
-| Install | A missing or out-of-date lockfile, the wrong package manager, the wrong base directory, a private package without a token. |
-| Build | A missing environment variable, a type or lint error, the build running out of memory. |
-| Pre-deploy | The migration failed or couldn't reach the database. |
-| Health check | The app listens on the wrong port or on `127.0.0.1`, crashes on start, or the health path returns the wrong status. |
+- **Install fails.** A missing or out-of-date lockfile, the wrong package manager, the wrong base directory, or a private package without a token.
+- **Build fails.** A missing environment variable, a type or lint error, or the build running out of memory.
+- **Pre-deploy fails.** The migration failed or couldn't reach the database.
+- **Health check fails.** The app listens on the wrong port or on `127.0.0.1`, crashes on start, or the health path returns the wrong status. See [Your app must listen on PORT](#your-app-must-listen-on-port).
+- **A build behaves oddly after a dependency change.** Build once without the cache. See [Build cache](#build-cache).
 
 Fix it, then push again or choose **Redeploy**. More fixes: [Deployment troubleshooting](/troubleshooting/deployments).
+
+## Next steps
+
+- [Frameworks](/deploy/frameworks), to see what Pxxl detects and how to override it.
+- [Rollbacks](/deploy/rollbacks), to make an earlier build live again without building.
+- [pxxl.toml reference](/reference/pxxl-toml), to keep build settings in your repository.

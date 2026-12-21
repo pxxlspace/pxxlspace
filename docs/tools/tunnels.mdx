@@ -1,5 +1,6 @@
 ---
 title: "Tunnels"
+sidebarTitle: "Share a local port"
 description: "Share an app running on your machine at a public HTTPS URL, from the CLI or a standalone binary."
 ---
 
@@ -13,6 +14,11 @@ This page is about sharing **your own machine**. To reach an app running **on Px
 | **Request body** | Up to 10 MB on Plus, 16 MB on Pro and Enterprise |
 | **Response time** | Your app has 60 seconds to answer |
 | **Clients** | The `pxxl` CLI, or the standalone `pxxl-tunnel` binary |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- The `pxxl` CLI with Node.js, or the standalone `pxxl-tunnel` binary, which needs no Node.js.
 
 ## Share a port
 
@@ -69,7 +75,7 @@ pxxl tunnel https://localhost:8443 --name api-dev   # an HTTPS target
 pxxl tunnel 3000 --host-header preserve             # your app sees the public host
 ```
 
-## Named tunnels
+## Keep the same URL with a named tunnel
 
 A named tunnel keeps the same URL every time, so you can paste it into a webhook setting once.
 
@@ -83,7 +89,7 @@ pxxl tunnel delete api-dev
 
 You can also create one in the dashboard: **Tools > New Tool > Tunnel**. Each tunnel has **Overview** (URL and recent requests), **Connect** (the commands to run) and **Settings** tabs.
 
-## Without Node.js
+## Use it without Node.js
 
 The standalone `pxxl-tunnel` binary needs no Node.js. It runs on macOS and Linux (amd64 and arm64) and Windows (amd64).
 
@@ -102,24 +108,21 @@ New tunnels get their own host: `https://tunnel-<24 characters>.pxxlspace.cv`. O
 
 Tunnels created before November 29, 2026 may still use the older path form, `https://server.pxxl.app/api/v3/t/<slug>`, which keeps working for links you already shared. On those URLs, cookies and `Content-Security-Policy` headers from your app are removed. Create a new tunnel to get a host-based URL.
 
-## Limits and errors
+## Limits
 
-| Response | Meaning |
-| --- | --- |
-| `502 This tunnel is offline` | Nothing is connected. Start `pxxl tunnel` again. |
-| `502 Your machine did not answer` | Your app took longer than 60 seconds. |
-| `413 Request too large` | The request body is over your plan's limit. |
-
-- A single request can run for at most 5 minutes in total.
+- Your app has 60 seconds to answer, and a single request can run for at most 5 minutes in total.
+- Request bodies up to 10 MB on Plus, 16 MB on Pro and Enterprise.
 - Check your plan's limits and usage with `pxxl tools`.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Webhooks" icon="webhook" href="/tools/webhooks">
-    Capture, inspect and replay webhooks.
-  </Card>
-  <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">
-    Private access to apps on Pxxl.
-  </Card>
-</CardGroup>
+- **`502 This tunnel is offline`.** Nothing is connected. Start `pxxl tunnel` again.
+- **`502 Your machine did not answer`.** Your app took longer than 60 seconds.
+- **`413 Request too large`.** The request body is over your plan's limit.
+- **Cookies or `Content-Security-Policy` headers from your app are missing.** The tunnel uses the older path form of URL, which removes them. Create a new tunnel to get a host-based URL.
+- **The tunnel disconnected after a token change.** Rotating the token disconnects anything using the old one. Connect again with the new token.
+
+## Next steps
+
+- [Webhooks](/tools/webhooks), to capture, inspect and replay webhooks.
+- [Cloudflare Tunnels](/networking/cloudflare-tunnels), for private access to apps on Pxxl.

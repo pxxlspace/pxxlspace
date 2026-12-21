@@ -1,12 +1,25 @@
 ---
-title: "Build OAuth Integrations on Top of Pxxl User Accounts"
-sidebarTitle: "OAuth"
+title: "OAuth: Sign in with Pxxl"
+sidebarTitle: "OAuth apps"
 description: "Build OAuth integrations on Pxxl: create apps, configure scopes, run the authorization code flow, exchange tokens, and verify signed webhook events."
 ---
 
-OAuth integrations let your product ask a signed-in Pxxl user to share permissioned account data through a consent screen — without requiring them to hand over a password or a personal API key. Use this guide when you want a CLI tool, customer portal, partner app, internal workflow, or marketplace flow to connect to a Pxxl account on behalf of a user.
+An OAuth app lets your product ask a signed-in Pxxl user to share account data through a consent screen, without the user handing over a password or a personal API key. Use it when a CLI tool, customer portal, partner app, internal workflow or marketplace flow needs to connect to a Pxxl account on behalf of a user.
 
-## What You Can Build
+This is separate from API keys, which act as your own account. If a step on this page fails, the error messages and fixes are in [OAuth and GitHub errors](/troubleshooting/oauth).
+
+| | |
+| --- | --- |
+| Flow | OAuth 2.0 authorization code. No refresh tokens. |
+| Authorization page | `https://app.pxxl.app/auth/oauth/authorize` |
+| Token endpoint | `POST https://server.pxxl.app/api/v3/auth/oauth/token` |
+| Userinfo endpoint | `GET https://server.pxxl.app/api/v3/auth/oauth/userinfo` |
+| Code lifetime | 10 minutes, single use |
+| Access token lifetime | 1 hour |
+| Redirect URIs | Up to 20 per app, exact match |
+| Scopes | `profile`, `email`, `github`, `key` |
+
+## What you can build
 
 | Use case | What OAuth gives you |
 |---|---|
@@ -16,9 +29,38 @@ OAuth integrations let your product ask a signed-in Pxxl user to share permissio
 | Internal automation | Pair a user identity with a backend workflow and signed webhook events. |
 | Marketplace flows | Connect a user once, then refresh your own integration state from approved scopes. |
 
-## Create an OAuth App
+## Prerequisites
 
-Open **Settings > Developer > OAuth apps** and click **New app** to register your OAuth application. Fill in the fields below:
+- A Pxxl account with access to **Settings > Developer > OAuth apps**.
+- A backend that can keep the client secret and receive the callback. Server-side apps exchange the code there.
+
+## Create an OAuth app
+
+<Steps>
+  <Step title="Open OAuth apps">
+    Open **Settings > Developer > OAuth apps** and click **New app**.
+  </Step>
+  <Step title="Describe the app">
+    Add a clear application name and logo so users recognize the app during consent, and set the public project link for the product requesting access.
+  </Step>
+  <Step title="Add the webhook URL">
+    Add your backend webhook URL if you want instant `oauth.authorized`, `oauth.denied` and `oauth.revoked` events.
+  </Step>
+  <Step title="Add redirect URIs">
+    Add every allowed redirect URI. They must match exactly, including protocol, path and trailing slash.
+  </Step>
+  <Step title="Choose scopes">
+    Choose the smallest scope set needed for the first version of your integration.
+  </Step>
+  <Step title="Store the credentials">
+    Copy the client ID and client secret into your backend secret store.
+  </Step>
+  <Step title="Test the flow">
+    Open the authorization URL in a private browser window to check the full consent flow end to end.
+  </Step>
+</Steps>
+
+The fields:
 
 | Field | Purpose |
 |---|---|
@@ -31,24 +73,12 @@ Open **Settings > Developer > OAuth apps** and click **New app** to register you
 | Scopes | The user data your app is permitted to request. |
 
 <Warning>
-  The dashboard displays your `client_secret` **only once** at creation time. Store it in your backend secret store immediately — never in client-side code, public repositories, or environment variables that ship with a frontend bundle. If you rotate the secret later, update your backend before sending new authorization traffic through that app.
+  The dashboard shows your `client_secret` **only once**, when you create the app. Store it in your backend secret store straight away: never in client-side code, public repositories, or environment variables that ship with a frontend bundle. If you rotate the secret later, update your backend before sending new authorization traffic through that app.
 </Warning>
-
-## Setup Checklist
-
-1. Open **Settings > Developer > OAuth apps**.
-2. Click **New app**.
-3. Add a clear application name and logo so users recognize the app during consent.
-4. Set the public project link for the product requesting access.
-5. Add your backend webhook URL if you want instant `oauth.authorized`, `oauth.denied`, and `oauth.revoked` events.
-7. Add every allowed redirect URI — these must match exactly, including protocol, path, and trailing slash.
-8. Choose the smallest scope set needed for the first version of your integration.
-9. Copy the client ID and client secret into your backend secret store.
-10. Test the authorization URL in a private browser window to verify the full consent flow end-to-end.
 
 ## Scopes
 
-Request only the scopes your product genuinely needs. Users see each requested scope on the consent screen.
+Request only the scopes your product needs. Users see each requested scope on the consent screen.
 
 | Scope | Data returned |
 |---|---|
@@ -57,9 +87,9 @@ Request only the scopes your product genuinely needs. Users see each requested s
 | `github` | Linked GitHub ID, login, name, email, and avatar (when the user has connected GitHub). |
 | `key` | Stable public Pxxl user key. |
 
-## Authorization URL
+## Send the user to the authorization URL
 
-Redirect the user to the Pxxl authorization endpoint to begin the OAuth flow:
+Redirect the user to the Pxxl authorization endpoint to start the flow:
 
 ```bash
 https://app.pxxl.app/auth/oauth/authorize?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=https%3A%2F%2Fexample.com%2Foauth%2Fpxxl%2Fcallback&scope=profile%20email%20github&state=YOUR_CSRF_STATE
@@ -70,18 +100,26 @@ https://app.pxxl.app/auth/oauth/authorize?response_type=code&client_id=YOUR_CLIE
 | `response_type` | Must be `code` for the authorization code flow. |
 | `client_id` | Your OAuth application's client ID. |
 | `redirect_uri` | Must exactly match one of the redirect URIs registered on your OAuth app. You can also use `callback_url` as the parameter name for browser flows that already use that convention. |
-| `scope` | Space-separated list of scopes to request. |
-| `state` | A random, unguessable value you generate. Pxxl returns it unchanged in the callback — validate it before trusting the authorization code. |
+| `scope` | Space-separated list of scopes to request. Commas also work. |
+| `state` | A random, unguessable value you generate. Pxxl returns it unchanged in the callback. Validate it before trusting the authorization code. Keep it under 1,024 characters. |
 
-If the user is not currently signed in to Pxxl, the platform stores the authorization request, routes them through login, and returns them to the consent screen automatically.
+**Browser or mobile** (public) apps must also send `code_challenge`, the base64url SHA-256 of a `code_verifier` you generate, with `code_challenge_method=S256`. Use PKCE even if your app has a secret.
 
-## Consent Screen Behavior
+If the user is not signed in to Pxxl, Pxxl stores the authorization request, routes them through login, and returns them to the consent screen automatically.
 
-The consent screen displays your application name, logo, project link, the requested scopes, and the Pxxl account that will authorize access. If a user has already approved your app with the same or a narrower set of scopes, Pxxl skips the consent screen and redirects them immediately with a fresh one-time code. If you request a new scope the user has not previously approved, they must explicitly authorize the expanded access before Pxxl issues a code.
+## Consent screen
 
-## Exchange the Code
+The consent screen shows your application name, logo, project link, the requested scopes, and the Pxxl account that will authorize access. If the user clicks **Deny**, your callback receives `error=access_denied`.
 
-Once Pxxl redirects the user back to your `redirect_uri` with a `code` parameter, exchange it for a bearer token from your backend. Authorization codes are single-use and expire quickly — exchange them immediately.
+### Repeat consent
+
+Once a user has authorized your app with a set of scopes, they don't see the consent screen again when they open the authorization URL with the same or a narrower set of those scopes. Pxxl checks their active authorization, generates a new one-time code, and redirects them to your callback URL straight away.
+
+If you request a new scope the user has not approved before, the consent screen reappears showing only the new permissions, and the user must approve the expanded access before Pxxl issues a code.
+
+## Exchange the code
+
+Once Pxxl redirects the user back to your `redirect_uri` with a `code` parameter, exchange it for a bearer token from your backend. Authorization codes are single-use and expire after 10 minutes, so exchange them straight away.
 
 <CodeGroup>
 ```bash Request
@@ -106,9 +144,15 @@ curl -X POST https://server.pxxl.app/api/v3/auth/oauth/token \
 ```
 </CodeGroup>
 
-## Read User Info
+- Send the same `redirect_uri` you used on the authorization URL.
+- Confidential apps send the secret with Basic auth **or** in the body, not both.
+- Public apps send the `code_verifier` for this sign-in.
+- `authorization_code` is the only grant type. There are no refresh tokens: when the token expires, send the user through the flow again.
+- The token endpoint allows 20 requests a minute. Cache tokens instead of exchanging repeatedly.
 
-Use the bearer token to fetch the authorized user's profile data from the userinfo endpoint:
+## Read user info
+
+Use the bearer token to fetch the authorized user's profile from the userinfo endpoint:
 
 <CodeGroup>
 ```bash Request
@@ -134,15 +178,15 @@ curl https://server.pxxl.app/api/v3/auth/oauth/userinfo \
 ```
 </CodeGroup>
 
-Only the fields covered by the approved scopes are returned. Fields belonging to scopes you did not request will be absent from the response.
+Only the fields covered by the approved scopes are returned. Fields of scopes you didn't request are absent from the response.
 
-## OAuth Webhooks
+## Receive OAuth webhooks
 
-When a user authorizes, denies, or revokes your application, the Pxxl backend dispatches a signed webhook POST to your configured **Webhook URL**. This lets your backend instantly map the incoming authorization code to a stable Pxxl user ID — so by the time the user lands on your callback URL with the `code` parameter, your system already knows who they are and can render the page immediately.
+When a user authorizes, denies, or revokes your app, Pxxl sends a signed webhook POST to your **Webhook URL**. Your backend can then map the incoming authorization code to a stable Pxxl user ID, so by the time the user lands on your callback URL with the `code` parameter, your system already knows who they are and can render the page immediately.
 
-### Webhook Headers
+### Webhook headers
 
-Every webhook dispatch includes the following security headers:
+Every webhook includes these headers:
 
 | Header | Description |
 |---|---|
@@ -151,9 +195,9 @@ Every webhook dispatch includes the following security headers:
 | `X-Pxxl-Event` | The event name: `oauth.authorized`, `oauth.denied`, or `oauth.revoked`. |
 | `X-Pxxl-Action-Type` | The same event name, included for receivers that route by action header. |
 
-### Event Payloads
+### Event payloads
 
-**`oauth.authorized`** — Sent when a user accepts the consent screen or repeats a previously approved authorization request.
+**`oauth.authorized`**: sent when a user accepts the consent screen or repeats a previously approved authorization request.
 
 ```json
 {
@@ -167,7 +211,7 @@ Every webhook dispatch includes the following security headers:
 }
 ```
 
-**`oauth.denied`** — Sent when a signed-in user rejects the consent screen.
+**`oauth.denied`**: sent when a signed-in user rejects the consent screen.
 
 ```json
 {
@@ -183,7 +227,7 @@ Every webhook dispatch includes the following security headers:
 }
 ```
 
-**`oauth.revoked`** — Sent when a user removes your app from their connected apps in Pxxl settings.
+**`oauth.revoked`**: sent when a user removes your app from their connected apps in Pxxl settings.
 
 ```json
 {
@@ -199,19 +243,19 @@ Every webhook dispatch includes the following security headers:
 ```
 
 <Note>
-  If you trigger a test webhook from the app's page in the dashboard (signed-in session only, not API keys), the `event` field will be `"oauth.test"` instead of a production event name.
+  If you trigger a test webhook from the app's page in the dashboard (signed-in session only, not API keys), the `event` field is `"oauth.test"` instead of a production event name.
 </Note>
 
-### Signature Verification
+### Verify the signature
 
 Verify every incoming webhook before trusting its contents:
 
 1. Concatenate the `X-Pxxl-Timestamp` value, a period `.`, and the **raw** request body string: `timestamp + "." + rawBody`.
 2. Hash your raw `client_secret` using SHA-256 (hex-encoded) to derive the signing key.
 3. Compute the HMAC-SHA256 signature of the concatenated string using that key.
-4. Perform a **constant-time** comparison between your computed signature and the `X-Pxxl-Signature` header value to prevent timing attacks.
+4. Do a **constant-time** comparison between your computed signature and the `X-Pxxl-Signature` header value to prevent timing attacks.
 
-Here is a ready-to-use Node.js implementation:
+A Node.js implementation:
 
 ```javascript
 const crypto = require('crypto');
@@ -244,37 +288,30 @@ function verifyPxxlWebhook(rawBody, timestamp, signatureHeader, clientSecret) {
 }
 ```
 
-## Repeat Consent and Automatic Bypass
+## Security checklist
 
-Once a user has authorized your application with a set of scopes, they will not see the consent screen again when they visit the authorization URL with the same or a narrower subset of those scopes. Pxxl verifies their active authorization status in the database, generates a new one-time code, and redirects them to your callback URL instantly. If you request a new scope the user has not previously approved, the consent screen reappears showing only the new permissions that require explicit approval.
+<Warning>
+  Check every item before shipping your OAuth integration to production:
+
+  - Keep `client_secret` on your backend server only. Never expose it in client-side code or public repos.
+  - Validate the `state` parameter before trusting a callback, to prevent CSRF attacks.
+  - Verify the `X-Pxxl-Signature` header on every incoming webhook using the timestamp and client secret.
+  - Reject webhook payloads where `X-Pxxl-Timestamp` is older than 5 minutes, to prevent replay attacks.
+  - Use exact HTTPS callback URLs in production, never plain HTTP.
+  - Exchange authorization codes as soon as you receive them; they expire quickly and can only be used once.
+  - Request only the scopes your product needs, not every available scope.
+</Warning>
 
 ## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The consent screen shows invalid_redirect_uri">
-    Pxxl doesn't send this error to your redirect URI; it stops on the consent screen. The `redirect_uri` query parameter must exactly match one of the redirect URIs saved on your OAuth app. Check the protocol (`http` vs `https`), domain, path, query string, and trailing slash — all must be identical.
-  </Accordion>
-  <Accordion title="Token exchange returns invalid_grant">
-    Authorization codes last 10 minutes and are single-use. The `error_description` says which check failed: the code is invalid, already used or expired, the `redirect_uri` differs from the authorize request, or the `code_verifier` doesn't match. Exchange the code immediately from your backend after receiving it in the callback. Never retry the same code after a failed exchange attempt — each retry requires a fresh authorization code.
-  </Accordion>
-  <Accordion title="User sees the consent screen again unexpectedly">
-    Pxxl skips consent only when the user has already approved your app with the same or a narrower scope set. If you added a new scope to your authorization URL since the last approval, the user must explicitly approve the expanded permissions.
-  </Accordion>
-  <Accordion title="Webhook signature verification fails">
-    Make sure you are verifying the **raw** request body string — not a parsed or re-serialized JSON object. Use the `X-Pxxl-Timestamp` header value and your raw `client_secret` (hashed with SHA-256) as the signing key. Even a single extra byte or re-ordered key in the JSON will produce a different signature.
-  </Accordion>
-</AccordionGroup>
+- **The consent screen shows `invalid_redirect_uri`.** Pxxl doesn't send this error to your redirect URI; it stops on the consent screen. The `redirect_uri` query parameter must exactly match one of the redirect URIs saved on your OAuth app. Check the protocol (`http` vs `https`), domain, path, query string and trailing slash: all must be identical.
+- **Token exchange returns `invalid_grant`.** Authorization codes last 10 minutes and are single-use. The `error_description` says which check failed: the code is invalid, already used or expired, the `redirect_uri` differs from the authorize request, or the `code_verifier` doesn't match. Exchange the code from your backend as soon as it reaches the callback. Never retry the same code after a failed exchange: each retry needs a fresh authorization code.
+- **The user sees the consent screen again.** Pxxl skips consent only when the user has already approved your app with the same or a narrower scope set. If you added a new scope to your authorization URL since the last approval, the user must approve the expanded permissions.
+- **Webhook signature verification fails.** Verify the **raw** request body string, not a parsed or re-serialized JSON object. Use the `X-Pxxl-Timestamp` header value and your raw `client_secret` (hashed with SHA-256) as the signing key. A single extra byte or a re-ordered key in the JSON produces a different signature.
 
-## Security Checklist
+Every other error message is listed in [OAuth and GitHub errors](/troubleshooting/oauth).
 
-<Warning>
-  Follow every item in this checklist before shipping your OAuth integration to production:
+## Next steps
 
-  - Keep `client_secret` on your backend server only — never expose it in client-side code or public repos.
-  - Validate the `state` parameter before trusting a callback to prevent CSRF attacks.
-  - Always verify the `X-Pxxl-Signature` header on every incoming webhook using the timestamp and client secret.
-  - Reject webhook payloads where `X-Pxxl-Timestamp` is older than 5 minutes to prevent replay attacks.
-  - Use exact HTTPS callback URLs in production — never plain HTTP.
-  - Exchange authorization codes immediately after receiving them; they expire quickly and can only be used once.
-  - Request only the scopes your product genuinely needs — not every available scope.
-</Warning>
+- [OAuth and GitHub errors](/troubleshooting/oauth), for every consent page and token endpoint error.
+- [API overview](/integrations/api/overview), to act as your own account with an API key instead.

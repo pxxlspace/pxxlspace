@@ -1,24 +1,23 @@
 ---
 title: "Preview deployments"
-description: "A live URL for every GitHub pull request, with its own variables, torn down when the pull request closes."
+sidebarTitle: "Preview pull requests"
+description: "Get a live URL for every GitHub pull request, with its own variables, and promote it to production when it looks right."
 ---
 
-With previews, every pull request on GitHub gets its own deployment with its own URL. Reviewers can click through the change before it's merged, and production doesn't change until you merge.
+With previews, every pull request on GitHub gets its own deployment with its own URL. Reviewers can click through the change before it's merged, and production doesn't change until you merge. The preview is torn down when the pull request closes.
 
-Previews are on paid plans, for projects deployed from GitHub.
+A preview is not a staging environment you keep: it lives only as long as its pull request. For a long-lived copy, see [Previews from the CLI](#previews-from-the-cli).
 
-## Requirements
+## Prerequisites
 
-| | |
-| --- | --- |
-| **Plans** | Plus, Pro and Enterprise |
-| **Source** | A project deployed from GitHub |
-| **Auto-deploy** | On, in [Settings > Deployments](/projects/settings#deployments) |
-| **Open previews** | Up to 5 per project at a time |
+- A Plus, Pro or Enterprise plan.
+- A project deployed from GitHub.
+- **Auto-deploy** on, in [Settings > Deployments](/projects/settings#deployments).
+- Fewer than 5 open previews in the project: up to 5 per project at a time.
 
 There's nothing to switch on. Once these are true, opening a pull request against the project's repository creates a preview.
 
-## How it works
+## Get a preview for a pull request
 
 <Steps>
   <Step title="Open a pull request">
@@ -124,20 +123,6 @@ To keep previews private, turn on password protection in **Settings > Protection
 - Preview builds use your plan's build minutes, like any build.
 - Previews are for GitHub projects. GitLab, Pxxl Drop, Docker and CLI projects don't get them.
 
-## If a preview doesn't appear
-
-<AccordionGroup>
-  <Accordion title="No preview for my pull request">
-    Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** on. Check that the project doesn't already have 5 open previews.
-  </Accordion>
-  <Accordion title="The preview waits for approval">
-    The pull request comes from outside your team. Choose **Approve and build** on its card.
-  </Accordion>
-  <Accordion title="The preview can't reach the database">
-    Previews use preview variables by default. Add the variables it needs on the **Secrets** tab, or turn on **Sync PR previews with project variables**.
-  </Accordion>
-</AccordionGroup>
-
 ## Previews from the CLI
 
 Without GitHub, you can get a similar flow by deploying a branch to a second project:
@@ -147,3 +132,17 @@ pxxl deploy --name my-app-staging
 ```
 
 Give it its own variables with `pxxl env push`, and promote by deploying the same code to your main project.
+
+## Troubleshooting
+
+- **No preview for my pull request.** Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** on. Check that the project doesn't already have 5 open previews.
+- **The preview shows preview limit.** The project already has 5 open previews. Close a preview or merge a pull request, then choose **Try again** on the held one.
+- **The preview waits for approval.** The pull request comes from outside your team. Choose **Approve and build** on its card.
+- **The preview can't reach the database.** Previews use preview variables by default. Add the variables it needs on the **Secrets** tab, or turn on **Sync PR previews with project variables**.
+- **Promote to production is turned off.** The button says why. See [When you can't promote](#when-you-cant-promote).
+
+## Next steps
+
+- [Environment variables](/secrets/environment-variables#preview-variables), to set the preview variables.
+- [Password protection](/projects/password-protection), to keep previews private.
+- [How builds work](/deploy/builds), for the pipeline every preview goes through.

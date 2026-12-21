@@ -1,9 +1,12 @@
 ---
-title: "Postgres versions and upgrades"
+title: "Upgrade Postgres: versions, dry run and rollback"
+sidebarTitle: "Upgrade Postgres"
 description: "Pick Postgres 16, 17 or 18 for a new database, and upgrade an existing one to a newer version with a dry run first and 7 days to roll back."
 ---
 
 New PostgreSQL databases can run Postgres **16**, **17** or **18**. You pick the version when you create the database, and you can move an existing database to a newer version later from **Settings > Version**.
+
+An upgrade changes the Postgres version, not the image: it can't turn plain Postgres into pgvector or PostGIS. For that, see [Enable Postgres extensions](/databases/extensions#pgvector-and-postgis-need-their-own-image).
 
 | | |
 | --- | --- |
@@ -14,6 +17,11 @@ New PostgreSQL databases can run Postgres **16**, **17** or **18**. You pick the
 | **Plans** | Plus, Pro and Enterprise |
 
 Each version comes with the same extensions, backups, point-in-time recovery, connection pooling and TLS.
+
+## Prerequisites
+
+- A PostgreSQL database on Plus, Pro or Enterprise.
+- To upgrade: the database is running, and a dry run to the target version passed in the last 24 hours.
 
 ## Pick a version for a new database
 
@@ -39,7 +47,7 @@ Each version comes with the same extensions, backups, point-in-time recovery, co
 
 The database's **Overview** shows the version, for example **PostgreSQL 18 · pgvector**.
 
-## Which version to choose
+## Which version to use
 
 - **New project**: Postgres 18. It's the newest and gets fixes the longest.
 - **Moving an existing app over**: the version it runs today, so nothing behaves differently. Upgrade later.
@@ -105,33 +113,29 @@ For 7 days after an upgrade, **Settings > Version** shows **Roll back**. It swit
 
 After 7 days the old database is deleted, and the upgrade can't be undone. To go back to an older version after that, create a database on that version and restore a backup into it.
 
-## When an upgrade can't start
-
-| Message | What to do |
-| --- | --- |
-| An extension isn't on the new version | Drop the extension, or stay on your version. The card lists which ones. |
-| Start the database first | Start it in **Settings > Lifecycle**. |
-| Run a dry run first | Run a dry run to that version. It must have passed in the last 24 hours. |
-| The previous upgrade can still be rolled back | Wait until its 7-day window ends, then upgrade again. |
-| This database already runs the newest Postgres | Nothing to do. |
-
 ## Upgrade with the API
 
 Every step is also in the [Databases API](/integrations/api/databases#upgrade-the-postgres-version): check, dry run, upgrade and rollback.
 
-## Questions
+## Common questions
 
-<AccordionGroup>
-  <Accordion title="Does my connection string change?">
-    No. The host, port, username, password and database name stay the same.
-  </Accordion>
-  <Accordion title="Can I go back to an older version?">
-    Yes, with **Roll back**, for 7 days after an upgrade. After that, create a database on the older version and restore a backup into it.
-  </Accordion>
-  <Accordion title="Why not upgrade in place?">
-    Copying into a new database lets Pxxl check every table before switching, and keeps your old database untouched until you're sure. An in-place upgrade changes your only copy.
-  </Accordion>
-  <Accordion title="Can I change plain Postgres to pgvector or PostGIS?">
-    Not with an upgrade: the image stays the same. Create a new database with the image you want and move your data.
-  </Accordion>
-</AccordionGroup>
+- **Does my connection string change?** No. The host, port, username, password and database name stay the same.
+- **Can I go back to an older version?** Yes, with **Roll back**, for 7 days after an upgrade. After that, create a database on the older version and restore a backup into it.
+- **Why not upgrade in place?** Copying into a new database lets Pxxl check every table before switching, and keeps your old database untouched until you're sure. An in-place upgrade changes your only copy.
+- **Can I change plain Postgres to pgvector or PostGIS?** Not with an upgrade: the image stays the same. Create a new database with the image you want and move your data.
+
+## Troubleshooting
+
+- **An extension isn't on the new version.** Drop the extension, or stay on your version. The card lists which ones.
+- **"Start the database first".** Start it in **Settings > Lifecycle**.
+- **"Run a dry run first".** Run a dry run to that version. It must have passed in the last 24 hours.
+- **"The previous upgrade can still be rolled back".** Wait until its 7-day window ends, then upgrade again.
+- **"This database already runs the newest Postgres".** Nothing to do.
+- **Writes fail with a read-only error during an upgrade.** Writes pause while the data is copied, for about as long as the estimate. They work again after the switch.
+- **The upgrade stopped at the check.** A table's row count or checksum differed. Your database is writable again and nothing was switched.
+
+## Next steps
+
+- [Back up and restore](/databases/backups), to download the backup taken before the upgrade.
+- [Enable Postgres extensions](/databases/extensions), to check what you use before upgrading.
+- [Connect a database](/databases/connect), for connection pooling and TLS settings.

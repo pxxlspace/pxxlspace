@@ -1,9 +1,16 @@
 ---
 title: "Databases API"
-description: "Create, inspect, operate, and monitor managed databases."
+sidebarTitle: "Databases"
+description: "Create, operate, upgrade and monitor managed databases, and manage their credentials over the API."
 ---
 
-Database routes need a key scoped to `all`, `database` or `database_credentials`. Changes need `read_write`. Pass `teamId` to work in a team.
+These routes create managed databases, start and stop them, read their stats and usage, upgrade PostgreSQL to a newer major version, and reveal or reset credentials.
+
+## Prerequisites
+
+- A key scoped to `all`, `database` or `database_credentials`. See [Authenticate](/integrations/api/authentication#scopes).
+- `read_write` permission for changes.
+- Pass `teamId` to work in a team.
 
 Revealing a credential and resetting the password need a key with the `database_credentials` scope. `all` keys can't do either. See [Credentials](#credentials).
 
@@ -102,7 +109,7 @@ The response never contains the password. A `dbUser` or `dbPassword` that breaks
 
 An unsupported `type` returns `400` with an `allowed` list.
 
-## Database endpoints
+## Manage databases
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
@@ -199,7 +206,7 @@ curl --request POST https://server.pxxl.app/api/v3/databases/db_123/upgrade/roll
   --data '{"confirm":true}'
 ```
 
-## Runtime actions
+## Start, stop and restart
 
 ```bash
 curl --request POST \
@@ -215,7 +222,7 @@ curl --request POST \
 }
 ```
 
-## Usage
+## Read usage
 
 `GET /databases/{databaseId}/usage` returns storage, connection, and transfer totals.
 
@@ -293,3 +300,18 @@ curl --request POST \
 Connections using the old password stop working at once. A linked project's `DATABASE_URL` isn't changed for you, the same as a reset from the dashboard. Update it and redeploy.
 
 Password resets work for PostgreSQL, and for MySQL, MariaDB, MongoDB, Redis and KeyDB databases created with their own app user. Other databases return `409` with `code` `PASSWORD_RESET_UNSUPPORTED`. A stopped database returns `502`. Start it and try again.
+
+## Troubleshooting
+
+- **`400` with `code` `INVALID_DB_USER` or `INVALID_DB_PASSWORD`.** The `dbUser` or `dbPassword` breaks the rules listed under [Create a database](#create-a-database).
+- **`400` with an `allowed` list.** The `type`, or the PostgreSQL `version`, isn't supported. Pick one from the list.
+- **`403` on a credentials route.** Only `database_credentials` keys can reveal or reset. `all` keys get `403`.
+- **`409` with `code` `PASSWORD_RESET_UNSUPPORTED`.** The engine or setup doesn't support password resets.
+- **`502` on a password reset.** The database is stopped. Start it and try again.
+- **App can't connect after a reset.** A linked project's `DATABASE_URL` keeps the old password. Update it and redeploy.
+
+## Next steps
+
+- [Postgres versions and upgrades](/databases/postgres-versions), for what each upgrade step does.
+- [Environment variables](/integrations/api/environments), to update `DATABASE_URL` after a password reset.
+- [Response format](/integrations/api/response-patterns#retry-creation-safely), for `Idempotency-Key` retries.

@@ -1,9 +1,12 @@
 ---
 title: "Deployments and rollbacks"
+sidebarTitle: "Redeploy and roll back"
 description: "See every build of a project, redeploy or rebuild a commit, roll back to an earlier version, and cancel a build that's running."
 ---
 
 A deployment is one build of your project, from one commit or image, and the running version it produces. Pxxl keeps the list so you can see what changed, go back to a version that worked, or build a commit again.
+
+This page is about builds and versions. To change how a project builds or when a push deploys, see [Project settings](/projects/settings).
 
 Open a project, then **Deployments**.
 
@@ -11,7 +14,7 @@ Open a project, then **Deployments**.
   <img src="/images/projects/project-deployments-menu.jpeg" alt="The Deployments tab listing four builds with their commit, branch and build time, with the row menu open showing View logs, View repo, Rebuild same commit, Rollback and Copy deployment ID." />
 </Frame>
 
-## What a row shows
+## Read the deployment list
 
 | Part | Meaning |
 | --- | --- |
@@ -24,7 +27,9 @@ Open a project, then **Deployments**.
 | **Replaced** | A newer deployment took over from this one. |
 | **Artifact expired** | The stored build is gone, so this version can't be rolled back to. |
 
-## Statuses
+Click a deployment, or choose **View logs**, to read its build log. Runtime output is in **Live Logs**.
+
+### Statuses
 
 | Status | Meaning |
 | --- | --- |
@@ -37,9 +42,7 @@ Open a project, then **Deployments**.
 | **Failed** | The build, the start or the health check failed. The previous version kept serving. |
 | **Cancelled** | Stopped by you or by the build time limit. |
 
-Click a deployment, or choose **View logs**, to read its build log. Runtime output is in **Live Logs**.
-
-## Actions on a deployment
+### Row actions
 
 Open the **⋮** menu at the end of a row:
 
@@ -56,8 +59,17 @@ Open the **⋮** menu at the end of a row:
 
 **Redeploy** in the project header builds the project again.
 
-- Pick the **latest commit** of the deployed branch, or choose an earlier commit.
-- Turn **Use build cache** off to build from scratch, for example when a dependency cache seems stale.
+<Steps>
+  <Step title="Open Redeploy">
+    Open the project and choose **Redeploy** in the header.
+  </Step>
+  <Step title="Pick the commit">
+    Pick the **latest commit** of the deployed branch, or choose an earlier commit.
+  </Step>
+  <Step title="Choose the cache">
+    Turn **Use build cache** off to build from scratch, for example when a dependency cache seems stale.
+  </Step>
+</Steps>
 
 A redeploy also starts a project that was paused or stopped.
 
@@ -89,11 +101,11 @@ What a rollback restores, and what it doesn't:
 | The deployment's build settings. | Domains and edge settings. They stay as they are now. |
 | | The [pre-deploy command](/projects/settings#build). Rollbacks skip it, so migrations don't run again. |
 
-Limits:
-
-- Rollbacks are on **Plus**, **Pro** and **Enterprise**.
-- The project must be active, not archived or paused.
-- **Rollback** is hidden on the version that's already live, and on deployments marked **Artifact expired**. Stored builds are kept for a limited time, so very old deployments can't be rolled back to. Rebuild the commit instead.
+| | |
+| --- | --- |
+| **Plans** | Plus, Pro and Enterprise |
+| **Project** | Active, not archived or paused |
+| **Which versions** | Not the version that's already live, and not deployments marked **Artifact expired**. Stored builds are kept for a limited time, so very old deployments can't be rolled back to. Rebuild the commit instead. |
 
 <Note>
   A rollback isn't permanent. The next push to the branch deploys as usual. To stay on the older version, turn off **Auto-deploy** in [Settings > Deployments](/projects/settings#deployments) first.
@@ -123,30 +135,15 @@ pxxl redeploy <project-id>                     # build again
 
 See [Projects and deployments](/integrations/api/projects-deployments) for authentication and responses.
 
-## If something goes wrong
+## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The build failed">
-    Open **View logs** and read from the first error, not the last line. Most failures are a missing variable at build time, a wrong build command, or the wrong [base directory](/projects/settings#git). See [Deployment issues](/troubleshooting/deployments).
-  </Accordion>
-  <Accordion title="Built fine, but failed to start">
-    The app didn't answer on its port in time. Check that it listens on `0.0.0.0` and on the port in [Settings > General](/projects/settings#general), and read **Live Logs** for a crash on start.
-  </Accordion>
-  <Accordion title="Rollback isn't in the menu">
-    It's the live version already, its build has expired, or the project's plan is Free.
-  </Accordion>
-  <Accordion title="A push didn't deploy">
-    Check **Auto-deploy**, **Deploy ignore word**, **Watch paths**, **Wait for CI** and **Skip CI commits** in [Project settings](/projects/settings). A push marked **Skipped** in the list had a skip tag in its commit message.
-  </Accordion>
-</AccordionGroup>
+- **The build failed.** Open **View logs** and read from the first error, not the last line. Most failures are a missing variable at build time, a wrong build command, or the wrong [base directory](/projects/settings#git). See [Deployment issues](/troubleshooting/deployments).
+- **It built, but failed to start.** The app didn't answer on its port in time. Check that it listens on `0.0.0.0` and on the port in [Settings > General](/projects/settings#general), and read **Live Logs** for a crash on start.
+- **Rollback isn't in the menu.** It's the live version already, its build has expired, or the project's plan is Free.
+- **A push didn't deploy.** Check **Auto-deploy**, **Deploy ignore word**, **Watch paths**, **Wait for CI** and **Skip CI commits** in [Project settings](/projects/settings). A push marked **Skipped** in the list had a skip tag in its commit message.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Preview deployments" icon="code-branch" href="/deploy/previews">
-    Deploy every pull request to its own URL.
-  </Card>
-  <Card title="Project settings" icon="gear" href="/projects/settings">
-    Control when pushes deploy.
-  </Card>
-</CardGroup>
+- [Preview deployments](/deploy/previews), to deploy every pull request to its own URL.
+- [Project settings](/projects/settings), to control when pushes deploy.
+- [Logs](/observability/logs), for what your app printed after it started.

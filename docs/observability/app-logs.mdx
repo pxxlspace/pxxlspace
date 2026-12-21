@@ -1,9 +1,12 @@
 ---
 title: "How app logs are kept"
-description: "How Pxxl collects what your app prints, what the limits are, and how long each plan keeps it."
+sidebarTitle: "How app logs are kept"
+description: "See how Pxxl collects what your app prints, what the limits are, and how long each plan keeps it."
 ---
 
 Everything your running app writes to stdout and stderr is saved by Pxxl a second or two after it's printed. Saved lines don't depend on the container that wrote them, so you can still read them after a restart, a crash, a redeploy, a rollback, or after the project is stopped.
+
+This page explains how collection works. To read the lines, use the project's **Live Logs** tab (see [Logs](/observability/logs)). To keep them longer, or search them in your own tools, add a [log drain](/observability/log-drains).
 
 | | |
 | --- | --- |
@@ -13,8 +16,6 @@ Everything your running app writes to stdout and stderr is saved by Pxxl a secon
 | **Kept for** | 7 days on Free, 30 days on Plus and Pro, 90 days on Enterprise or with Extended log retention |
 | **Limit** | 500 lines a second per instance, bursts up to 5,000 |
 | **Longest line** | 16 KB |
-
-Read them in the project's **Live Logs** tab (see [Logs](/observability/logs)). To keep them longer, or search them in your own tools, add a [log drain](/observability/log-drains).
 
 ## What's collected
 
@@ -44,8 +45,6 @@ Each instance can save 500 lines a second, with short bursts up to 5,000. Above 
 ```text
 3204 log lines were dropped: this app wrote more than 500 lines per second
 ```
-
-The limit is almost always hit by a loop that logs on every try, such as a worker retrying a failed queue or database call and printing the full error each time. Fix the loop, or log the first failure and then a count, and nothing is dropped.
 
 Dropped lines are only left out of your saved logs. Your app keeps running as normal.
 
@@ -78,3 +77,14 @@ For longer, or for compliance records you control, send logs to a [log drain](/o
 - **Use stderr for errors.** Most loggers already do, and it lets you filter for errors.
 - **Keep secrets and personal data out.** Logs are visible to everyone with access to the project and are copied to your log drains. Don't print tokens, passwords, card numbers or full request bodies.
 - **Don't log in hot loops.** A line for every request or retry adds up fast, and can reach the [lines per second limit](#lines-per-second).
+
+## Troubleshooting
+
+- **A `system` line says log lines were dropped.** The instance wrote more than 500 lines a second. This is almost always a loop that logs on every try, such as a worker retrying a failed queue or database call and printing the full error each time. Fix the loop, or log the first failure and then a count, and nothing is dropped.
+- **Lines your app writes to a file are missing.** Files such as `/var/log/app.log` aren't collected. Print to stdout or stderr instead.
+- **Logs still expire after you upgraded.** The period is set when you deploy. Redeploy so the new deployment's logs are kept longer.
+
+## Next steps
+
+- [Logs](/observability/logs), to read live output and history.
+- [Log drains](/observability/log-drains), to keep logs longer in your own tools.

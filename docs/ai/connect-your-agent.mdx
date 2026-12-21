@@ -1,6 +1,7 @@
 ---
 title: "Connect your agent"
-description: "Sign your AI agent in to Pxxl with OAuth in one line: no key to copy. You choose the team, projects and access on a Pxxl page."
+sidebarTitle: "Sign in your AI agent"
+description: "Sign your AI agent in to Pxxl with OAuth in one line, then choose the team, projects and access on a Pxxl page."
 ---
 
 Your agent connects to the Pxxl MCP server and signs in with your Pxxl account. You don't copy or paste a key: the agent opens a Pxxl page, you choose what it can do, and it's connected.
@@ -13,9 +14,14 @@ Your agent connects to the Pxxl MCP server and signs in with your Pxxl account. 
 | **You choose** | Your account or a team, which projects, and Read only, Deploy or Full access |
 | **Revoke** | Any time, under **MCP** in the dashboard |
 
-Prefer a key, for CI or a client without OAuth? [Create an MCP connection with a key](/ai/mcp) instead. Keys keep working.
+This is sign-in without a key. For CI or a client without OAuth, [create an MCP connection with a key](/ai/mcp) instead. Keys keep working.
 
-## One line for your agent
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- An AI client that supports remote MCP servers with OAuth.
+
+## Add Pxxl to your agent
 
 <Tabs>
   <Tab title="Claude Code">
@@ -142,17 +148,12 @@ For client developers and the curious:
 
 ## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The page says 'Connecting agents needs a paid plan'">
-    MCP is part of Plus, Pro and Enterprise. Upgrade, then start the connection again from your agent.
-  </Accordion>
-  <Accordion title="'This request expired' or 'Already answered'">
-    Sign-in requests last 15 minutes and can be answered once. Start the connection again from your agent.
-  </Accordion>
-  <Accordion title="A team project can't be picked">
-    Agents can only act on projects you own. Ask the project's owner to connect their own agent, or to transfer the project.
-  </Accordion>
-  <Accordion title="The agent says it was signed out">
-    Its connection was deleted or turned off, or its refresh token was used twice. Turn the connection back on, or sign the agent in again.
-  </Accordion>
-</AccordionGroup>
+- **The page says "Connecting agents needs a paid plan".** MCP is part of Plus, Pro and Enterprise. Upgrade, then start the connection again from your agent.
+- **"This request expired" or "Already answered".** Sign-in requests last 15 minutes and can be answered once. Start the connection again from your agent.
+- **A team project can't be picked.** Agents can only act on projects you own. Ask the project's owner to connect their own agent, or to transfer the project.
+- **The agent says it was signed out.** Its connection was deleted or turned off, or its refresh token was used twice. Turn the connection back on, or sign the agent in again.
+
+## Next steps
+
+- [MCP](/ai/mcp), for the tools your agent can call and key-based connections.
+- [Using Pxxl with AI agents](/ai/agents), to keep agent access small and safe.

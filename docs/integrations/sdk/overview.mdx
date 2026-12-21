@@ -1,9 +1,10 @@
 ---
-title: "SDK overview"
-description: "Use one Pxxl client to deploy projects and manage platform services."
+title: "Install the SDK"
+sidebarTitle: "Install the SDK"
+description: "Install the Pxxl SDK for Node.js, Go, Python or Rust and create a client."
 ---
 
-Pxxl has SDKs for Node.js, Go, Python, and Rust. They cover projects, deployments, environment variables, domains, billing, CDN, Storage, databases, cron jobs, analytics, teams, and MCP.
+The Pxxl SDKs let your own code deploy projects and manage the platform: projects, deployments, environment variables, domains, billing, CDN, Storage, databases, cron jobs, analytics, teams, and MCP. There are SDKs for Node.js, Go, Python, and Rust. This page covers installing one and creating a client.
 
 The Node.js SDK covers the most ground. It also runs [sandboxes](/integrations/sdk/sandboxes) (Python too), manages [servers you link](/integrations/sdk/servers-tools), [tunnels](/tools/tunnels), and [webhook endpoints](/tools/webhooks), and it ships the `pxxl` command-line tool. Go, Python, and Rust cover the core platform calls, and each has a [raw request method](/integrations/sdk/errors-raw-requests) for anything else.
 
@@ -27,7 +28,19 @@ flowchart LR
   API --> Services["Projects, domains, storage, databases, cron"]
 ```
 
-## Install
+| | |
+| --- | --- |
+| Node.js | `@pxxlapp/pxxl` on npm, includes the `pxxl` CLI |
+| Go | `github.com/pxxlspace/pxxlspace/sdks/go/pxxl` |
+| Python | `pxxl` on PyPI, Python 3.9 or later |
+| Rust | `pxxl` crate |
+
+## Prerequisites
+
+- A Pxxl API key, created in [account settings](/account/settings). See [authentication](/integrations/sdk/authentication).
+- Server-side code to run it in. Keep API keys out of browser code.
+
+## Install the SDK
 
 <Tabs>
   <Tab title="Node.js">
@@ -102,3 +115,9 @@ In Node.js, `Pxxl` groups methods by resource, such as `pxxl.storage.createBucke
 <Note>
   Keep API keys on the server. Do not expose them in browser code.
 </Note>
+
+## Next steps
+
+- [Authenticate and set a team](/integrations/sdk/authentication), for client options and team context.
+- [Deploy a project](/integrations/sdk/projects-deployments), to ship code from the SDK.
+- [Read responses](/integrations/sdk/response-patterns), for return shapes and plan-limit errors.

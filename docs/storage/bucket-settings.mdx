@@ -1,9 +1,17 @@
 ---
-title: "Bucket settings"
-description: "Versioning, lifecycle rules, bucket policies and CORS for Pxxl Storage buckets."
+title: "Configure a bucket: versioning, lifecycle, policies and CORS"
+sidebarTitle: "Configure a bucket"
+description: "Turn on versioning, expire objects with lifecycle rules, open or close access with bucket policies, and allow websites with CORS."
 ---
 
 Each bucket has settings that control how long objects live, who can read them, and which websites can use them. Change them on the bucket's **Settings** tab, through the REST API, or with the standard S3 calls from any S3 tool.
+
+These settings apply to everyone who uses the bucket. To limit what one app or tool can do, use a scoped [access key](/storage/s3-api#access-keys) instead.
+
+## Prerequisites
+
+- A [bucket](/storage/overview#create-a-bucket).
+- Over S3, a `read_write` access key with no folder limit.
 
 | Setting | Dashboard | REST API | S3 API |
 | --- | --- | --- | --- |
@@ -36,7 +44,7 @@ aws s3api list-object-versions --bucket my-bucket --prefix reports/ \
 
 Lifecycle rules delete objects automatically: old logs, temporary exports, previous versions, unfinished uploads. Pxxl applies them **every hour**.
 
-The dashboard form covers the common cases. For each rule you set:
+Add rules in **Settings > Lifecycle**. The dashboard form covers the common cases. For each rule you set:
 
 | Setting | What it does |
 | --- | --- |
@@ -145,7 +153,7 @@ aws s3api put-bucket-cors --bucket my-bucket \
   --endpoint-url https://storage.pxxl.app/s3
 ```
 
-## Visibility and region
+## Change visibility and region
 
 - **Visibility** (**Settings > Visibility**, or `pxxl storage update <id> --public|--private`): a public bucket serves public objects at their public URL. Making a bucket private stops those URLs working at once.
 - **Region**: `PUT /storage/buckets/{id}/settings/region` with `{"region":"africa"}` or `{"region":"europe"}`. See [regions](/storage/overview#regions).
@@ -153,3 +161,17 @@ aws s3api put-bucket-cors --bucket my-bucket \
 ## Encryption
 
 Every object is encrypted at rest (SSE-S3, AES-256). `GetBucketEncryption` reports it; customer-provided and KMS keys aren't supported.
+
+## Troubleshooting
+
+- **Versioning can't be turned off.** Once on, it can only be suspended. Existing versions are kept.
+- **Storage keeps growing with versioning on.** Older versions count toward your storage. Add a [lifecycle rule](#lifecycle-rules) that expires noncurrent versions.
+- **A policy is refused.** `Allow` statements may grant only the read actions listed above, **Principal** must be `"*"`, and `Condition` and `NotAction` aren't supported. Keep it under 20 KB.
+- **Deletes fail even with a `read_write` key.** A policy `Deny` applies to requests made with access keys too.
+- **A CORS change doesn't show yet.** Rules take effect within 30 seconds.
+- **Public links stopped working.** The bucket was made private, which stops public URLs at once.
+
+## Next steps
+
+- [Connect with the S3 API](/storage/s3-api), for access keys and presigned URLs.
+- [Create a bucket](/storage/overview#regions), for regions and public URLs.

@@ -1,10 +1,12 @@
 ---
-title: "Database access and security"
-sidebarTitle: "Access and security"
-description: "Limit which IP addresses can reach a database, reset its password, and transfer it."
+title: "Restrict database access: allowed IPs, password and TLS"
+sidebarTitle: "Restrict database access"
+description: "Limit which IP addresses can reach a public database, reset its password, require TLS, and transfer it to another owner."
 ---
 
 A database you create in the dashboard starts [Private](/databases/private): only your apps on Pxxl reach it, and it has no address on the internet. Choose **Public** when you create it, or later in **Settings**, when something outside Pxxl needs to connect: your computer, a GUI, a server elsewhere. A Public database can be reached by anyone with its host, port and password, so narrow it down: allow only certain IP addresses, rotate the password, and move the database to a team.
+
+This page is about the public address. To remove it altogether, see [Make a database private](/databases/private).
 
 <Note>
   Databases created through the API stay Public unless you send `"publicAccess": false`, so integrations that connect from outside Pxxl keep working. You can send `allowedIps` and `allowPxxlApps` with the create call to start with an allowlist.
@@ -19,6 +21,11 @@ All of this is in the database's **Settings > Networking** and **Settings > Owne
 <Tip>
 If only your apps on Pxxl use the database, the strongest option is to make it **Private**: it then has no public address at all. See [Private databases](/databases/private).
 </Tip>
+
+## Prerequisites
+
+- A Public database. [Allowed IPs](#allowed-ips) only limit the public address.
+- Access to the database's **Settings**.
 
 ## Allowed IPs
 
@@ -73,11 +80,22 @@ curl --request PUT https://server.pxxl.app/api/v3/databases/db_123/access \
 
 ## Reset the password
 
-Under **Settings > Networking > Reset password**, type a new password of at least 12 characters, or choose **Generate**, then **Change password**.
+<Steps>
+  <Step title="Open Reset password">
+    Open the database and go to **Settings > Networking > Reset password**.
+  </Step>
+  <Step title="Set the new password">
+    Type a new password of at least 12 characters, or choose **Generate**.
+  </Step>
+  <Step title="Save it">
+    Choose **Change password**.
+  </Step>
+  <Step title="Update your apps">
+    Every app or tool still using the old password stops connecting at once. Update `DATABASE_URL` in your projects (or the [Vault](/secrets/vault) secret they reference) and redeploy.
+  </Step>
+</Steps>
 
 You can also reset it with the [API](/integrations/api/databases#reset-the-password) using a key with the `database_credentials` scope.
-
-Every app or tool still using the old password stops connecting at once. Update `DATABASE_URL` in your projects (or the [Vault](/secrets/vault) secret they reference) and redeploy.
 
 | Engine | Can reset |
 | --- | --- |
@@ -93,16 +111,16 @@ Connections are already encrypted when the client asks for TLS, which the URLs f
 
 **Settings > Ownership** transfers the database to another owner, such as a team. Check the new owner's plan has room for another database first.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Connect to a database" icon="plug" href="/databases/connect">
-    URL formats and code examples.
-  </Card>
-  <Card title="Backups" icon="clock-rotate-left" href="/databases/backups">
-    Keep restorable copies of your data.
-  </Card>
-  <Card title="Private databases" icon="lock" href="/databases/private">
-    No public address; only your apps connect.
-  </Card>
-</CardGroup>
+- **Connections are refused even with the right password.** Your address isn't on **Allowed IPs**. Choose **Add my IP**, or add the address or range, and save.
+- **Your Pxxl apps can't connect after you set an allowlist.** **Allow apps on Pxxl** is off. Turn it back on.
+- **Saving `0.0.0.0/0` or `::/0` fails.** Those are refused. Leave the list empty to allow every address.
+- **The Reset password card is missing.** The engine can't reset it: see the table above. For DragonflyDB and ClickHouse, create a new database and move the data.
+- **Apps stopped connecting after a password reset.** They still use the old password. Update `DATABASE_URL` and redeploy.
+
+## Next steps
+
+- [Make a database private](/databases/private), to drop the public address altogether.
+- [Connect a database](/databases/connect), for URL formats and TLS settings.
+- [Back up and restore](/databases/backups), to keep restorable copies of your data.

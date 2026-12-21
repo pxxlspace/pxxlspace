@@ -1,11 +1,14 @@
 ---
-title: "Storage"
-description: "S3-compatible buckets for uploads, media, backups and public assets, served from Lagos or Europe."
+title: "Create a storage bucket"
+sidebarTitle: "Create a bucket"
+description: "Create S3-compatible buckets for uploads, media, backups and public assets, served from Lagos or Europe."
 ---
 
 Pxxl Storage gives you buckets that work with any S3 client: the AWS CLI, the AWS SDKs, rclone, Laravel's filesystem, Django Storages and so on. Put user uploads, media, exports and backups in a bucket, keep them private or serve them publicly, and manage everything from the dashboard, the CLI or the S3 API.
 
 Buckets are served from **Lagos** by default, which makes them fast across Nigeria and West Africa, or from **Europe** if your users are there.
+
+A bucket holds files, not rows: for structured data, use a [database](/databases/overview). For a one-off public file, the [CDN](#cdn-for-single-files) is quicker than a bucket.
 
 | | |
 | --- | --- |
@@ -14,6 +17,11 @@ Buckets are served from **Lagos** by default, which makes them fast across Niger
 | **Regions** | Lagos (`storage.pxxl.app`, the default) and Europe (`eu.storage.pxxl.app`) |
 | **Features** | Public or private buckets, scoped access keys, versioning, lifecycle rules, bucket policies, CORS |
 | **Largest object** | 5 GB in one upload; larger with multipart |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- To create buckets over the S3 API, an [account key](/storage/s3-api#access-keys).
 
 ## Plans and limits
 
@@ -80,7 +88,7 @@ Above that, storage is billed per GB-month and traffic per GB, on a monthly invo
 | **Lagos, Nigeria** (`africa`) | `https://storage.pxxl.app` | Users in Nigeria and West Africa. The default. |
 | **Europe** (`europe`) | `https://eu.storage.pxxl.app` | Users and apps in Europe. |
 
-The region decides which endpoint is recommended for the bucket and where its files are cached close to users. Every endpoint accepts every bucket, so a client pointed at the "wrong" one still works, just slower. You can move a bucket with `PUT /storage/buckets/{id}/settings/region` and `{"region":"europe"}`; objects don't need to be copied.
+The region decides which endpoint is recommended for the bucket and where its files are cached close to users. Every endpoint accepts every bucket, so a client pointed at the "wrong" one still works, only slower. You can move a bucket with `PUT /storage/buckets/{id}/settings/region` and `{"region":"europe"}`; objects don't need to be copied.
 
 ## Upload and serve files
 
@@ -135,7 +143,14 @@ await s3.send(new PutObjectCommand({
 
 ## Delete a bucket
 
-Empty it first: a bucket with objects (or, with versioning, older versions) can't be deleted. Then use **Settings > Danger zone**, or `pxxl storage delete <bucket-id>`.
+<Steps>
+  <Step title="Empty it">
+    A bucket with objects (or, with versioning, older versions) can't be deleted. Delete them first.
+  </Step>
+  <Step title="Delete it">
+    Use **Settings > Danger zone**, or `pxxl storage delete <bucket-id>`.
+  </Step>
+</Steps>
 
 ## CDN for single files
 
@@ -149,13 +164,13 @@ pxxl cdn list
 
 Files go up to 100 MB. See [SDK: CDN and storage](/integrations/sdk/cdn-storage).
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="S3 API and keys" icon="key" href="/storage/s3-api">
-    Endpoints, access keys, presigned URLs and code for every language.
-  </Card>
-  <Card title="Bucket settings" icon="sliders" href="/storage/bucket-settings">
-    Versioning, lifecycle rules, policies and CORS.
-  </Card>
-</CardGroup>
+- **A bucket won't delete.** It still has objects, or older versions if versioning is on. Delete them all first.
+- **A public URL doesn't open.** The bucket is private, or the object isn't public. Make it public in **Settings > Visibility**, or share the file with a [presigned URL](/storage/s3-api#presigned-urls).
+- **Files load slowly.** The client may be using the other region's endpoint. It still works, but use the endpoint of the bucket's region.
+
+## Next steps
+
+- [Connect with the S3 API](/storage/s3-api), for access keys, presigned URLs and code for every language.
+- [Configure a bucket](/storage/bucket-settings), for versioning, lifecycle rules, policies and CORS.

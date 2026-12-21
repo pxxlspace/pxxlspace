@@ -1,13 +1,18 @@
 ---
 title: "Deployment sources"
-description: "Deploy from GitHub, GitLab, a zip upload, another host, WordPress, a Docker image, a Dockerfile, a One Click app or the CLI."
+sidebarTitle: "Choose a source"
+description: "Pick where your code comes from: GitHub, GitLab, a zip upload, another host, WordPress, a Docker image, a Dockerfile, a One Click app or the CLI."
 ---
 
 Open **Deploy** in the dashboard and pick where your code comes from. Whichever you pick, the code goes through the same [build pipeline](/deploy/builds) and ends up as a project with the same settings, logs and domains.
 
+The source only decides how code reaches Pxxl and whether a push deploys it. How the code is then built is on [How builds work](/deploy/builds).
+
 <Frame>
   <img src="/images/deploy/deploy-sources.jpeg" alt="The Pxxl Deploy page with the sources: GitHub, GitLab, Pxxl Drop, Import projects, WordPress, Docker image, Dockerfile and One Click." />
 </Frame>
+
+## Which one to use
 
 | Source | Use it when | Deploys on push | Plan |
 | --- | --- | --- | --- |
@@ -39,7 +44,7 @@ Open **Deploy** in the dashboard and pick where your code comes from. Whichever 
   </Step>
 </Steps>
 
-After that:
+After the first deploy:
 
 - **Every push** to the branch starts a deployment. Turn this off in **Settings > Deployments > Auto-deploy**.
 - **Pull requests** get their own [preview deployment](/deploy/previews) on paid plans.
@@ -77,7 +82,18 @@ Choose **Docker image** to run an image you already built, such as `ghcr.io/exam
 - Use a fixed tag or a digest, not `latest`, so a redeploy runs what you expect.
 - To ship a new version, push the new tag and change it in the project, or choose **Redeploy** and **Pull and redeploy** to pull the same tag again.
 
-**Private images.** In the project's **Source** tab, open **Private registry login** and enter the **Registry username** and an **Access token** that can read packages, such as a GitHub token with `read:packages`. Pxxl uses it on the next pull. The token is stored encrypted.
+### Pull a private image
+
+<Steps>
+  <Step title="Open the registry login">
+    In the project's **Source** tab, open **Private registry login**.
+  </Step>
+  <Step title="Enter the credentials">
+    Enter the **Registry username** and an **Access token** that can read packages, such as a GitHub token with `read:packages`.
+  </Step>
+</Steps>
+
+Pxxl uses it on the next pull. The token is stored encrypted.
 
 ## Dockerfile
 
@@ -104,3 +120,9 @@ The CLI zips the folder, uploads it and follows the build. Deploying with an API
 ## Monorepos
 
 Set the **Working directory** (base directory) to the folder of the app you want, such as `apps/web`. For several apps from one repository, see [Monorepos and multiple services](/deploy/monorepos).
+
+## Next steps
+
+- [Quickstart](/quickstart), for each part of the GitHub setup form.
+- [Preview deployments](/deploy/previews), for a live URL on every GitHub pull request.
+- [Migrate to Pxxl](/migrate/overview), for step-by-step guides from Vercel, Netlify, Render and Railway.

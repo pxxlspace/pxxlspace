@@ -1,9 +1,12 @@
 ---
-title: "Qdrant"
-description: "Run a managed Qdrant vector database for semantic search, RAG and recommendations, with an API key, HTTPS and backups."
+title: "Run a Qdrant database for vector search"
+sidebarTitle: "Run Qdrant"
+description: "Create a managed Qdrant vector database for semantic search, RAG and recommendations, and connect to it with an API key over HTTPS."
 ---
 
 [Qdrant](https://qdrant.tech) is a vector database. Store embeddings from your AI model with a payload, then search for the nearest ones. Use it for semantic search, retrieval-augmented generation (RAG), recommendations and deduplication.
+
+It's a separate engine, not a PostgreSQL extension: it has its own API and an API key instead of a username and password.
 
 | | |
 | --- | --- |
@@ -15,6 +18,10 @@ description: "Run a managed Qdrant vector database for semantic search, RAG and 
 <Tip>
 If your app already uses PostgreSQL and you have fewer than a few million vectors, [PostgreSQL with pgvector](/databases/overview#engines) keeps everything in one database. Choose Qdrant for large collections, payload filtering at scale, or when you want a dedicated vector store.
 </Tip>
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan, with room for one more database.
 
 ## Create a Qdrant database
 
@@ -29,7 +36,7 @@ If your app already uses PostgreSQL and you have fewer than a few million vector
   <Step title="Name it and choose access">
     Enter a name. Under **Access**, **Public** lets you connect from anywhere with the API key, over HTTPS. **Private** keeps it reachable only from your Pxxl apps. Turn on **Daily encrypted backups** if you want them from day one, then choose **Create database**.
 
-    <Frame caption="Public is the default; you can switch to Private later.">
+    <Frame caption="Choose Public or Private when you create it; you can switch later.">
       <img src="/images/qdrant/create-details.jpeg" alt="Step 2 of Create Database for Qdrant: database name qdrant-demo, Access set to Public with the note Anyone with the API key can connect from the internet, Daily encrypted backups off, and the Create database button." />
     </Frame>
   </Step>
@@ -51,7 +58,7 @@ If your app already uses PostgreSQL and you have fewer than a few million vector
 
 ## Connect
 
-Check the connection:
+Check the connection, sending the key in the `api-key` header:
 
 ```bash
 curl -H "api-key: $QDRANT_API_KEY" "$QDRANT_URL/collections"
@@ -92,12 +99,10 @@ import { QdrantClient } from "@qdrant/js-client-rest";
 const client = new QdrantClient({ url: process.env.QDRANT_URL, apiKey: process.env.QDRANT_API_KEY });
 ```
 
-- Use the `https://` URL. Plain `http://` gets `Use https:// - this Qdrant endpoint requires TLS.`, so your API key never travels unencrypted.
-- A request without the key gets `401`.
 - The REST API is available. gRPC isn't available yet; the official clients use REST by default.
 - When you link the database to a project and choose **Add connection variables**, Pxxl sets `QDRANT_URL` and `QDRANT_API_KEY` (as a secret).
 
-## Private access
+## Make it private
 
 Like other Pxxl databases, you can make Qdrant [private](/databases/private) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`.
 
@@ -107,6 +112,21 @@ Backups contain a snapshot of every collection. Restoring replaces the collectio
 
 ## Limits
 
-- Each Qdrant database counts towards your plan's databases, like any other engine.
-- It starts with 1 GB of memory. Collections are stored on disk; keep the memory in mind for large in-memory indexes.
-- The API key can't be changed yet. To get a new key, create a new database and restore a backup into it.
+| | |
+| --- | --- |
+| **Databases** | Each Qdrant database counts towards your plan's databases, like any other engine. |
+| **Memory** | It starts with 1 GB. Collections are stored on disk; keep the memory in mind for large in-memory indexes. |
+| **API key** | Can't be changed yet. To get a new key, create a new database and restore a backup into it. |
+| **Protocol** | REST only. gRPC isn't available yet. |
+
+## Troubleshooting
+
+- **`Use https:// - this Qdrant endpoint requires TLS.`** You used a plain `http://` URL. Use the `https://` URL, so your API key never travels unencrypted.
+- **`401` on every request.** The request has no API key. Send it in the `api-key` header.
+- **The API key leaked.** It can't be changed yet. Create a new database and restore a backup into it.
+
+## Next steps
+
+- [Back up and restore](/databases/backups), for daily snapshots of your collections.
+- [Make a database private](/databases/private), so only your apps reach it.
+- [Create a database](/databases/overview#engines), to compare Qdrant with PostgreSQL and pgvector.

@@ -55,7 +55,7 @@
           {
             "group": "Get started",
             "pages": [
-              "introduction",
+              "index",
               "quickstart",
               "get-started/cli"
             ],
@@ -752,6 +752,10 @@
     {
       "source": "/projects/log-drains",
       "destination": "/observability/log-drains"
+    },
+    {
+      "source": "/introduction",
+      "destination": "/"
     }
   ],
   "fonts": {

@@ -1,21 +1,38 @@
 ---
 title: "Domain settings, SSL and monitoring"
-sidebarTitle: "Settings, SSL and monitoring"
-description: "Per-domain HTTPS, WebSockets, headers, access rules, rate limits and maintenance at the Pxxl edge, plus how certificates work and what the Monitoring tab shows."
+sidebarTitle: "Configure a domain"
+description: "Set HTTPS, WebSockets, headers, access rules, rate limits and maintenance for one domain, and see how its certificate and Monitoring tab work."
 ---
 
 Every request to your domain passes through the Pxxl edge before it reaches your app. The edge terminates HTTPS with a certificate Pxxl issued for the domain, then applies the rules you set. Rules run at the edge, so blocked or rate-limited requests never cost your app anything.
 
-There are two places to set edge rules:
+This page covers one domain's own settings. Rules for every domain of a project live in the project's **Networking** tab instead:
 
 | Where | Applies to | Use it for |
 | --- | --- | --- |
 | Project **Networking** | Every domain of the project, including ones you add later. | Most rules. See [Project networking](/networking/edge-settings). |
 | Domain **Settings** | That one domain. | A rule only one domain needs, such as a stricter rate limit on `api.example.com`. |
 
-This page covers the domain's own settings. Open **Domains**, click the domain, then **Settings**. The edge settings need a paid plan; on Free they show "Available on paid plans".
+## Prerequisites
 
-## Settings sections
+- A paid plan for the edge settings. On Free they show "Available on paid plans".
+- Plus or above for the **Monitoring** tab.
+
+## Change a domain's settings
+
+<Steps>
+  <Step title="Open the domain">
+    Open **Domains** and click the domain.
+  </Step>
+  <Step title="Open Settings">
+    Choose **Settings** and change the section you need.
+  </Step>
+  <Step title="Save">
+    Saved changes reach the edge on the next route sync, usually within a minute.
+  </Step>
+</Steps>
+
+## Settings reference
 
 ### Project and route
 
@@ -75,7 +92,9 @@ For domains bought on Pxxl: the registrant, the term, WHOIS privacy and the invo
 
 **Delete** removes a connected domain from your account. Domains bought on Pxxl can't be deleted here; let them expire, or transfer them away.
 
-Saved changes reach the edge on the next route sync, usually within a minute.
+<Tip>
+  Redirects, rewrites and headers that belong to your app's code can also live in [`pxxl.toml`](/reference/pxxl-toml#routing). They deploy and roll back with your code, while domain settings stay with the domain.
+</Tip>
 
 ## SSL certificates
 
@@ -117,17 +136,16 @@ The domain's **Monitoring** tab (Plus and above) shows the traffic that reached 
 
 Charts show **Request Activity** and **Network Transfer** for the last **24h**, **7d** or **30d**, refreshing every 30 seconds. Use it after a DNS change or a deploy to confirm traffic arrives, and after adding a rule to see what it blocks.
 
-<Tip>
-  Redirects, rewrites and headers that belong to your app's code can also live in [`pxxl.toml`](/reference/pxxl-toml#routing). They deploy and roll back with your code, while domain settings stay with the domain.
-</Tip>
+## Troubleshooting
 
-## Where to go next
+- **Visitors get `429 Too Many Requests`.** They're over the domain's rate limit. Check the **Blocked** numbers in **Monitoring** and raise the limit or burst.
+- **Every visitor sees a maintenance response.** **Maintenance mode** is on for the domain. Turn it off under **Reliability**.
+- **The browser shows a certificate warning.** Work through the checks under [SSL certificates](#ssl-certificates) above.
+- **A domain bought on Pxxl has no Delete.** Domains bought on Pxxl can't be deleted; let them expire, or transfer them away.
 
-<CardGroup cols={2}>
-  <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
-    The same rules for every domain of a project.
-  </Card>
-  <Card title="Proxy and security issues" icon="triangle-exclamation" href="/troubleshooting/proxy-security">
-    Fix 403, 429 and redirect loops.
-  </Card>
-</CardGroup>
+More fixes for 403, 429 and redirect loops in [Proxy and security issues](/troubleshooting/proxy-security).
+
+## Next steps
+
+- [Project networking](/networking/edge-settings), for the same rules on every domain of a project.
+- [Proxy and security issues](/troubleshooting/proxy-security), to fix 403, 429 and redirect loops.

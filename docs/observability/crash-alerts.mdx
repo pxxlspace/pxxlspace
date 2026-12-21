@@ -1,9 +1,12 @@
 ---
 title: "Crash alerts"
+sidebarTitle: "Get crash alerts"
 description: "Get an email, a dashboard notice and a webhook event when your live app crashes or runs out of memory."
 ---
 
 When the live deployment of a project crashes or runs out of memory, Pxxl tells you right away: by email, with a notice in the dashboard, and as an event to the project's webhook, Slack and Discord. Every crash also appears on the project's timeline.
+
+Crash alerts are about the app's process. For error rates, slow responses and uptime, see [Alerts and uptime checks](/observability/alerts).
 
 | | |
 | --- | --- |
@@ -20,10 +23,6 @@ Pxxl alerts when the deployment that is serving your app stops without being ask
 - **Out of memory**: your app used all the memory its size allows and was stopped. Choose a larger size in [Scaling](/projects/scaling), or lower its memory use.
 
 A deploy that fails before it goes live sends `deployment.failed` instead. Stopping a project yourself, and old deployments that a new one replaces, don't send crash alerts.
-
-## Crash loops
-
-If your app crashes again and again, you get one alert per hour for each event type, not one per crash. The timeline still lists every crash, so you can see how often it happened.
 
 ## Where alerts go
 
@@ -80,8 +79,14 @@ If the project has a signing secret, the request also carries `X-Pxxl-Timestamp`
 
 Muting stops the email, the dashboard notice and the webhook events for that project. Crashes still appear on the timeline.
 
-## Related
+## Troubleshooting
 
-- [Graceful shutdown](/projects/graceful-shutdown)
-- [Log drains](/observability/log-drains)
-- [Scaling](/projects/scaling)
+- **The app crashed many times but you got one alert.** In a crash loop you get one alert per hour for each event type, not one per crash. The timeline still lists every crash, so you can see how often it happened.
+- **No alert after a failed deploy.** A deploy that fails before it goes live sends `deployment.failed`, not a crash alert.
+- **No alert when you stopped the project.** Stopping a project yourself, and old deployments that a new one replaces, don't send crash alerts.
+
+## Next steps
+
+- [Graceful shutdown](/projects/graceful-shutdown), so your app stops cleanly when Pxxl asks it to.
+- [Scaling](/projects/scaling), to give an app that runs out of memory a larger size.
+- [Log drains](/observability/log-drains), to keep the logs from before a crash.

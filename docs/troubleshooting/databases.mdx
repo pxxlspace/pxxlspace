@@ -1,9 +1,21 @@
 ---
-title: "Database issues"
+title: "Database problems"
+sidebarTitle: "Database problems"
 description: "Fix apps that can't connect to a Pxxl database, access lists, passwords, SSL, limits, and backup or restore errors."
 ---
 
 Pxxl databases are separate from your projects: you create one, then give your app its connection URL. Most problems come from the app not having the URL, the access list blocking a client, or a password that changed. This page goes through each, with the messages you'll see.
+
+## Quick triage
+
+- **The app can't connect at all**: [Your app can't connect](#your-app-cant-connect), then match the client error in [Connection errors from your client](#connection-errors-from-your-client).
+- **A MySQL or MariaDB URL won't parse**: [MySQL and MariaDB URLs](#mysql-and-mariadb-urls).
+- **Some clients connect, others time out**: [Access list](#access-list).
+- **Authentication fails after a reset**: [Passwords](#passwords).
+- **TLS or certificate errors**: [SSL](#ssl).
+- **You can't create a database**: [Limits and plan messages](#limits-and-plan-messages).
+- **A backup or restore fails**: [Backups and restore](#backups-and-restore).
+- **Link, unlink or delete fails**: [Linking and deleting](#linking-and-deleting).
 
 ## Your app can't connect
 
@@ -40,7 +52,9 @@ Pxxl databases are separate from your projects: you create one, then give your a
 
 ### MySQL and MariaDB URLs
 
-Pxxl shows MySQL URLs in the Go driver's format: `mysql://user:pass@tcp(host:3306)/db`. Many libraries and the `mysql` command can't read the `tcp(...)` part. Use the separate **Host**, **Port**, **User**, **Password** and **Database** values instead:
+Pxxl shows MySQL URLs in the Go driver's format: `mysql://user:pass@tcp(host:3306)/db`. Many libraries and the `mysql` command can't read the `tcp(...)` part.
+
+Fix: use the separate **Host**, **Port**, **User**, **Password** and **Database** values instead:
 
 ```bash
 mysql -h <host> -P 3306 -u <user> -p <database>
@@ -56,6 +70,8 @@ Every database is reachable from the internet by default and protected by its pa
 | IPs or CIDR ranges | Only those addresses can connect. |
 | **Allow apps on Pxxl** (on by default) | Your Pxxl projects can connect while the list is on. They share Pxxl's server addresses with other customers, so the password still protects the database. |
 
+Confirm: the card shows your current IP, so you can check whether the machine you're on is listed, and add it.
+
 Messages when you save:
 
 | Message | Fix |
@@ -66,11 +82,11 @@ Messages when you save:
 | `The allowlist could not be applied right now, so nothing changed.` | Try again in a minute. |
 | `Only the listed addresses can connect to this database. It applies when the database starts.` | Saved; the database is stopped, so it applies on start. |
 
-The card shows your current IP, so you can add the machine you're on.
-
 ## Passwords
 
-Reset a password in **Settings > Networking > Reset password** (at least 12 characters). After a reset:
+Reset a password in **Settings > Networking > Reset password** (at least 12 characters).
+
+Fix, after a reset:
 
 1. Update `DATABASE_URL` in every project that uses the database.
 2. Redeploy those projects.
@@ -79,7 +95,12 @@ Databases created before password resets existed show "This database was created
 
 ## SSL
 
-Public connections use TLS. The URLs from Pxxl ask for it (`sslmode=require`, `rediss://`, `tls=true`). If your client fails with a certificate error, update it: the certificate is publicly trusted. MySQL databases can also reject unencrypted connections: turn on SSL enforcement in **Settings > Networking**. The change applies live. Other engines show "Managed SSL enforcement is not available for this database engine yet." and accept both. See [encryption in transit](/databases/connect#encryption-in-transit).
+Public connections use TLS. The URLs from Pxxl ask for it (`sslmode=require`, `rediss://`, `tls=true`).
+
+- **Your client fails with a certificate error.** Update the client: the certificate is publicly trusted.
+- **You want MySQL to reject unencrypted connections.** Turn on SSL enforcement in **Settings > Networking**. The change applies live. Other engines show "Managed SSL enforcement is not available for this database engine yet." and accept both.
+
+See [encryption in transit](/databases/connect#encryption-in-transit).
 
 ## Limits and plan messages
 
@@ -123,3 +144,9 @@ Run schema migrations in the project's **Pre-deploy command** (for example `npx 
 ## Still stuck
 
 See the [Databases](/databases/overview) guide, or contact support from **Settings > Support** with the database ID.
+
+## Next steps
+
+- [Connect a database](/databases/connect), for connection URLs and TLS settings.
+- [Backups](/databases/backups), for schedules, retention and restores.
+- [Deployment failures](/troubleshooting/deployments#pre-deploy-command-failed), when a migration in the pre-deploy command fails.

@@ -1,9 +1,12 @@
 ---
 title: "Volumes"
-description: "Disk space for your app that survives deploys and restarts: add one, back it up, restore it, and what a volume changes about scaling and regions."
+sidebarTitle: "Add a volume"
+description: "Add disk space that survives deploys and restarts, back it up and restore it, and learn what a volume changes about scaling and regions."
 ---
 
 Everything your app writes inside its container is lost on the next deploy. A volume is a folder that keeps its files across deploys, restarts and crashes. Use it for a SQLite database, uploads your app processes, a search index, or any state the app manages on disk.
+
+A volume isn't object storage: for files served to many instances or from the edge, use [Storage](/storage/overview).
 
 | | |
 | --- | --- |
@@ -12,6 +15,11 @@ Everything your app writes inside its container is lost on the next deploy. A vo
 | **Size** | 500 MB reserved per volume |
 | **Projects** | Server apps (Node, Python, Go, PHP, Docker and others). Static sites don't run a container, so they have no volumes. |
 | **Backups** | Automatic, every few hours, kept for your plan's retention |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- A server app. Static sites have no volumes.
 
 ## Add a volume
 
@@ -91,22 +99,21 @@ A volume lives next to the one server that runs your app. That keeps reads and w
   If you need several instances, zero-downtime deploys or another region, keep files in [Storage](/storage/overview) (S3-compatible, served from the edge) and state in a [managed database](/databases/overview). Use a volume for what only one instance writes.
 </Tip>
 
-## Errors you might see
-
-| Message | Cause | Fix |
-| --- | --- | --- |
-| *Upgrade to a paid plan to add volumes.* | The project's workspace is on Free. | Upgrade to Plus or above. |
-| *Your plan includes N persistent volume(s). Upgrade to add another volume.* | All your plan's volumes are in use. | Remove one, or upgrade. |
-| *A volume with that nickname or mount path already exists* | Another volume of this project uses that name or folder. | Pick another name or mount path. |
-| *A deleted volume named X still has its data.* | That name belongs to a deleted volume that can still be restored. | Restore it from **Deleted volumes**, or pick another name. |
-| *Cannot stop the previous deployment that holds the persistent volume* | The old version didn't stop, so the new one couldn't take the volume. | Deploy again. If it keeps failing, contact support with the deployment ID. |
-
 ## Through MCP and the API
 
 The [MCP server](/ai/mcp) has `project_volumes_list`, `project_volume_inspect`, `project_volume_add` and `project_volume_remove`. The API routes are under `/api/v3/projects/{id}/volumes`.
 
-## Related
+## Troubleshooting
 
-- [Scaling](/projects/scaling)
-- [Storage](/storage/overview)
-- [Databases](/databases/overview)
+- **"Upgrade to a paid plan to add volumes."** The project's workspace is on Free. Upgrade to Plus or above.
+- **"Your plan includes N persistent volume(s). Upgrade to add another volume."** All your plan's volumes are in use. Remove one, or upgrade.
+- **"A volume with that nickname or mount path already exists"** Another volume of this project uses that name or folder. Pick another name or mount path.
+- **"A deleted volume named X still has its data."** That name belongs to a deleted volume that can still be restored. Restore it from **Deleted volumes**, or pick another name.
+- **"Cannot stop the previous deployment that holds the persistent volume"** The old version didn't stop, so the new one couldn't take the volume. Deploy again. If it keeps failing, contact support with the deployment ID.
+- **The app's code is missing after adding a volume.** A volume mounted on `/app` hides the files your build put there. Mount it on a folder of its own, such as `/data`.
+
+## Next steps
+
+- [Compute and scaling](/projects/scaling), for CPU, memory and replicas.
+- [Storage](/storage/overview), for files that several instances or regions need.
+- [Databases](/databases/overview), for state that must survive more than one server.

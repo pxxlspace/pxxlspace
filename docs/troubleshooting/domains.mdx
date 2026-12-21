@@ -1,25 +1,31 @@
 ---
-title: "Domain issues"
+title: "Domain problems"
+sidebarTitle: "Domain problems"
 description: "Fix custom domains that show an error page, DNS that won't verify, certificates that don't issue, and domains claimed by another account."
 ---
 
 A custom domain goes through three checks before visitors reach your app: **DNS** must point at Pxxl, the domain must be **connected to a deployed project**, and Pxxl must **issue a certificate** for it. Each problem shows up differently, so start with what you see.
 
-| What you see | Most likely cause | Jump to |
+This page is about getting a domain to serve your app. For requests your domain's proxy settings refuse or change, see [Proxy and security errors](/troubleshooting/proxy-security).
+
+## Quick triage
+
+Check everything at once from your terminal. It reports DNS, ownership, certificate and routing for the domain:
+
+```bash
+pxxl domains check example.com
+```
+
+Then match what you see:
+
+| What you see | Most likely cause | Go to |
 | --- | --- | --- |
 | Browser can't find the site | DNS isn't set or hasn't spread yet | [DNS doesn't verify](#dns-doesnt-verify) |
 | Pxxl page **Domain not connected** | DNS is right, but no project serves the name | [Domain not connected](#domain-not-connected-404) |
 | Pxxl page **Deployment unavailable** or **App connection failed** | The app behind the domain isn't running or is on the wrong port | [503 and 502 pages](#503-and-502-pages) |
 | Certificate warning in the browser | The certificate isn't issued yet | [HTTPS doesn't work](#https-doesnt-work) |
 | An error when you add the domain | The domain is used elsewhere or your plan doesn't allow it | [Errors when adding a domain](#errors-when-adding-a-domain) |
-
-Check everything at once from your terminal:
-
-```bash
-pxxl domains check example.com
-```
-
-It reports DNS, ownership, certificate and routing for the domain.
+| An error when you buy a domain | An order or registrar rule | [Errors when buying a domain](#errors-when-buying-a-domain) |
 
 ## The records Pxxl expects
 
@@ -50,6 +56,10 @@ The project's **Domains** tab shows a status for each domain:
 
 ## DNS doesn't verify
 
+Confirm: the domain stays on **DNS pending**, or the browser can't find the site.
+
+Fix:
+
 <Steps>
   <Step title="Look up what the world sees">
     ```bash
@@ -79,20 +89,26 @@ Prove you own example.com: add a TXT record named _pxxl-challenge.example.com wi
 Pxxl will not route this domain or issue its certificate until the record is found.
 ```
 
-Add the TXT record exactly as shown, then verify again. The card shows **Not found yet** until the record is visible, then **Verified**. You can remove the record afterwards.
+Fix: add the TXT record exactly as shown, then verify again. The card shows **Not found yet** until the record is visible, then **Verified**. You can remove the record afterwards.
 
 ## Domain not connected (404)
+
+Confirm: visitors see this Pxxl page:
 
 ```text
 Domain not connected
 No project is serving example.com on Pxxl yet.
 ```
 
-DNS reaches Pxxl, but no project is attached to this name. Open the project, add the domain in its **Domains** tab (or run `pxxl domains connect example.com --project <id>`), and make sure the project has a successful deployment.
+DNS reaches Pxxl, but no project is attached to this name.
+
+Fix: open the project, add the domain in its **Domains** tab (or run `pxxl domains connect example.com --project <id>`), and make sure the project has a successful deployment.
 
 If you see **No app on this server** instead, the route exists but the app isn't where Pxxl expected. Redeploy the project; contact support if it continues.
 
 ## 503 and 502 pages
+
+Confirm: the page comes from Pxxl and its title is one of these. Requests to `/api/*` paths get the same errors as JSON, for example `{"error":"upstream_connection_failed","status":502,"retryAfter":5}`.
 
 | Page | Meaning | Fix |
 | --- | --- | --- |
@@ -101,17 +117,17 @@ If you see **No app on this server** instead, the route exists but the app isn't
 | **Deployment suspended** (503) | The app isn't accepting traffic. | Restore it from the project, or pay any overdue invoice. |
 | **Monthly bandwidth reached** (503) | Your workspace used its bandwidth for the month. | Pay the bandwidth top-up or upgrade. See [Plans](/account/plans#bandwidth). |
 | **Down for maintenance** (503) | Maintenance mode is on for the domain. | Turn it off in the domain's **Settings > Reliability**. |
-| **App connection failed** / **App refused the connection** (502) | The app is up but not listening on the configured port, or only on `localhost`. | Make the app listen on `0.0.0.0` and the project's port. See [Deployment issues](/troubleshooting/deployments#the-app-doesnt-start). |
+| **App connection failed** / **App refused the connection** (502) | The app is up but not listening on the configured port, or only on `localhost`. | Make the app listen on `0.0.0.0` and the project's port. See [Deployment failures](/troubleshooting/deployments#the-app-doesnt-start). |
 | **Connection was reset** (502) | The app closed the connection before finishing its response. | Check the app's logs for crashes during that request. |
 | **App timed out** (504) | The app took too long to answer. | Speed up the endpoint, or move slow work to a background job. |
 
-Requests to `/api/*` paths get the same errors as JSON, for example `{"error":"upstream_connection_failed","status":502,"retryAfter":5}`.
-
 ## HTTPS doesn't work
 
-Pxxl issues certificates automatically once DNS points at it and the domain is routed. To check or retry, open the domain's menu in the project's **Domains** tab and choose **Refresh SSL**. You'll get one of these:
+Pxxl issues certificates automatically once DNS points at it and the domain is routed.
 
-| Result | What to do |
+Confirm: open the domain's menu in the project's **Domains** tab and choose **Refresh SSL**. You'll get one of these:
+
+| Result | Fix |
 | --- | --- |
 | **SSL is active** | Nothing. Clear your browser cache if it still warns. |
 | **Certificate requested** | Issuance has started. Check again in a few minutes. |
@@ -138,7 +154,7 @@ For wildcard domains, the **Certificate** tab lists each check and what it's wai
 | `Domain changed while it was being verified. Please try again.` | Retry. |
 | `This domain has been flagged and all management actions are locked.` | Contact support. |
 
-## Buying a domain
+## Errors when buying a domain
 
 | Message | Meaning |
 | --- | --- |
@@ -150,3 +166,9 @@ For wildcard domains, the **Certificate** tab lists each check and what it's wai
 ## Still stuck
 
 Run `pxxl domains check example.com` and send its output with the domain name to support from **Settings > Support**.
+
+## Next steps
+
+- [Connect a domain](/domains/connect), to set a domain up from the start.
+- [DNS](/domains/dns), to let Pxxl manage the records for you.
+- [Proxy and security errors](/troubleshooting/proxy-security), for requests refused at the edge.

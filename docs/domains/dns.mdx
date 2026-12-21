@@ -1,16 +1,23 @@
 ---
 title: "DNS records and nameservers"
-description: "Manage a domain's DNS records on Pxxl, roll back a change, and choose who answers DNS for the domain."
+sidebarTitle: "Manage DNS records"
+description: "Add and edit a domain's DNS records on Pxxl, undo or roll back a change, and choose who answers DNS for the domain."
 ---
 
-DNS tells the internet where a domain's website, email and services live. For domains bought on or transferred to Pxxl, **Pxxl DNS** answers for the domain and you manage every record in the dashboard. For domains connected from another registrar, DNS stays with your provider and you only add the record Pxxl needs (see [Connect a domain](/domains/connect)).
+DNS tells the internet where a domain's website, email and services live. For domains bought on or transferred to Pxxl, **Pxxl DNS** answers for the domain and you manage every record in the dashboard.
+
+For domains connected from another registrar, DNS stays with your provider and you only add the record Pxxl needs there. See [Connect a domain](/domains/connect).
 
 | Your domain | Who runs DNS | Where you edit records |
 | --- | --- | --- |
 | Bought on or transferred to Pxxl | Pxxl DNS (default), or nameservers you choose | The domain's **DNS** tab |
 | Connected from another registrar | Your DNS provider | At your provider |
 
-## The DNS tab
+## Prerequisites
+
+- A domain bought on or transferred to Pxxl, with **Pxxl DNS** as its nameservers.
+
+## Open the DNS tab
 
 Open **Domains**, click the domain, then **DNS**.
 
@@ -40,6 +47,8 @@ Each record shows its type, name, value and TTL, with **Edit** and **Delete**.
   </Step>
 </Steps>
 
+The record that points a name at a Pxxl project is added for you when you connect the domain or create a [subdomain](/domains/buy#subdomains). You only need to add records for other services.
+
 ### Record types
 
 | Type | Use it for | Example value |
@@ -51,11 +60,9 @@ Each record shows its type, name, value and TTL, with **Edit** and **Delete**.
 | `MX` | Where email for the domain is delivered. | `aspmx.l.google.com` |
 | `NS` | Hand a subdomain to other nameservers. | `ns1.other-dns.com` |
 
-A record that points a name at a Pxxl project is added for you when you connect the domain or create a [subdomain](/domains/buy#subdomains). You only need to add records for other services.
+## Common records
 
-## Examples
-
-### Email with Google Workspace
+### Set up email with Google Workspace
 
 ```text
 Type  Name               Value                                      Priority
@@ -104,9 +111,18 @@ Pxxl compares every change with the records already live before it saves anythin
 
 To see what a change would do without saving it, `POST /domains/my/<domain-id>/dns-records/preview` with the record and an `action` (`create`, `update`, `delete` or `rollback`). The answer lists the records added, removed and changed.
 
-## DNS changelog and rollback
+## Roll back a change
 
-Every change to a domain's records is saved in the **DNS Changelog** under the records, with the record count before and after. If a change breaks something, choose **Rollback** on it to put the records back as they were before that change. A rollback goes through the same safety checks, so rolling back a large change asks you to confirm. **Refresh** reloads the list.
+Every change to a domain's records is saved in the **DNS Changelog** under the records, with the record count before and after.
+
+<Steps>
+  <Step title="Find the change">
+    In the **DNS Changelog**, find the change that broke something. **Refresh** reloads the list.
+  </Step>
+  <Step title="Choose Rollback">
+    Choose **Rollback** on it. The records go back to how they were before that change. A rollback goes through the same safety checks, so rolling back a large change asks you to confirm.
+  </Step>
+</Steps>
 
 <Frame>
   <img src="/images/domains/dns-rollback-undo-bar.jpeg" alt="After a confirmed rollback, the green bar reads “DNS saved: 5 removed”, lists the five CNAME records the rollback took out, and offers Undo to put them back." />
@@ -128,7 +144,7 @@ Nameservers decide who answers DNS for the domain. Open the domain, then **Names
 
 Nameserver changes can take up to 24–48 hours to reach every resolver, because registries and resolvers cache them.
 
-From the CLI:
+## Manage DNS from the CLI
 
 ```bash
 pxxl domains records <domain-id>                                   # list records
@@ -146,15 +162,14 @@ dig example.com NS +short
 dig _dmarc.example.com TXT +short
 ```
 
-If `dig` returns an old value, the previous answer is still cached. Wait for the TTL to expire.
+## Troubleshooting
 
-## Where to go next
+- **`dig` returns an old value.** The previous answer is still cached. Wait for the TTL to expire.
+- **Records you edit in the DNS tab have no effect.** The domain uses custom nameservers, so the Pxxl **DNS** tab isn't used. Manage records at that provider, or choose **Switch to Pxxl DNS**.
+- **Email or verification stopped after switching to Pxxl DNS.** Pxxl doesn't copy records from your other provider. Recreate them in the **DNS** tab.
+- **A nameserver change hasn't shown up.** Registries and resolvers cache nameservers for up to 24–48 hours.
 
-<CardGroup cols={2}>
-  <Card title="Connect a domain" icon="link" href="/domains/connect">
-    Records for domains on another provider.
-  </Card>
-  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
-    Serve every subdomain from one project.
-  </Card>
-</CardGroup>
+## Next steps
+
+- [Connect a domain](/domains/connect), for records on a domain at another provider.
+- [Wildcard domains](/domains/wildcards), to serve every subdomain from one project.
