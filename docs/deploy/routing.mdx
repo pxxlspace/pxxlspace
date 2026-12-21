@@ -18,7 +18,7 @@ For each request, the edge goes through these steps in order:
 5. **SPA fallback**, if on.
 6. **Static files** and your app.
 
-Within each list, more specific (longer) sources match first. A file that exists, such as `/favicon.ico`, wins over a rewrite with parameters. A project can have up to **64 rules** in total.
+Within each list, more specific (longer) sources match first. A file that exists, such as `/favicon.ico`, wins over a rewrite with parameters. A project can have up to **2,048 rules** in total, the same as Vercel, and up to 256 KiB of routing. Rules with long conditions reach the size limit sooner; the build error says how to shrink them.
 
 ### Path patterns
 

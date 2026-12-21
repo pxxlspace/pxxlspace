@@ -246,7 +246,7 @@ missing = [{ type = "query", key = "stay" }]
 5. SPA fallback
 6. Static files
 
-Within each list, more specific (longer) sources match first. Real files like `/favicon.ico` and `/assets/app.js` win over parameter rewrites. Up to 64 rules in total.
+Within each list, more specific (longer) sources match first. Real files like `/favicon.ico` and `/assets/app.js` win over parameter rewrites. Up to 2,048 rules in total, and up to 256 KiB of routing (see [Routing](/deploy/routing)).
 
 If you also have a `vercel.json` with routing, the deploy fails. Keep routing in one file.
 
