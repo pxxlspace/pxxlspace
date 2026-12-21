@@ -104,22 +104,6 @@
             "icon": "folder"
           },
           {
-            "group": "Observability",
-            "icon": "chart-line",
-            "pages": [
-              "observability/overview",
-              "observability/logs",
-              "observability/app-logs",
-              "observability/log-drains",
-              "observability/traces",
-              "observability/web-analytics",
-              "observability/speed-insights",
-              "observability/monitoring",
-              "observability/alerts",
-              "observability/crash-alerts"
-            ]
-          },
-          {
             "group": "Domains",
             "pages": [
               "domains/overview",
@@ -251,6 +235,51 @@
               "troubleshooting/oauth"
             ],
             "icon": "life-ring"
+          }
+        ]
+      },
+      {
+        "tab": "Observability",
+        "groups": [
+          {
+            "group": "Get started",
+            "icon": "chart-line",
+            "pages": [
+              "observability/overview"
+            ]
+          },
+          {
+            "group": "Logs",
+            "icon": "scroll",
+            "pages": [
+              "observability/logs",
+              "observability/app-logs",
+              "observability/log-drains"
+            ]
+          },
+          {
+            "group": "Tracing",
+            "icon": "diagram-project",
+            "pages": [
+              "observability/traces"
+            ]
+          },
+          {
+            "group": "Analytics",
+            "icon": "chart-simple",
+            "pages": [
+              "observability/web-analytics",
+              "observability/speed-insights"
+            ]
+          },
+          {
+            "group": "Monitoring and alerts",
+            "icon": "bell",
+            "pages": [
+              "observability/monitoring",
+              "observability/alerts",
+              "observability/crash-alerts"
+            ]
           }
         ]
       },

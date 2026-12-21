@@ -26,20 +26,44 @@ Speed insights measures your site from your visitors' browsers: which pages they
 
     Single-page apps need nothing more: route changes count as page views.
   </Step>
+  <Step title="Visit your site">
+    Open a few pages of your site. Visits show up on the Speed insights page within a minute.
+  </Step>
 </Steps>
 
 Only visits on the project's own domains (its Pxxl address and custom domains) are counted. The same script on another site records nothing.
 
-<Frame caption="Speed insights with a range switch and the Page views and Visitors counts.">
-  <img src="/images/observability/speed-insights.jpeg" alt="Speed insights page with 24h, 7d, 30d and 90d range buttons, a Turn off button, and Page views and Visitors cards." />
+## Check it's working
+
+Open your site, then your browser's developer tools (**F12**, or **Cmd+Option+I** on a Mac), and choose the **Network** tab. Filter by `insights` and reload the page. You should see:
+
+| Request | Status | Sent when |
+| --- | --- | --- |
+| `GET /api/v3/insights/script.js` | 200 | The page loads |
+| `POST /api/v3/insights/collect` | 204 | The page view, right after load |
+| `POST /api/v3/insights/collect` | 204 | The Web Vitals, when you leave the page or switch tabs |
+
+Turn on **Preserve log** (**Keep log** in some browsers) and open another page to see the Web Vitals request from the page you left.
+
+<Frame caption="The script loads, then each collect request is accepted with 204.">
+  <img src="/images/observability/speed-insights/network.jpeg" alt="A site next to the browser's Network tab filtered by insights, listing script.js with status 200 and two collect requests with status 204." />
 </Frame>
+
+Select a `collect` request and open **Payload** to see exactly what was sent. A page view carries the page address (`u`), the page the visitor came from (`r`) and `t: "pageview"`. Nothing else about the visitor is sent.
+
+<Frame caption="A page view: the page, where the visitor came from, and nothing else.">
+  <img src="/images/observability/speed-insights/payload.jpeg" alt="The Payload tab of a collect request showing t pageview, r set to the site's home page, and u set to the about page." />
+</Frame>
+
+If there's no `collect` request, check the tag is inside `<head>` on that page and the site was redeployed. If `collect` is there but nothing shows on the Speed insights page, check that Speed insights is turned on for this project and that you're visiting one of its own domains.
 
 ## Read the page
 
-- **Page views** and **Visitors** for the range you pick (24 hours to 90 days).
-- **LCP** and **INP** at the 75th percentile, rated **Good**, **Needs work** or **Poor** with Google's thresholds.
-- **Core Web Vitals**: all five vitals, and LCP, INP and CLS for your busiest routes, so you can see which page is slow.
-- **Top pages**, **Referrers**, **Countries** and **Devices**.
+Pick a range from 24 hours to 90 days. The top row shows **Page views**, **Visitors** (counted per day, without cookies), and **LCP** and **INP** at the 75th percentile, rated **Good**, **Needs work** or **Poor** with Google's thresholds.
+
+**Core Web Vitals** lists all five vitals, then LCP, INP and CLS for your busiest routes, so you can see which page is slow.
+
+**Top pages**, **Referrers**, **Countries** and **Devices** show where visits come from.
 
 The 75th percentile means three in four page loads were at least this fast. It's the number Google uses for search ranking.
 
