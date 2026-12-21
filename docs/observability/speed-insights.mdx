@@ -1,0 +1,105 @@
+---
+title: "Speed insights"
+description: "Page views and Core Web Vitals from real visitors, with one script tag, no cookies and no consent banner."
+---
+
+Speed insights measures your site from your visitors' browsers: which pages they open, where they come from, and how fast each page loads for them. It complements [Web Analytics](/observability/web-analytics), which counts requests at the Pxxl edge.
+
+| | |
+| --- | --- |
+| **Plans** | Paid plans |
+| **Kept** | 90 days |
+| **Measures** | Page views, daily visitors, top pages, referrers, countries, devices, and the Core Web Vitals LCP, INP, CLS, FCP and TTFB |
+
+## Turn it on
+
+<Steps>
+  <Step title="Open Speed insights">
+    Open the project, then **Observability > Speed insights**, and choose **Turn on**. On the Free plan you'll see **Upgrade to use Speed Insights** instead.
+
+    <Frame>
+      <img src="/images/observability/speed-insights/turn-on.jpeg" alt="The Speed insights script tag with a Copy button, and a Turn on button." />
+    </Frame>
+  </Step>
+  <Step title="Add the script">
+    Copy the tag shown on the page into the `<head>` of every page, then redeploy:
+
+    ```html
+    <script defer src="https://server.pxxl.app/api/v3/insights/script.js"></script>
+    ```
+
+    Single-page apps need nothing more: route changes count as page views.
+  </Step>
+  <Step title="Visit your site">
+    Open a few pages of your site. Visits show up on the Speed insights page within a minute.
+  </Step>
+</Steps>
+
+Only visits on the project's own domains (its Pxxl address and custom domains) are counted. The same script on another site records nothing.
+
+## Check it's working
+
+Open your site, then your browser's developer tools (**F12**, or **Cmd+Option+I** on a Mac), and choose the **Network** tab. Filter by `insights` and reload the page. You should see:
+
+| Request | Status | Sent when |
+| --- | --- | --- |
+| `GET /api/v3/insights/script.js` | 200 | The page loads |
+| `POST /api/v3/insights/collect` | 204 | The page view, right after load |
+| `POST /api/v3/insights/collect` | 204 | The Web Vitals, when you leave the page or switch tabs |
+
+Turn on **Preserve log** (**Keep log** in some browsers) and open another page to see the Web Vitals request from the page you left.
+
+<Frame caption="The script loads, then each collect request is accepted with 204.">
+  <img src="/images/observability/speed-insights/network.jpeg" alt="A site next to the browser's Network tab filtered by insights, listing script.js with status 200 and two collect requests with status 204." />
+</Frame>
+
+Select a `collect` request and open **Payload** to see exactly what was sent. A page view carries the page address (`u`), the page the visitor came from (`r`) and `t: "pageview"`. Nothing else about the visitor is sent.
+
+<Frame caption="A page view: the page, where the visitor came from, and nothing else.">
+  <img src="/images/observability/speed-insights/payload.jpeg" alt="The Payload tab of a collect request showing t pageview, r set to the site's home page, and u set to the about page." />
+</Frame>
+
+If there's no `collect` request, check the tag is inside `<head>` on that page and the site was redeployed. If `collect` is there but nothing shows on the Speed insights page, check that Speed insights is turned on for this project and that you're visiting one of its own domains.
+
+## Read the page
+
+Pick a range from 24 hours to 90 days. The top row shows **Page views**, **Visitors** (counted per day, without cookies), and **LCP** and **INP** at the 75th percentile, rated **Good**, **Needs work** or **Poor** with Google's thresholds.
+
+<Frame>
+  <img src="/images/observability/speed-insights/overview.jpeg" alt="Cards for Page views, Visitors counted per day without cookies, LCP at the 75th percentile of 416 ms rated Good, and INP at the 75th percentile of 70 ms rated Good." />
+</Frame>
+
+**Core Web Vitals** lists all five vitals, then LCP, INP and CLS for your busiest routes, so you can see which page is slow.
+
+<Frame caption="One route is slow: its LCP is red while the others are green.">
+  <img src="/images/observability/speed-insights/core-web-vitals.jpeg" alt="Core Web Vitals card with LCP, INP, FCP and TTFB at the 75th percentile, and a routes table where the home page has a red 4.89 s LCP and two other pages are green." />
+</Frame>
+
+**Top pages**, **Referrers**, **Countries** and **Devices** show where visits come from.
+
+<Frame>
+  <img src="/images/observability/speed-insights/breakdown.jpeg" alt="Top pages listing the home, about and pricing pages with visit counts, Referrers showing only direct visits, Countries, and Devices." />
+</Frame>
+
+The 75th percentile means three in four page loads were at least this fast. It's the number Google uses for search ranking.
+
+| Vital | Good | Poor |
+| --- | --- | --- |
+| LCP (largest content shown) | up to 2.5 s | over 4 s |
+| INP (response to a click or key) | up to 200 ms | over 500 ms |
+| CLS (layout moving) | up to 0.1 | over 0.25 |
+| FCP (first content shown) | up to 1.8 s | over 3 s |
+| TTFB (first byte from the server) | up to 0.8 s | over 1.8 s |
+
+## Privacy
+
+Speed insights is built so you don't need a cookie banner for it:
+
+- The script sets no cookies and writes nothing to the visitor's device (no localStorage or sessionStorage).
+- No IP address is stored. A visitor is counted with a hash of IP address, browser and project made with a random key that changes every day and is deleted after two days, so a person can't be followed from one day to the next or identified.
+- Page addresses are stored without their query string or `#fragment`, which can carry emails or tokens.
+- Bots and crawlers are not counted.
+
+This is anonymous measurement under the Nigeria Data Protection Act and GDPR. Mention it in your privacy policy, for example: "We measure page views and page speed without cookies, using Pxxl Speed insights. No personal data is stored."
+
+To stop collecting, choose **Turn off**. Data already collected expires after 90 days.
