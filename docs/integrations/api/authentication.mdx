@@ -119,14 +119,7 @@ A key created for a team works only inside that team. If you pass a different `t
 
 ## Authentication errors
 
-| Status | Message |
-| --- | --- |
-| `401` | `Pxxl API key or bearer token required` |
-| `401` | `Invalid Pxxl API key` |
-| `403` | `API key is not allowed to access Pxxl deploy` (scope mismatch; the resource name varies) |
-| `403` | `API key permission does not allow this Pxxl deploy operation` (read key on a write route) |
-| `402` | Paid plan required for SDK and CLI access |
-| `401` | `Invalid or expired token` on dashboard-only routes, such as revealing database credentials |
+Each error is explained under [Troubleshooting](#troubleshooting). A request from a key whose owner has no active paid plan gets `402`:
 
 ```json
 {
