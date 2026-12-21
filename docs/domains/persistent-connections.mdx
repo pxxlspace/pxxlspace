@@ -1,5 +1,6 @@
 ---
 title: "Persistent connections"
+sidebarTitle: "Keep WebSockets open"
 description: "Keep WebSockets open around the clock, through deploys and platform updates, on a dedicated WebSocket edge in Europe or Lagos."
 ---
 
@@ -15,6 +16,12 @@ Use it for EV chargers, IoT devices, trackers, live feeds, trading screens, mult
 | **Edges** | **Europe** (France) and **Lagos** (Nigeria) |
 | **Domains** | Custom domains you choose. Pxxl addresses aren't used. |
 | **Projects** | Web services, Dockerfile and image projects. Static sites have no server to keep a connection open. |
+
+## Prerequisites
+
+- A Pro or Enterprise plan.
+- A web service, Dockerfile or image project.
+- A custom domain for your devices to connect to, such as `ws.example.com`. [Wildcard domains](/domains/wildcards) can't be used.
 
 ## Choose an edge
 
@@ -49,7 +56,7 @@ Each domain has its own edge, so one project can serve European devices on `ws.e
 
 The domain shows **Waiting for DNS** until the record is right, usually a few minutes, then **Connected**.
 
-## DNS for each kind of domain
+## Set DNS for the domain
 
 | Your domain | What you do |
 | --- | --- |
@@ -81,11 +88,10 @@ socket.addEventListener("open", () => socket.send(JSON.stringify({ type: "hello"
 socket.addEventListener("close", () => setTimeout(connect, 1000 + Math.random() * 4000));
 ```
 
-Still reconnect with a random delay when a connection closes: networks drop connections, and a random delay stops thousands of devices reconnecting in the same second.
+- **Reconnect with a random delay** when a connection closes. Networks drop connections, and a random delay stops thousands of devices reconnecting in the same second.
+- **Send a small ping every 30 to 60 seconds** from the device or the server, so mobile carriers and home routers don't close an idle connection.
 
-Send a small ping every 30 to 60 seconds from the device or the server, so mobile carriers and home routers don't close an idle connection.
-
-## Usage and history
+## Watch usage and history
 
 | Page | What it shows |
 | --- | --- |
@@ -98,13 +104,14 @@ Pxxl emails you when open connections reach 80% and 100% of your allowance. Past
 
 Turn off **Persistent connections** and the chosen domains go back to the standard edge. WebSockets keep working there, but connections close on deploys and platform updates.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
-    WebSockets, security and access rules.
-  </Card>
-  <Card title="Connect a domain" icon="link" href="/domains/connect">
-    Add the domain your devices use.
-  </Card>
-</CardGroup>
+- **The domain stays on Waiting for DNS.** The record doesn't point at the edge yet. Set the record shown in the dashboard; it usually takes a few minutes.
+- **Connections drop after about 100 seconds of quiet.** The record is proxied (Cloudflare's orange cloud). Set it to **DNS only**.
+- **New connections are refused.** Open connections are past your allowance plus 10%. Wait for some to close or add more connections.
+- **Idle devices disconnect.** Mobile carriers and home routers close idle connections. Send a ping every 30 to 60 seconds.
+
+## Next steps
+
+- [Project networking](/networking/edge-settings), for WebSockets, security and access rules.
+- [Connect a domain](/domains/connect), to add the domain your devices use.

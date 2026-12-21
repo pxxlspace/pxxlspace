@@ -1,9 +1,12 @@
 ---
 title: "Traces (OpenTelemetry)"
+sidebarTitle: "Trace requests"
 description: "Send traces from your app with OpenTelemetry, see them next to your logs for 7 days, and forward them to your own backend."
 ---
 
 Traces show where a slow or failing request spends its time: the handler, each database query, each call to another service. Pxxl accepts OpenTelemetry (OTLP) from your app, keeps a summary of every span for 7 days, and can pass everything on to Honeycomb, Grafana, Datadog or any OTLP backend.
+
+Traces are not request counts or page speed: for those, see [Web analytics](/observability/web-analytics) and [Speed insights](/observability/speed-insights).
 
 | | |
 | --- | --- |
@@ -12,7 +15,12 @@ Traces show where a slow or failing request spends its time: the handler, each d
 | **Protocol** | OTLP/HTTP, protobuf or JSON, gzip allowed, up to 5 MB per export |
 | **Forwarding** | Traces, logs and metrics, passed on unchanged |
 
-## Turn it on
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. Free plans can't turn tracing on.
+- An app you can add an OpenTelemetry SDK to.
+
+## Turn on tracing
 
 <Steps>
   <Step title="Open Traces">
@@ -70,3 +78,15 @@ Pxxl adds `/v1/traces`, `/v1/logs` or `/v1/metrics` to the URL and sends each ex
 - Spans keep up to 32 attributes, each value up to 512 characters, in the Pxxl view. Forwarded exports are untouched.
 - An export over 5 MB (20 MB uncompressed) is refused with `413`.
 - Free plans can't turn tracing on. If a plan ends, exports are refused until you upgrade again.
+
+## Troubleshooting
+
+- **Exports are refused with `413`.** The export is over 5 MB (20 MB uncompressed). Send smaller batches.
+- **Traces stopped after rotating the token.** The old token stops working within a minute. Redeploy so the app gets the new one.
+- **Forwarding fails.** A failed delivery is retried three times over about half a minute, and the last error shows under the **Forward to your OTLP backend** form. Check the URL and headers.
+
+## Next steps
+
+- [Logs](/observability/logs), to read what the app printed during a slow request.
+- [Log drains](/observability/log-drains), to send logs to your own tools.
+- [Alerts and uptime](/observability/alerts), to be told when response times climb.

@@ -1,11 +1,20 @@
 ---
 title: "Servers and tools API"
-description: "Link your own servers, run maintenance, and manage tunnels, webhooks, and checks."
+sidebarTitle: "Servers and tools"
+description: "Link your own servers, run maintenance, and manage tunnels, webhooks, and checks over the API."
 ---
 
-## Servers
+These routes manage [your own servers](/servers/overview) from code: link a server, read its health and metrics, and run actions and operations through its agent. They also cover the developer tools: [tunnels](/tools/tunnels), [webhooks](/tools/webhooks), and HTTP and domain checks.
 
-Manage [your own servers](/servers/overview) from code. These routes need a key scoped to `all`, `servers`, or `byos`. Changes need `read_write`. Servers are on Plus, Pro, and Enterprise; other plans get `402`.
+## Prerequisites
+
+- For servers: a key scoped to `all`, `servers`, or `byos`, on Plus, Pro, or Enterprise. Other plans get `402`.
+- For tools: a key scoped to `all`, `tools`, `tunnels`, or `webhooks`. Webhooks have a free tier. Tunnels need Plus, Pro, or Enterprise.
+- `read_write` permission for changes.
+
+See [Authenticate](/integrations/api/authentication#scopes).
+
+## Servers
 
 Pass `teamId` to work with a team's servers. A team-scoped key only sees its team's servers.
 
@@ -52,7 +61,7 @@ curl --request POST \
 
 Run `installCommand` on the server as root within 30 minutes. The agent links itself, and `state` moves from `pending` to `linked` to `online`. See [install](/servers/install) for details. Reaching your plan's server limit returns `409` with reason `byos_server_limit`.
 
-### Server endpoints
+### Manage servers
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
@@ -72,7 +81,7 @@ Run `installCommand` on the server as root within 30 minutes. The agent links it
 
 Deleting a server with projects on it returns `409` with reason `byos_server_in_use`. Move or delete those projects first.
 
-### Actions and operations
+### Run actions and operations
 
 Actions and operations run on the server through the agent. The server must be online, or you get `409`.
 
@@ -117,13 +126,13 @@ The browser terminal is dashboard-only. See [terminal](/servers/terminal).
 
 ## Tools
 
-[Tunnels](/tools/tunnels), [webhooks](/tools/webhooks), and checks need a key scoped to `all`, `tools`, `tunnels`, or `webhooks`. Changes need `read_write`. Webhooks have a free tier. Tunnels need Plus, Pro, or Enterprise. Plan limits return `402`.
+Plan limits return `402`. Read your limits and usage with:
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
 | `GET` | `/cli/tools/limits` | None | `{ limits, usage, tiers }` |
 
-### Tunnels
+### Create a tunnel
 
 ```bash
 curl --request POST \
@@ -168,7 +177,7 @@ The tunnel `token` is shown once. `commands` holds ready-to-run client commands.
 
 The connect route lets the CLI and SDK open a tunnel with your API key instead of the tunnel token. It takes the tunnel ID or slug.
 
-### Webhooks
+### Capture webhooks
 
 ```bash
 curl --request POST \
@@ -212,7 +221,7 @@ Send requests to `url`. Pxxl stores each one and forwards it to `forwardUrl` whe
 
 Replay sends the stored request to `url`, or to the endpoint's `forwardUrl` when you leave `url` out.
 
-### Checks
+### Run HTTP and domain checks
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
@@ -226,3 +235,18 @@ curl --request POST \
   --header "Content-Type: application/json" \
   --data '{"host":"example.com"}'
 ```
+
+## Troubleshooting
+
+- **`409` with reason `byos_server_limit`.** You reached your plan's server limit.
+- **`409` with reason `byos_server_in_use` on delete.** Projects still run on the server. Move or delete those projects first.
+- **`409` on an action or operation.** The server isn't online. Actions run through the agent.
+- **Install command no longer works.** The link token expires after 30 minutes. Get a new one from `POST /cli/servers/{serverId}/link-token`.
+- **`402` on a tool route.** You hit a plan limit. Check `GET /cli/tools/limits`.
+- **Lost the tunnel token.** The `token` is shown once. Call `rotate` for a new one.
+
+## Next steps
+
+- [Install the server agent](/servers/install), for what `installCommand` does.
+- [Tunnels](/tools/tunnels) and [webhooks](/tools/webhooks), for how the tools behave outside the API.
+- [Authenticate](/integrations/api/authentication#scopes), for the `servers` and `tools` scopes.

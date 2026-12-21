@@ -1,9 +1,12 @@
 ---
 title: "Monorepos and multiple services"
-description: "Deploy several apps from one repository: a web app, an API, a worker, a cron job. Base directories, services, watch paths and limits."
+sidebarTitle: "Deploy a monorepo"
+description: "Deploy one or several apps from one repository: a web app, an API, a worker, a cron job. Base directories, services, watch paths and limits."
 ---
 
-A monorepo can go on Pxxl in three ways:
+A monorepo is one repository with several apps in subfolders. Pxxl can deploy one of them, several as services of one project, or each as its own project. This page covers the repository setup; to choose how the running services relate to each other, see [Multi-service apps](/deploy/multi-service).
+
+## Which one to use
 
 | Setup | Use it when | Plan |
 | --- | --- | --- |
@@ -13,7 +16,7 @@ A monorepo can go on Pxxl in three ways:
 
 ## One app in a subfolder
 
-Set **Base directory** to the app's folder, such as `apps/web`. Pxxl builds only that folder. Or in `pxxl.toml`:
+Set **Base directory** to the app's folder, such as `apps/web`. Pxxl builds only that folder. In the deploy form it's the **Working directory** under **Additional build settings**. Or in `pxxl.toml`:
 
 ```toml
 [build]
@@ -43,7 +46,16 @@ See [Watch paths](/deploy/builds#watch-paths).
 
 Not sure whether to use services or separate projects? See [Multi-service apps](/deploy/multi-service).
 
-Turn on **Multiple Services** under **Additional build settings** when you create the project, or choose **Add all as microservices** when Pxxl detects a monorepo. Each service gets its own folder, commands, port and route, but they share one project, one repository and one deploy history: a push builds and deploys them together.
+Each service gets its own folder, commands, port and route, but they share one project, one repository and one deploy history: a push builds and deploys them together.
+
+<Steps>
+  <Step title="Turn on services">
+    When you create the project, turn on **Multiple Services** under **Additional build settings**, or choose **Add all as microservices** when Pxxl detects a monorepo.
+  </Step>
+  <Step title="Set each service">
+    Fill in the settings below for each service.
+  </Step>
+</Steps>
 
 - **Plus and up.** Free projects have one service.
 - **At most 15 services** per project.
@@ -130,6 +142,13 @@ pxxl domains connect api.example.com --service <service-id> --port 3001
 
 If the apps deploy on different schedules or belong to different teams, make them separate projects with their own base directory. They can still talk privately over [private networking](/networking/private-networking).
 
-<Tip>
-  If a service won't start, check its base directory, port, and start command first. A command that works from the repo root may fail inside the service folder.
-</Tip>
+## Troubleshooting
+
+- **A service won't start.** Check its base directory, port, and start command first. A command that works from the repo root may fail inside the service folder.
+- **Every push deploys every app.** Set [watch paths](#only-deploy-when-your-app-changes) so a push deploys only when it touches that app.
+
+## Next steps
+
+- [Multi-service apps](/deploy/multi-service), to choose between services and separate projects.
+- [Watch paths](/deploy/builds#watch-paths), for the full glob syntax.
+- [Private networking](/networking/private-networking), to call a private service from another one.

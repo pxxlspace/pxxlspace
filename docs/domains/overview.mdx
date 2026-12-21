@@ -1,11 +1,21 @@
 ---
 title: "Domains"
-description: "Give your project its own domain: connect one you already own, buy one on Pxxl, or transfer a registration in. Pxxl handles HTTPS for you."
+sidebarTitle: "How domains work"
+description: "Put your project on its own domain: connect one you own, buy one on Pxxl, or transfer a registration in."
 ---
 
 Every project gets a free Pxxl address when it first deploys. When you're ready to go live, put it on your own domain, such as `example.com` or `app.example.com`. Pxxl routes the domain to your project through its edge and issues and renews the HTTPS certificate for you.
 
-## Three ways to add a domain
+Adding a domain is not the same as moving its registration. You can [connect](/domains/connect) a domain from any registrar and keep it there; a [transfer](/domains/transfers) only changes who you pay each year for it.
+
+| | |
+| --- | --- |
+| **Plans** | All. Your plan sets how many custom domains you can connect; Pxxl addresses don't count. |
+| **Routing** | One domain routes to one project. A project can have many domains. |
+| **HTTPS** | Issued and renewed by Pxxl. |
+| **Wildcards** | [`*.example.com`](/domains/wildcards) on Plus, Pro and Enterprise. |
+
+## Choose how to add a domain
 
 Open **Domains** in the dashboard and choose **Add Domain**. A panel asks what you want to do:
 
@@ -72,13 +82,7 @@ Click a domain to open its page:
 | **Add-ons** | Extra services for the domain, such as WHOIS privacy. | Plus and above |
 | **Settings** | Connected project, HTTPS and WebSockets, headers, access, rate limits, maintenance, registration and transfers. See [Domain settings](/domains/proxy). | Paid plans for edge settings |
 
-## Limits
-
-- Your plan sets how many custom domains your account can connect. Pxxl addresses don't count.
-- One domain routes to one project. A project can have many domains.
-- [Wildcard domains](/domains/wildcards) (`*.example.com`) are on Plus, Pro and Enterprise.
-
-## From the CLI
+## Manage domains from the CLI
 
 ```bash
 pxxl domains list                                  # your domains
@@ -90,19 +94,8 @@ pxxl domains status example.com
 
 See [CLI commands](/cli/commands) for every `domains` subcommand.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Connect a domain" icon="link" href="/domains/connect">
-    Point a domain from another registrar at Pxxl.
-  </Card>
-  <Card title="Buy a domain" icon="cart-shopping" href="/domains/buy">
-    Register a new domain in a few clicks.
-  </Card>
-  <Card title="DNS records" icon="list" href="/domains/dns">
-    Manage records on Pxxl DNS.
-  </Card>
-  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
-    Serve every subdomain from one project.
-  </Card>
-</CardGroup>
+- [Connect a domain](/domains/connect), to point a domain from another registrar at Pxxl.
+- [Buy a domain](/domains/buy), to register a new one in a few clicks.
+- [Domain issues](/troubleshooting/domains), when a domain doesn't load.

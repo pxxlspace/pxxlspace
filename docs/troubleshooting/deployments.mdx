@@ -1,24 +1,36 @@
 ---
-title: "Deployment issues"
+title: "Deployment failures"
+sidebarTitle: "Deployment failures"
 description: "Fix failed builds, apps that don't start, port errors, plan limits, rollbacks and 404s on static sites."
 ---
 
-When a deploy fails, Pxxl stops, keeps the previous version live and tells you why in the deployment's logs. This page lists the messages you'll see, what causes each one and how to fix it.
+When a deploy fails, Pxxl stops, keeps the previous version live and says why in the deployment's logs. This page lists the messages you'll see, what causes each one and how to fix it.
 
-Start by opening the failed deployment in the project's **Deployments** tab, or stream the logs from your terminal:
+For a domain that shows an error page while the deploy itself succeeded, see [Domain problems](/troubleshooting/domains).
+
+## Quick triage
+
+Open the failed deployment in the project's **Deployments** tab, or stream the logs from your terminal:
 
 ```bash
 pxxl logs --build            # the latest build log
 pxxl logs --follow           # the running app's log
 ```
 
-Most failures fall into three stages:
+Then find the stage that failed:
 
-| Stage | What's happening | Where the error shows |
-| --- | --- | --- |
-| **Build** | Installing dependencies and running your build command | Build log, ending with a summary line such as "Your build command failed" |
-| **Start** | Starting the new version and waiting for it to answer on its port | Deploy log, under **Application port diagnostics** |
-| **Go live** | Switching traffic to the new version and watching it | Deploy log; on a crash it rolls back automatically |
+| Stage | What's happening | Where the error shows | Go to |
+| --- | --- | --- | --- |
+| **Build** | Installing dependencies and running your build command | Build log, ending with a summary line such as "Your build command failed" | [The build failed](#the-build-failed) |
+| **Start** | Starting the new version and waiting for it to answer on its port | Deploy log, under **Application port diagnostics** | [The app doesn't start](#the-app-doesnt-start) |
+| **Go live** | Switching traffic to the new version and watching it | Deploy log; on a crash it rolls back automatically | [Rolled back after going live](#rolled-back-after-going-live) |
+
+Other symptoms:
+
+- The deploy is refused before it builds: [A plan limit blocks the deploy](#a-plan-limit-blocks-the-deploy).
+- The **Pre-deploy command** failed: [Pre-deploy command failed](#pre-deploy-command-failed).
+- A rollback doesn't work: [Rollback fails](#rollback-fails).
+- A static site shows 404 or the homepage: [Static site returns 404 or the homepage](#static-site-returns-404-or-the-homepage).
 
 ## Deployment statuses
 
@@ -33,81 +45,105 @@ Most failures fall into three stages:
 | **Failed** | The build or start failed. The previous version keeps serving. |
 | **Cancelled** | You cancelled it, or it ran past the 30-minute build limit. |
 
-## Build failures
+## The build failed
 
-<AccordionGroup>
-  <Accordion title="Installing your dependencies failed (exit code N)">
-    Your package manager's install step exited with an error. The real cause is in the build output just above the summary line. The usual ones:
+Confirm: the build log ends with one of the summary lines below. The real cause is usually in the output just above it.
 
-    - **Lockfile out of date**: `npm ci` needs a `package-lock.json` that matches `package.json`; pnpm reports `ERR_PNPM_OUTDATED_LOCKFILE`. Run the install locally, commit the updated lockfile and redeploy.
-    - **Two lockfiles**: delete the one for the package manager you don't use, or set `packageManager` in `pxxl.toml`.
-    - **A private package**: see [private registries](#private-npm-registries) below.
-    - **Native modules**: add system packages with `[packages] build = ["..."]` in [`pxxl.toml`](/reference/pxxl-toml).
-  </Accordion>
+### Installing your dependencies failed (exit code N)
 
-  <Accordion title="Your build command failed (exit code N)">
-    Your own build script exited with an error: TypeScript errors, a missing environment variable read at build time, or a module that isn't installed. Run the same command locally with a clean install (`rm -rf node_modules && npm ci && npm run build`).
+Your package manager's install step exited with an error.
 
-    Variables your build needs must exist on the project before the deploy starts. Add them in **Environment Variables** and redeploy.
-  </Accordion>
+Fix, by cause:
 
-  <Accordion title="No Node start script or entry file was found">
-    ```text
-    [pxxl] validate -> no Node start script or entry file was found
-    [pxxl] fix      -> add a start script, or one of server.mjs, server.js, index.mjs, index.js, app.mjs, app.js or .output/server/index.mjs
-    ```
+- **Lockfile out of date**: `npm ci` needs a `package-lock.json` that matches `package.json`; pnpm reports `ERR_PNPM_OUTDATED_LOCKFILE`. Run the install locally, commit the updated lockfile and redeploy.
+- **Two lockfiles**: delete the one for the package manager you don't use, or set `packageManager` in `pxxl.toml`.
+- **A private package**: see [Private npm registries](#private-npm-registries) below.
+- **Native modules**: add system packages with `[packages] build = ["..."]` in [`pxxl.toml`](/reference/pxxl-toml).
 
-    Pxxl couldn't tell how to start your server. Add a `start` script to `package.json`, or set the start command in **Settings** or `pxxl.toml`:
+### Your build command failed (exit code N)
 
-    ```toml pxxl.toml
-    [build]
-    startCommand = "node dist/server.js"
-    ```
+Your own build script exited with an error: TypeScript errors, a missing environment variable read at build time, or a module that isn't installed.
 
-    If your project is a static site (Vite, React, plain HTML), deploy it as a static site instead so no start command is needed.
-  </Accordion>
+Confirm: run the same command locally with a clean install (`rm -rf node_modules && npm ci && npm run build`).
 
-  <Accordion title="Start command requires next, but next is not installed">
-    `next` is only in `devDependencies`, or the start command runs in a folder without it. Move `next` to `dependencies`, or use Next.js standalone output and start the built server.
-  </Accordion>
+Fix: variables your build needs must exist on the project before the deploy starts. Add them in **Environment Variables** and redeploy.
 
-  <Accordion title="Missing required environment variable in .npmrc">
-    ```text
-    [pxxl] npmrc    -> missing required environment variable: $NPM_TOKEN
-    [pxxl] fix      -> add it in Project > Environment Variables and redeploy, or write ${NPM_TOKEN?} in .npmrc if it is optional
-    ```
+### No Node start script or entry file was found
 
-    Your `.npmrc` uses a variable the project doesn't have. Add it and redeploy.
-  </Accordion>
+```text
+[pxxl] validate -> no Node start script or entry file was found
+[pxxl] fix      -> add a start script, or one of server.mjs, server.js, index.mjs, index.js, app.mjs, app.js or .output/server/index.mjs
+```
 
-  <Accordion title="Private npm registries">
-    ```text
-    package manager reported an authentication or permission error (401/403)
-    ```
-    The token for your private registry is missing, expired, or can't read that package. Check the token in **Environment Variables** and the scope mapping in `.npmrc`.
+Pxxl couldn't tell how to start your server.
 
-    ```text
-    a package was not found (404)
-    ```
-    Check the package name, version and registry. A private registry can hide packages your token can't access.
-  </Accordion>
+Fix: add a `start` script to `package.json`, or set the start command in **Settings** or `pxxl.toml`:
 
-  <Accordion title="Missing index.html or index.php at upload root">
-    A static or PHP upload has no `index.html` (or `index.php`) at its root. Put it at the root, or set **Output directory** to the folder that contains it.
-  </Accordion>
+```toml pxxl.toml
+[build]
+startCommand = "node dist/server.js"
+```
 
-  <Accordion title="Deployment blocked for security">
-    Pxxl found a dependency with a known critical security issue. Update the affected packages, commit the updated `package.json` and lockfile, and redeploy.
-  </Accordion>
+If your project is a static site (Vite, React, plain HTML), deploy it as a static site instead so no start command is needed.
 
-  <Accordion title="Build exceeded 30 minute timeout">
-    Builds are cancelled after 30 minutes. Speed them up by caching dependencies (keep your lockfile committed), building only the app you deploy in a monorepo (set **Base directory**), and moving slow steps like asset generation out of the build.
-  </Accordion>
+### Start command requires next, but next is not installed
 
-  <Accordion title="The build ran out of memory">
-    Builds have a memory limit that grows with your plan. Signs are `JavaScript heap out of memory` or an exit code of 137. Lower the build's memory use (for example `NODE_OPTIONS=--max-old-space-size=1536`), split the build, or upgrade your plan.
-  </Accordion>
-</AccordionGroup>
+`next` is only in `devDependencies`, or the start command runs in a folder without it.
+
+Fix: move `next` to `dependencies`, or use Next.js standalone output and start the built server.
+
+### Missing required environment variable in .npmrc
+
+```text
+[pxxl] npmrc    -> missing required environment variable: $NPM_TOKEN
+[pxxl] fix      -> add it in Project > Environment Variables and redeploy, or write ${NPM_TOKEN?} in .npmrc if it is optional
+```
+
+Your `.npmrc` uses a variable the project doesn't have.
+
+Fix: add it and redeploy.
+
+### Private npm registries
+
+```text
+package manager reported an authentication or permission error (401/403)
+```
+
+The token for your private registry is missing, expired, or can't read that package.
+
+Fix: check the token in **Environment Variables** and the scope mapping in `.npmrc`.
+
+```text
+a package was not found (404)
+```
+
+Fix: check the package name, version and registry. A private registry can hide packages your token can't access.
+
+### Missing index.html or index.php at upload root
+
+A static or PHP upload has no `index.html` (or `index.php`) at its root.
+
+Fix: put it at the root, or set **Output directory** to the folder that contains it.
+
+### Deployment blocked for security
+
+Pxxl found a dependency with a known critical security issue.
+
+Fix: update the affected packages, commit the updated `package.json` and lockfile, and redeploy.
+
+### Build exceeded 30 minute timeout
+
+Builds are cancelled after 30 minutes.
+
+Fix: speed them up by caching dependencies (keep your lockfile committed), building only the app you deploy in a monorepo (set **Base directory**), and moving slow steps like asset generation out of the build.
+
+### The build ran out of memory
+
+Builds have a memory limit that grows with your plan.
+
+Confirm: the log shows `JavaScript heap out of memory` or an exit code of 137.
+
+Fix: lower the build's memory use (for example `NODE_OPTIONS=--max-old-space-size=1536`), split the build, or upgrade your plan.
 
 ### Dockerfile builds
 
@@ -132,13 +168,15 @@ Pxxl builds Dockerfiles in an isolated builder. A few instructions aren't suppor
 
 ## The app doesn't start
 
-After the build, Pxxl starts the new version and waits up to 5 minutes for it to accept connections on the project's **Port**. If it doesn't, the deploy fails with:
+After the build, Pxxl starts the new version and waits up to 5 minutes for it to accept connections on the project's **Port**.
+
+Confirm: the deploy fails with this message:
 
 ```text
 Container health check failed: the application did not respond on its port before the startup timeout.
 ```
 
-Below it, **Application port diagnostics** says exactly what went wrong:
+Fix: below it, **Application port diagnostics** says exactly what went wrong:
 
 | Diagnosis | Fix |
 | --- | --- |
@@ -167,13 +205,15 @@ pxxl project update --port 8080
 
 ## Rolled back after going live
 
-For 25 seconds after traffic switches, Pxxl watches the new version. If it crashes, traffic goes straight back to the previous version:
+For 25 seconds after traffic switches, Pxxl watches the new version. If it crashes, traffic goes straight back to the previous version. Your users kept getting the previous version the whole time.
+
+Confirm: the deploy log shows a message like this, followed by the first and last 25 lines of the container's log:
 
 ```text
 Rolled back: the new container exited (exit code 1) 8s after traffic switched to it.
 ```
 
-The first and last 25 lines of the container's log follow the message. Fix the crash and redeploy. Your users kept getting the previous version the whole time.
+Fix: fix the crash and redeploy.
 
 If the new version never became ready, you'll see:
 
@@ -185,11 +225,15 @@ Treat it like [the app doesn't start](#the-app-doesnt-start).
 
 ## Pre-deploy command failed
 
-If the project has a **Pre-deploy command** (for example `npm run migrate`) and it exits with an error, the deploy fails and the current version keeps running. Its output is in the deploy log. Fix the command, or the migration it runs, and redeploy.
+If the project has a **Pre-deploy command** (for example `npm run migrate`) and it exits with an error, the deploy fails and the current version keeps running.
 
-## Plan limits
+Confirm: the command's output is in the deploy log.
 
-| Message | What to do |
+Fix: fix the command, or the migration it runs, and redeploy.
+
+## A plan limit blocks the deploy
+
+| Message | Fix |
 | --- | --- |
 | `Build minutes exhausted for this month. You have used X of your Y monthly build minutes.` | Buy a build-minute pack, upgrade, or wait for the monthly reset. See [Plans](/account/plans#add-ons). |
 | `Build artifact storage limit reached for this month.` | Upgrade, or wait for the reset. |
@@ -199,7 +243,7 @@ If the project has a **Pre-deploy command** (for example `npm run migrate`) and 
 | `Sub-project limit reached. A project can have at most N services.` | Split the services into two projects. |
 | `This commit is already building. Wait for it to finish.` | Wait, or cancel the running build. |
 
-## Rollbacks
+## Rollback fails
 
 | Message | Cause and fix |
 | --- | --- |
@@ -213,7 +257,7 @@ Tag releases in Git (`git tag v2.4.1`) so you can always find and rebuild an exa
 
 **Static sites** already fall back for page URLs: a request for `/blog` serves `blog/index.html` if it exists, otherwise your root `index.html`. Only paths with a file extension (like `/logo.png`) return **404 File not found** when the file is missing.
 
-- **Plain HTML site shows the homepage on `/about`**: create `about/index.html`, or turn on clean URLs so `/about` serves `about.html`:
+- **Plain HTML site shows the homepage on `/about`.** Create `about/index.html`, or turn on clean URLs so `/about` serves `about.html`:
 
   ```toml pxxl.toml
   version = 1
@@ -222,7 +266,7 @@ Tag releases in Git (`git tag v2.4.1`) so you can always find and rebuild an exa
   cleanUrls = true
   ```
 
-- **Missing asset**: check the file is in your **Output directory** after the build and the path's case matches (`Logo.png` isn't `logo.png`).
+- **Missing asset.** Check the file is in your **Output directory** after the build and the path's case matches (`Logo.png` isn't `logo.png`).
 
 **Single-page apps served by your own server** (a web service, not a static site) need the fallback turned on:
 
@@ -240,3 +284,9 @@ The fallback skips `/api/*` and asset paths. See [Routing](/deploy/routing).
 - Check [status.pxxl.app](https://status.pxxl.app) for an incident.
 - Ask the [agent](/ai/agent) to diagnose the failed deployment; it reads the logs for you.
 - Contact support from **Settings > Support** with the deployment ID.
+
+## Next steps
+
+- [Logs](/observability/logs), for what your app printed before it failed.
+- [pxxl.toml](/reference/pxxl-toml), to pin build and start commands in your repo.
+- [Routing](/deploy/routing), for redirects, rewrites and SPA fallbacks.

@@ -1,11 +1,17 @@
 ---
-title: "Rollbacks"
-description: "Make an earlier deployment live again in seconds, without a rebuild. How long builds are kept, and how rollback differs from redeploy."
+title: "Roll back a deployment"
+sidebarTitle: "Roll back a deployment"
+description: "Make an earlier deployment live again in seconds, without a rebuild, from the dashboard or the CLI."
 ---
 
 A rollback makes an earlier deployment live again. Pxxl doesn't rebuild anything: it starts the exact build that ran before, from the copy it stored when that deployment went live. So a rollback is fast, and you get back precisely what was running, even if a dependency has changed since.
 
-Rollbacks are on Plus, Pro and Enterprise.
+A rollback is not a redeploy: it doesn't build, and it doesn't undo changes to your data or variables. See [Rollback, rebuild or redeploy?](#rollback-rebuild-or-redeploy) and [What a rollback brings back](#what-a-rollback-brings-back).
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- An earlier deployment whose build hasn't expired. See [How far back you can go](#how-far-back-you-can-go).
 
 ## Roll back from the dashboard
 
@@ -72,3 +78,15 @@ On GitHub, you can also roll back by reverting the bad commit and pushing. That 
 ## Stop auto-deploy after a rollback
 
 A rollback doesn't stop deploys on push. The next push to your branch deploys as normal, so if the bad commit is still on the branch, fix or revert it first. To hold production where it is while you fix it, choose **Pause Auto Deployments** in the project header menu, or turn off **Settings > Deployments > Auto-deploy**.
+
+## Troubleshooting
+
+- **Rollback isn't available on a deployment.** Its build has expired. Use **Rebuild same commit**, which builds that commit again.
+- **The bad version came back after a rollback.** A rollback doesn't stop deploys on push, so the next push deployed the bad commit again. Fix or revert it, or pause auto-deploy first.
+- **The old version fails against the database.** A rollback doesn't re-run migrations. If the newer deployment changed your schema, the old code has to work with it.
+
+## Next steps
+
+- [How builds work](/deploy/builds), for health checks and the pre-deploy command.
+- [Environment variables](/secrets/environment-variables#history-and-rollback), to undo a change to your variables.
+- [CLI commands](/cli/commands#deploy), for `pxxl rollback` and its flags.

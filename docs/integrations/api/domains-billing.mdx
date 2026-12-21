@@ -1,11 +1,18 @@
 ---
 title: "Domains and billing API"
-description: "Search, purchase, route, configure, and pay for domains."
+sidebarTitle: "Domains and billing"
+description: "Search, buy, connect and configure domains, manage DNS, and pay domain invoices over the API."
 ---
 
-Search and catalog routes are public and need no key. Everything under `/cli/` needs a key scoped to `all`, `domain`, or `reselling`. Changes need `read_write`.
+These routes cover a domain from search to payment and routing: check availability, save a registrant contact, create a purchase invoice and pay it, connect a domain to a project, and manage DNS records, nameservers and orders.
 
-## Domain purchase flow
+## Prerequisites
+
+- Search and catalog routes are public and need no key.
+- Everything under `/cli/` needs a key scoped to `all`, `domain`, or `reselling`. See [Authenticate](/integrations/api/authentication#scopes).
+- `read_write` permission for changes.
+
+## How buying a domain works
 
 ```mermaid
 flowchart LR
@@ -325,7 +332,7 @@ curl --request POST \
 
 Point the records in `dnsRecords` at your DNS provider, then call `/cli/domains/checkrecord`. A plan without custom domains returns `403` with code `DOMAIN_LIMIT_EXCEEDED`.
 
-## Connected domain endpoints
+## Manage connected domains
 
 Some routes take the domain's ID (from `domainId` or `/cli/domains`). Others take the hostname. The table says which.
 
@@ -348,7 +355,7 @@ Some routes take the domain's ID (from `domainId` or `/cli/domains`). Others tak
 | `GET` | `/cli/domains/{domainId}/certificate/download` | ID | `teamId?` | Binary certificate |
 | `GET` | `/cli/domains/deploy-options` | | None | Pxxl domains you can deploy to |
 
-## DNS records
+## Manage DNS records
 
 DNS records can be changed only on domains bought through Pxxl that use Pxxl DNS. Changes on other domains return `403` with `DNS records are read-only for this domain`; reads return `409` with `DNS is not managed by Pxxl for this domain`. Paths take the domain ID.
 
@@ -404,11 +411,11 @@ curl --request POST \
 | `POST` | `/cli/domains/{domainId}/nameservers/reset` | None | Default nameservers |
 | `POST` | `/cli/domains/{domainId}/nameservers/verify` | None | Verification result |
 
-## Reseller endpoints
+## Resell domains
 
 Selling domains to your own users? The reseller API at `/api/v3/domain-reseller` takes a reseller key and charges your wallet. See [Domain reseller](/tools/domain-reseller#api).
 
-## Invoice and order endpoints
+## Manage invoices and orders
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -447,3 +454,16 @@ Selling domains to your own users? The reseller API at `/api/v3/domain-reseller`
   "registrations": []
 }
 ```
+
+## Troubleshooting
+
+- **`403` with code `DOMAIN_LIMIT_EXCEEDED`.** Your plan doesn't include custom domains. Upgrade before connecting one.
+- **`403 DNS records are read-only for this domain`.** DNS records can be changed only on domains bought through Pxxl that use Pxxl DNS. Change records at your own DNS provider.
+- **`409 DNS is not managed by Pxxl for this domain`.** Reads have the same rule: the domain isn't on Pxxl DNS.
+- **Price or availability changed at purchase.** Search again immediately before purchase.
+
+## Next steps
+
+- [Projects and deployments](/integrations/api/projects-deployments), to get the `projectId` a domain connects to.
+- [Domain reseller](/tools/domain-reseller#api), to sell domains to your own users.
+- [Response format](/integrations/api/response-patterns), for the older `error: false` response shape these routes use.

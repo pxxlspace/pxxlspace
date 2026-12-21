@@ -1,9 +1,35 @@
 ---
-title: "API authentication"
-description: "Authenticate requests, select a team, and understand key scopes and permissions."
+title: "Authenticate API requests"
+sidebarTitle: "Authenticate"
+description: "Send an API key, pick a team, and choose the scope and permission a key needs."
 ---
 
-Create a key in **Settings > Developer > API keys** (see [account settings](/account/settings)). Keys start with `pxxl_` and are shown once. Send the key from a trusted server.
+Every API request carries a Pxxl API key. The key's scope decides which routes it can call, its permission decides whether it can change anything, and a team key works only inside its team. This page covers the headers, scopes, permissions and the errors you get when one of them doesn't match.
+
+MCP keys are separate. They only work at the [MCP endpoint](/integrations/api/mcp).
+
+## Prerequisites
+
+- A paid plan for most modules. See [API overview](/integrations/api/overview#plans).
+- A key from **Settings > Developer > API keys** (see [account settings](/account/settings)).
+
+## Create a key
+
+<Steps>
+  <Step title="Open API keys">
+    Go to **Settings > Developer > API keys**.
+  </Step>
+  <Step title="Create the key">
+    Use the **Create API Key** form and pick a scope and permission. See [Scopes](#scopes).
+  </Step>
+  <Step title="Copy it">
+    Keys start with `pxxl_` and are shown once. Store it on a trusted server.
+  </Step>
+</Steps>
+
+## Send the key
+
+Send the key from a trusted server.
 
 ```http
 Authorization: Bearer pxxl_your_key
@@ -21,6 +47,10 @@ Accept: application/json
 <ParamField query="teamId" type="string">
   Team to work in, on endpoints that support teams. `team` is accepted as an alias.
 </ParamField>
+
+<Warning>
+  Do not expose API keys in browser code, public repositories, screenshots, logs, or client-side environment variables.
+</Warning>
 
 ## Check the active identity
 
@@ -40,6 +70,8 @@ curl https://server.pxxl.app/api/v3/cli/whoami \
   "teamId": "team_123"
 }
 ```
+
+`/cli/whoami` rejects keys scoped to `sandbox`, `tools`, `servers` or `analytics` with `403`. Check those keys with a call in their own area instead.
 
 ## Identity and usage endpoints
 
@@ -74,10 +106,6 @@ The dashboard's **Create API Key** form offers `all`, `analytics`, `cdn`, `cronj
 | `tools`, `tunnels`, or `webhooks` | [Tunnels, webhooks, and checks](/integrations/api/servers-tools) |
 | `sandbox` | [Sandboxes](/integrations/api/sandboxes) |
 
-MCP keys are separate. They only work at the [MCP endpoint](/integrations/api/mcp).
-
-`/cli/whoami` rejects keys scoped to `sandbox`, `tools`, `servers` or `analytics` with `403`. Check those keys with a call in their own area instead.
-
 ## Permissions
 
 | Permission | Effect |
@@ -85,7 +113,7 @@ MCP keys are separate. They only work at the [MCP endpoint](/integrations/api/mc
 | `read` | `GET` routes and read-only checks such as env diffs |
 | `read_write` | Everything `read` allows, plus changes. Revealing an environment variable value also needs `read_write`. |
 
-## Team-scoped keys
+## Use a team-scoped key
 
 A key created for a team works only inside that team. If you pass a different `teamId`, the API returns `403` with `API key is scoped to a different spaceship`. Plan checks use the team owner's plan.
 
@@ -110,6 +138,17 @@ A key created for a team works only inside that team. If you pass a different `t
 }
 ```
 
-<Warning>
-  Do not expose API keys in browser code, public repositories, screenshots, logs, or client-side environment variables.
-</Warning>
+## Troubleshooting
+
+- **`401 Pxxl API key or bearer token required`.** The request has no key. Send `Authorization: Bearer` or `X-Pxxl-Api-Key`.
+- **`403 API key is not allowed to access ...`.** The key's scope isn't in the route's list. Use a key with the right [scope](#scopes), or an `all` key.
+- **`403 API key permission does not allow this ... operation`.** A `read` key called a write route. Use a `read_write` key.
+- **`403 API key is scoped to a different spaceship`.** A team key was sent with another team's `teamId`. Use a key created for that team.
+- **`402` with `plan_upgrade_required`.** The key owner has no active paid plan. Plan checks on team keys use the team owner's plan.
+- **`401 Invalid or expired token` on a credentials route.** That route is dashboard-only and doesn't accept API keys.
+
+## Next steps
+
+- [Response format](/integrations/api/response-patterns), for success shapes, idempotency and error codes.
+- [Projects and deployments](/integrations/api/projects-deployments), to deploy with your new key.
+- [Analytics and teams](/integrations/api/analytics-teams), to find the `teamId` for team calls.

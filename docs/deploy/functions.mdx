@@ -1,11 +1,17 @@
 ---
-title: "Functions"
-description: "Add API routes to a static site in JavaScript, TypeScript, Go or Python, Vercel-style. File routing, handlers, caching, limits per plan and errors."
+title: "Functions: API routes for static sites"
+sidebarTitle: "Add API routes"
+description: "Add API routes to a static site in JavaScript, TypeScript, Go or Python, Vercel-style: file routing, handlers, caching, limits per plan and errors."
 ---
 
 Functions turn the files in a folder, `api/` by default, into HTTP endpoints next to your static frontend. Pxxl builds them with your site and serves both from one deployment and one domain, so your frontend calls `/api/...` without CORS. Existing Vercel `api/` handlers in JavaScript, TypeScript, Go and Python usually work without changes.
 
 Functions are on every plan, Free included. They run on your project's compute and aren't billed per request.
+
+## Prerequisites
+
+- A static site project. Functions can't be added to a web service.
+- A `pxxl.toml` in your repository to turn them on.
 
 ## When to use Functions
 
@@ -15,7 +21,7 @@ Functions are on every plan, Free included. They run on your project's compute a
 
 Functions are for static sites only. A project with a server entry file, a start command, a server framework or a `Dockerfile` can't have them (`FUNCTIONS_SERVER_CONFLICT`).
 
-## Turn them on
+## Turn Functions on
 
 Functions are off until you enable them in `pxxl.toml`:
 
@@ -207,24 +213,29 @@ The project's **Functions** tab lists your routes with their limits, requests an
 
 Errors inside a handler go to **Live Logs**; callers get a generic error.
 
-## When the deploy fails
-
-Your current deployment stays live. The build log names the problem:
-
-| Error | Meaning |
-| --- | --- |
-| `FUNCTIONS_NO_HANDLERS` | `root` has no handler files. |
-| `FUNCTIONS_SERVER_CONFLICT` | The project is a server app (Express, Next.js, a `Dockerfile`, multiple services...). Functions are for static sites. |
-| `FUNCTIONS_TYPE_LOCKED` | The project was already deployed as a web service. Create a new project for the static site. |
-| `FUNCTIONS_MIXED_LANGUAGES` | Routes are in more than one language. |
-| `FUNCTIONS_ROUTE_LIMIT` | More routes than your plan allows. |
-| `FUNCTION_ROUTE_OVERRIDE_MISSING` | A `[[functions.routes]]` entry names a route that doesn't exist. |
-| `FUNCTION_REWRITE_TARGET_MISSING` | A rewrite points at a function that doesn't exist. |
-| `FUNCTIONS_PLAN_REQUIRED` | Your plan doesn't include Functions. |
-| `FUNCTION_DISCOVERY_RETRY` | Pxxl couldn't list the routes this time. Deploy again. |
-
-Go builds also fail if a route file is in package `main`, has no handler or more than one, or there's no `go.mod`.
-
 ## Coming from Vercel
 
 Keep your `api/` folder and handlers. Add the `[functions]` block above (Go and Python projects with a `vercel.json` don't need it). Move routing from `vercel.json` to `pxxl.toml`, or keep `vercel.json` for routing only. See [Migrate from Vercel](/migrate/vercel).
+
+## Troubleshooting
+
+When a deploy fails, your current deployment stays live and the build log names the problem:
+
+- **`FUNCTIONS_NO_HANDLERS`.** `root` has no handler files.
+- **`FUNCTIONS_SERVER_CONFLICT`.** The project is a server app (Express, Next.js, a `Dockerfile`, multiple services...). Functions are for static sites.
+- **`FUNCTIONS_TYPE_LOCKED`.** The project was already deployed as a web service. Create a new project for the static site.
+- **`FUNCTIONS_MIXED_LANGUAGES`.** Routes are in more than one language.
+- **`FUNCTIONS_ROUTE_LIMIT`.** More routes than your plan allows.
+- **`FUNCTION_ROUTE_OVERRIDE_MISSING`.** A `[[functions.routes]]` entry names a route that doesn't exist.
+- **`FUNCTION_REWRITE_TARGET_MISSING`.** A rewrite points at a function that doesn't exist.
+- **`FUNCTIONS_PLAN_REQUIRED`.** Your plan doesn't include Functions.
+- **`FUNCTION_DISCOVERY_RETRY`.** Pxxl couldn't list the routes this time. Deploy again.
+- **A Go build fails.** A route file is in package `main`, has no handler or more than one, or there's no `go.mod`.
+- **An `api/` folder deploys but no routes appear.** Functions are off until you set `enabled = true` under `[functions]` in `pxxl.toml`. Only a Vercel Go or Python project with a `vercel.json` gets them turned on automatically.
+- **Callers get `413`, `504` or `503`.** A limit was hit: the body is too large, the request timed out, or there are too many requests at once. See [Limits](#limits).
+
+## Next steps
+
+- [Redirects, rewrites and headers](/deploy/routing), to put a function behind a friendly URL.
+- [Environment variables](/secrets/environment-variables), for the secrets your handlers read.
+- [pxxl.toml reference](/reference/pxxl-toml#functions), for every Functions key.

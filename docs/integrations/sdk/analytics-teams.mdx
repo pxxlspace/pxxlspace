@@ -1,9 +1,12 @@
 ---
-title: "Analytics and teams"
+title: "Read traffic and work in a team"
+sidebarTitle: "Traffic and teams"
 description: "Read traffic analytics and scope platform resources to a team."
 ---
 
-## Analytics operations
+Read request, visitor, error, and latency numbers for a project or a domain, list your teams, and scope SDK calls to one team.
+
+## Read traffic
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -69,7 +72,7 @@ Supported timeframes include `24h`, `48h`, `72h`, `7d`, and `30d`.
 }
 ```
 
-## Team operations
+## List teams
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -122,3 +125,8 @@ const jobs = await pxxl.cron.list(); // team_123's cron jobs
 ```
 
 An API key created for a team always works in that team.
+
+## Next steps
+
+- [Authenticate and set a team](/integrations/sdk/authentication), for client options.
+- [Projects and deployments](/integrations/sdk/projects-deployments), for project metrics and logs.

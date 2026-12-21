@@ -1,5 +1,6 @@
 ---
 title: "Jobs"
+sidebarTitle: "Run a one-off command"
 description: "Run a command once in a fresh container of your app: migrations, seed scripts, backfills and one-off maintenance."
 ---
 
@@ -7,13 +8,19 @@ A job runs one command in a new container built from your app's current deployme
 
 Use jobs for work that should run once rather than inside a web request: database migrations, seed scripts, data backfills, sending a batch of emails, or clearing a cache. To run a command on a schedule, create a [command cron job](/cron-jobs#run-a-command-on-a-schedule).
 
+A job isn't an interactive shell: to look around a running instance, open the [terminal](/projects/terminal).
+
 | | |
 | --- | --- |
-| **Plans** | Plus, Pro and Enterprise |
-| **Project** | A running web service, Dockerfile or image project. Static sites have no container to copy. |
-| **Your role** | You can edit the project and view its variables. |
 | **Command** | Run with `/bin/sh -lc`, up to 4,096 characters |
+| **Default timeout** | 10 minutes |
 | **Output kept** | 30 days, up to 20,000 lines per job |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- A running web service, Dockerfile or image project. Static sites have no container to copy.
+- A role that can edit the project and view its variables.
 
 ## Run a command
 
@@ -75,7 +82,7 @@ When a job is stopped, by a timeout or a cancel, Pxxl sends `SIGTERM` and kills 
 | **Longest timeout** | 15 minutes | 1 hour | 6 hours |
 | **Jobs running at once, per project** | 2 | 5 | 20 |
 
-The default timeout is 10 minutes. A job uses the same memory and CPU limits as your app.
+A job uses the same memory and CPU limits as your app.
 
 ## Billing and safety
 
@@ -98,7 +105,7 @@ Files a job writes outside a volume disappear when it finishes. A job doesn't se
   Run migrations that must happen on every deploy as a [pre-deploy command](/projects/settings#build) instead. Use a job for one-off work, or to re-run a step by hand.
 </Tip>
 
-## History
+## See past jobs
 
 The **Jobs** tab lists every job of the project: who started it (dashboard, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
 
@@ -106,23 +113,20 @@ The **Jobs** tab lists every job of the project: who started it (dashboard, API 
   <img src="/images/jobs/job-history.png" alt="The job history with cancelled, timed out, succeeded and failed jobs, started from the dashboard and by cron jobs." />
 </Frame>
 
-## Webhooks
+## Get notified
 
 Add `job.started` to your [account webhook](/account/settings#account-webhooks) to hear when any job starts. Command cron jobs that fail send `cron.failed`.
 
 ## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The Jobs tab isn't there">
-    The project is a static site, or its owner is on the Free plan.
-  </Accordion>
-  <Accordion title="&quot;The project has no running container&quot;">
-    A job copies your running app. Deploy the project, or resume it if it's paused, then run the job again.
-  </Accordion>
-  <Accordion title="&quot;Too many jobs are running&quot;">
-    The project has reached its plan's limit of jobs at once. Wait for one to finish, or cancel one.
-  </Accordion>
-  <Accordion title="Command not found">
-    The command runs in your app's image, from its working directory. Use the same command you would in the [terminal](/projects/terminal), with the full path if it isn't on `PATH`.
-  </Accordion>
-</AccordionGroup>
+- **The Jobs tab isn't there.** The project is a static site, or its owner is on the Free plan.
+- **"The project has no running container".** A job copies your running app. Deploy the project, or resume it if it's paused, then run the job again.
+- **"Too many jobs are running".** The project has reached its plan's limit of jobs at once. Wait for one to finish, or cancel one.
+- **Command not found.** The command runs in your app's image, from its working directory. Use the same command you would in the [terminal](/projects/terminal), with the full path if it isn't on `PATH`.
+- **A script can't finish its current step when the job is stopped.** Your command runs under `/bin/sh -lc`, which doesn't pass `SIGTERM` on. Start it with `exec`, such as `exec node scripts/backfill.js`, and handle `SIGTERM` in it.
+
+## Next steps
+
+- [Cron jobs](/cron-jobs#run-a-command-on-a-schedule), to run a command on a schedule.
+- [Project settings](/projects/settings#build), to run migrations on every deploy with a pre-deploy command.
+- [Terminal](/projects/terminal), to look around a running instance.

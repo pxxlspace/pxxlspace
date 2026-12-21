@@ -1,9 +1,16 @@
 ---
 title: "Projects and deployments API"
-description: "Upload source, create deployments, control projects, and read logs."
+sidebarTitle: "Projects and deployments"
+description: "Upload source, redeploy, control projects, and read deployments and logs over the API."
 ---
 
-Project and deployment routes need a key scoped to `all`, `deploy`, or `project`. Uploading source needs `all` or `deploy` and `read_write` permission.
+These routes deploy code to Pxxl and manage what runs: upload source to create a project or a new deployment, redeploy a commit, restart or pause a project, roll back, and read build and runtime logs. Environment variables have [their own page](/integrations/api/environments).
+
+## Prerequisites
+
+- A key scoped to `all`, `deploy`, or `project`. See [Authenticate](/integrations/api/authentication#scopes).
+- For uploading source: a key scoped to `all` or `deploy` with `read_write` permission.
+- A paid plan. See [Plans](/integrations/api/overview#plans).
 
 ## Deploy source
 
@@ -101,7 +108,7 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
 | `409` | `Domain is already in use` |
 | `503` | Uploads are busy. Retry shortly. |
 
-## Projects
+## List and update projects
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -137,7 +144,7 @@ When you send `projectId`, the response has `projectId`, `deploymentId`, `domain
 
 `PUT /cli/projects/{projectId}` accepts any of `name`, `port`, `language`, `framework`, `projectType`, `baseDirectory`, `branch`, `installCommand`, `buildCommand`, `startCommand`, `nodeVersion`, `pythonVersion`, `goVersion`, `runtimeVersion`, `healthCheckPath`, `healthCheckMethod`, `healthCheckMode`, `healthCheckExpectedStatus`, `limits_cpus`, and `limits_memory`.
 
-## Redeploy
+## Redeploy a project
 
 `commitSha` must be 7 to 40 hex characters. Leave it out to redeploy the latest commit.
 
@@ -163,7 +170,7 @@ curl --request POST \
 
 `POST /projects/{projectId}/redeploy` does the same and accepts keys scoped to `all` or `deploy`.
 
-## Project control
+## Control a project
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
@@ -180,7 +187,7 @@ curl --request POST \
 
 A cache purge needs a stable `id` that you choose, so a retry does not purge twice. Add `deployment_id` to purge only one deployment's cache.
 
-## Deployments and logs
+## Read deployments and logs
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -219,3 +226,18 @@ When cursor reads are on and you pass `afterSequence` or `limit`, the response a
 <Note>
   Build logs for people come from `/cli/deployments/{deploymentId}/build-logs`. The `/logs` route returns the raw stored build log.
 </Note>
+
+## Troubleshooting
+
+- **`400` on deploy source.** No file, more than one file, or a bad name, port, or domain choice. Send exactly one file and check the fields above.
+- **`400` with `type: project_limit_error`.** Your plan does not allow another project. Deploy to an existing `projectId` or upgrade.
+- **`402` with `reason: plan_inactive`.** The plan isn't active.
+- **`409 Domain is already in use`.** Pick another `name` or `domainChoice`.
+- **`503` on upload.** Uploads are busy. Retry shortly.
+- **Build logs come back empty with `isComplete: true`.** The logs are past your plan's retention.
+
+## Next steps
+
+- [Environment variables](/integrations/api/environments), to set configuration before you redeploy.
+- [Domains and billing](/integrations/api/domains-billing), to connect a custom domain to the project.
+- [Response format](/integrations/api/response-patterns), for pagination fields and error codes.

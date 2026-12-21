@@ -1,13 +1,14 @@
 ---
 title: "Deploy with the CLI"
+sidebarTitle: "Deploy with the CLI"
 description: "Install pxxl, sign in, and deploy a folder from your terminal to a live URL."
 ---
 
 This guide deploys a folder on your computer to Pxxl with the `pxxl` CLI. You don't need GitHub or GitLab: the CLI zips the folder, uploads it, and Pxxl builds and runs it the same way it would build a repository. It takes about two minutes.
 
-Use it for side projects and prototypes, for code that isn't in a Git provider, or to ship from a CI job or a coding agent. If your code is on GitHub and you want every push to deploy, follow the [Quickstart](/quickstart) instead.
+Use it for side projects and prototypes, for code that isn't in a Git provider, or to ship from a CI job or a coding agent. It doesn't deploy on push: if your code is on GitHub and you want every push to deploy, follow the [Quickstart](/quickstart) instead.
 
-## Before you start
+## Prerequisites
 
 - A Pxxl account. Sign up at [pxxl.app/signup](https://pxxl.app/signup).
 - **Node.js 18 or newer**, for the CLI itself. Your app can be in any [supported language](/deploy/frameworks).
@@ -203,9 +204,9 @@ pxxl rollback            # make the previous deployment live again
 pxxl domains connect example.com
 ```
 
-## If the deploy fails
+## Troubleshooting
 
-Your previous deployment, if there is one, stays live. Then:
+If a deploy fails, your previous deployment, if there is one, stays live. Start with:
 
 ```bash
 pxxl errors              # what failed, grouped, with hints
@@ -214,29 +215,17 @@ pxxl logs --build        # the full build log of the latest deployment
 
 The usual causes:
 
-| Symptom | Fix |
-| --- | --- |
-| `Missing name. Add it to pxxl.toml or pass a CLI flag.` | Add `--name my-app` on the first deploy. |
-| The build can't find a file you have locally | It's ignored. Check `.pxxlignore` and the default list above. |
-| The build fails on a missing variable | Run `pxxl env push`, then deploy again. |
-| The app builds but never goes live | It must listen on the `PORT` variable and on `0.0.0.0`. See [Builds and deployments](/deploy/builds#your-app-must-listen-on-port). |
-| Wrong framework or commands detected | Set them in `pxxl.toml` or with `pxxl projects update`. See [Frameworks](/deploy/frameworks#when-detection-needs-help). |
+- **`Missing name. Add it to pxxl.toml or pass a CLI flag.`** Add `--name my-app` on the first deploy.
+- **The build can't find a file you have locally.** It's ignored. Check `.pxxlignore` and the [default list](#what-gets-uploaded).
+- **The build fails on a missing variable.** Run `pxxl env push`, then deploy again.
+- **The app builds but never goes live.** It must listen on the `PORT` variable and on `0.0.0.0`. See [How builds work](/deploy/builds#your-app-must-listen-on-port).
+- **Wrong framework or commands detected.** Set them in `pxxl.toml` or with `pxxl projects update`. See [Frameworks](/deploy/frameworks#when-detection-needs-help).
+- **Lines you added to `.pxxlignore` are gone.** The CLI rewrites the file with the default list whenever it updates `pxxl.toml`. Re-add them before each deploy.
 
 More fixes: [Deployment troubleshooting](/troubleshooting/deployments).
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="CLI overview" icon="terminal" href="/cli/overview">
-    Sign-in, linking, output, CI and global flags.
-  </Card>
-  <Card title="CLI commands" icon="list" href="/cli/commands">
-    Every command and flag.
-  </Card>
-  <Card title="Builds and deployments" icon="hammer" href="/deploy/builds">
-    What happens between upload and live.
-  </Card>
-  <Card title="Add a domain" icon="globe" href="/domains/overview">
-    Put your app on your own domain.
-  </Card>
-</CardGroup>
+- [CLI overview](/cli/overview), for sign-in, linking, output, CI and global flags.
+- [CLI commands](/cli/commands), for every command and flag.
+- [Add a domain](/domains/overview), to put your app on your own domain.

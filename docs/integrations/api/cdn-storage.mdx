@@ -1,9 +1,15 @@
 ---
 title: "CDN and Storage API"
-description: "Deliver files globally and manage S3-compatible object storage."
+sidebarTitle: "CDN and Storage"
+description: "Upload CDN assets and manage S3-compatible buckets, objects, access keys and analytics over the API."
 ---
 
-Use CDN endpoints for directly served assets. Use Storage endpoints for buckets, objects, access keys, billing, and analytics. Both need a key scoped to `all` or `cdn`, and a paid plan. Storage buckets and access keys need Pro or Enterprise.
+Use CDN endpoints for directly served assets. Use Storage endpoints for buckets, objects, access keys, billing, and analytics. Large files and bulk transfers go through the S3 API with a bucket access key, not through these routes.
+
+## Prerequisites
+
+- A key scoped to `all` or `cdn`. See [Authenticate](/integrations/api/authentication#scopes).
+- A paid plan. Storage buckets and access keys need Pro or Enterprise.
 
 ## Create a bucket
 
@@ -59,7 +65,7 @@ curl --request POST \
 
 A duplicate name returns `409`. A plan without Storage returns `403` with `requiredPlan`.
 
-## Bucket endpoints
+## Manage buckets
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -72,7 +78,7 @@ A duplicate name returns `409`. A plan without Storage returns `403` with `requi
 | `GET` | `/storage/buckets/{bucketId}/multipart-uploads` | None | `{ success, uploads }` |
 | `GET` | `/storage/billing` | `bucketId?`, `limit?` | Billing ledger and usage months |
 
-## Objects
+## Read and write objects
 
 Read and write bucket objects by key with these routes. For large files and bulk transfers, use the S3 API with a bucket access key.
 
@@ -228,7 +234,7 @@ Use the Pxxl API key only for bucket and key management. Send S3 requests to the
 | `POST` | `/storage/buckets/{bucketId}/access-keys` | `name?`, `permission?` | `201` with key and one-time secret |
 | `DELETE` | `/storage/buckets/{bucketId}/access-keys/{keyId}` | None | `{ success }` |
 
-## Storage analytics
+## Read storage analytics
 
 ```bash
 curl "https://server.pxxl.app/api/v3/storage/buckets/bucket_123/analytics?timeframe=30d" \
@@ -263,7 +269,7 @@ curl "https://server.pxxl.app/api/v3/storage/buckets/bucket_123/analytics?timefr
 }
 ```
 
-## CDN endpoints
+## Manage CDN assets
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -276,3 +282,16 @@ curl "https://server.pxxl.app/api/v3/storage/buckets/bucket_123/analytics?timefr
 | `DELETE` | `/cdn/assets/{assetId}` | None | `{ success, message }` |
 | `GET` | `/cdn/usage` | `limit?` (default 100) | `{ success, events, creditLedger, credits }` |
 | `GET` | `/cdn/proxy-logs` | `limit?` (default 200), `projectId?` | `{ success, events, summary }` |
+
+## Troubleshooting
+
+- **`409` on bucket create.** The name is already used in your account. Bucket names must be unique.
+- **`403` with `requiredPlan` on bucket create.** Your plan doesn't include Storage. Buckets and access keys need Pro or Enterprise.
+- **`413` on `PUT` object.** Text content is over 1 MB. Upload the file with `POST /cdn/assets` or the S3 API.
+- **S3 requests rejected with your Pxxl API key.** S3 requests take the bucket-scoped `accessKeyId` and `secretAccessKey`, never `PXXL_API_KEY`.
+- **Lost the secret access key.** `secretAccessKey` is returned once. Create a new key and delete the old one.
+
+## Next steps
+
+- [Response format](/integrations/api/response-patterns#retry-creation-safely), for the `Idempotency-Key` header on bucket and key creation.
+- [Projects and deployments](/integrations/api/projects-deployments), to get a `projectId` to link assets to.

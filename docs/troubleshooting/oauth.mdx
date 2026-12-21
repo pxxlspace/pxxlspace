@@ -1,11 +1,22 @@
 ---
-title: "OAuth and GitHub issues"
+title: "OAuth and GitHub errors"
+sidebarTitle: "OAuth and GitHub errors"
 description: "Fix Sign in with Pxxl errors in your app, and GitHub sign-in, app installation and repository access problems."
 ---
 
-This page covers two things: errors your own app gets when it uses **Sign in with Pxxl** (Pxxl as an OAuth provider), and problems connecting **GitHub** to your Pxxl account.
+This page covers two things: errors your own app gets when it uses **Sign in with Pxxl** (Pxxl as an OAuth provider), and problems connecting **GitHub** to your Pxxl account. For how to build a Sign in with Pxxl integration, see [OAuth](/reference/oauth).
 
-## Sign in with Pxxl
+## Quick triage
+
+- **The user stops on a Pxxl error page and never reaches your callback**: [The consent page shows an error](#the-consent-page-shows-an-error).
+- **You can't save a redirect URI, or it doesn't match**: [Redirect URI must match exactly](#redirect-uri-must-match-exactly).
+- **The token request returns an error**: [The token endpoint returns an error](#the-token-endpoint-returns-an-error).
+- **Your callback receives `error=access_denied`**: the user clicked **Deny**.
+- **Signing in to Pxxl with GitHub fails**: [Signing in with GitHub fails](#signing-in-with-github-fails).
+- **Installing the Pxxl GitHub app fails**: [Installing the GitHub app fails](#installing-the-github-app-fails).
+- **A repository is missing or can't be deployed**: [A repository is missing or can't be deployed](#a-repository-is-missing-or-cant-be-deployed).
+
+## Sign in with Pxxl rules
 
 Pxxl follows the OAuth 2.0 authorization code flow. The rules that cause most errors:
 
@@ -23,14 +34,16 @@ Pxxl follows the OAuth 2.0 authorization code flow. The rules that cause most er
 
 The full guide is in [OAuth](/reference/oauth).
 
-### Errors on the consent page
+## The consent page shows an error
 
 These stop on Pxxl's page instead of returning to your app, so the user never reaches your callback.
+
+Confirm: the page title is one of these.
 
 | Page | `error` | Cause | Fix |
 | --- | --- | --- | --- |
 | **App not found** | `invalid_client` | The `client_id` is wrong, or the app is turned off. | Check the client ID; turn the app on. |
-| **Redirect not allowed** | `invalid_redirect_uri` | The `redirect_uri` isn't registered exactly as sent. | Register the exact URI (see below). |
+| **Redirect not allowed** | `invalid_redirect_uri` | The `redirect_uri` isn't registered exactly as sent. | Register the exact URI (see [below](#redirect-uri-must-match-exactly)). |
 | **Permissions not allowed** | `invalid_scope` | `unknown scope "x"`, or `scope "x" is not enabled for this application`. | Request only scopes the app has enabled. |
 | **This sign-in link is broken** | `invalid_request` | A required parameter is missing or malformed. | See the messages below. |
 | **Your session ended** | — | The user's Pxxl session expired. | They sign in again and retry from your app. |
@@ -43,7 +56,9 @@ These stop on Pxxl's page instead of returning to your app, so the user never re
 - `code_challenge must be the base64url SHA-256 of the code_verifier`
 - `state is too long` (keep `state` under 1,024 characters)
 
-### Redirect URI must match exactly
+## Redirect URI must match exactly
+
+Any difference in one of these parts makes a different URI:
 
 | Part | Different URIs |
 | --- | --- |
@@ -53,7 +68,7 @@ These stop on Pxxl's page instead of returning to your app, so the user never re
 | Path | `/auth/callback` vs `/auth/callback/` |
 | Query | `/callback` vs `/callback?source=pxxl` |
 
-Copy the exact `redirect_uri` from the authorize URL your app builds, add it to the app's redirect URIs, and save. Rules when you save:
+Fix: copy the exact `redirect_uri` from the authorize URL your app builds, add it to the app's redirect URIs, and save. Rules when you save:
 
 | Message | Fix |
 | --- | --- |
@@ -62,9 +77,9 @@ Copy the exact `redirect_uri` from the authorize URL your app builds, add it to 
 | `redirect URI must be an absolute URL` | Include the scheme and host. |
 | `an application can register at most 20 redirect URIs` | Remove ones you don't use. |
 
-### Errors from the token endpoint
+## The token endpoint returns an error
 
-The token endpoint answers with JSON like:
+Confirm: the token endpoint answers with JSON like:
 
 ```json
 { "error": "invalid_grant", "error_description": "the authorization code has expired" }
@@ -90,9 +105,7 @@ If the user clicks **Deny**, your callback receives `error=access_denied`.
 - Generate a random `state`, store it in the session and check it on the callback.
 - Use PKCE even if your app has a secret.
 
-## GitHub sign-in and access
-
-### Signing in with GitHub
+## Signing in with GitHub fails
 
 | Message | Fix |
 | --- | --- |
@@ -102,7 +115,7 @@ If the user clicks **Deny**, your callback receives `error=access_denied`.
 | `Device verification required. Please check your email for the verification code.` | Enter the code from your email to approve this device. |
 | `This GitHub account is connected to another Pxxl account.` | Sign in to that account and disconnect GitHub there first. |
 
-### Installing the GitHub app
+## Installing the GitHub app fails
 
 | Message | Fix |
 | --- | --- |
@@ -112,13 +125,17 @@ If the user clicks **Deny**, your callback receives `error=access_denied`.
 | `Pxxl was already installed on X, so Pxxl can't confirm it's yours from this Pxxl account.` | Connect your GitHub sign-in in **Settings > Security > Connected accounts**, then try again. |
 | `No GitHub App installations found. Please install the GitHub App first.` | Install the Pxxl app on your GitHub account or organization from **Deploy > GitHub**. |
 
-### A repository is missing or can't be deployed
+## A repository is missing or can't be deployed
+
+Confirm: you see this message:
 
 ```text
 repository not accessible through a connected GitHub App
 ```
 
-The Pxxl app is installed but can't see that repository. On GitHub, open **Settings > Applications > Installed GitHub Apps > Pxxl > Configure**, add the repository under **Repository access**, and try again. For an organization's repository, install the app on that organization (an owner may need to approve it).
+The Pxxl app is installed but can't see that repository.
+
+Fix: on GitHub, open **Settings > Applications > Installed GitHub Apps > Pxxl > Configure**, add the repository under **Repository access**, and try again. For an organization's repository, install the app on that organization (an owner may need to approve it).
 
 | Message | Fix |
 | --- | --- |
@@ -129,3 +146,8 @@ The Pxxl app is installed but can't see that repository. On GitHub, open **Setti
 ## Still stuck
 
 Contact support from **Settings > Support** with the time of the attempt and your app's `client_id` (never the secret).
+
+## Next steps
+
+- [OAuth](/reference/oauth), to build and test a Sign in with Pxxl integration.
+- [Teams](/account/teams), to share GitHub access through a spaceship.

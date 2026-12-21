@@ -1,9 +1,12 @@
 ---
-title: "pxxl.toml"
-description: "Every pxxl.toml key: build, packages, env, services, routing, and functions."
+title: "pxxl.toml reference"
+sidebarTitle: "pxxl.toml"
+description: "Every pxxl.toml key: build, packages, env, services, routing, microfrontends and functions."
 ---
 
 `pxxl.toml` keeps your build and routing settings in your repository, so they deploy and roll back with your code. Put it in the repo root, or in the project's base directory.
+
+It's not for secrets or runtime config: those go in [environment variables](/secrets/environment-variables). Some settings, such as replicas, volumes and domains, live only in the dashboard (see [Not in pxxl.toml](#not-in-pxxltoml)).
 
 ```toml pxxl.toml
 version = 1
@@ -395,3 +398,9 @@ source = "/assets/:path*"
 [headers.headers]
 Cache-Control = "public, max-age=31536000, immutable"
 ```
+
+## Next steps
+
+- [Routing](/deploy/routing), for how redirects, rewrites and headers behave at the edge.
+- [Functions](/deploy/functions), to turn a folder of handlers into endpoints.
+- [CLI commands](/cli/commands#deploy), to deploy a folder with these settings.

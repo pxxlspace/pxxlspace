@@ -1,19 +1,24 @@
 ---
 title: "Custom hostnames"
+sidebarTitle: "Add customer domains"
 description: "Serve your app on your customers' own domains, with ownership checks and HTTPS issued on demand."
 ---
 
-If you run a SaaS app, your customers can use their own domain for it, such as `shop.customer.com` pointing at your store builder. Each one is a **custom hostname** on your project. Pxxl checks the customer owns it, routes it to your app and issues its HTTPS certificate on the first request.
+If you run a SaaS app, your customers can use their own domain for it, such as `shop.customer.com` pointing at your store builder. Each one is a **custom hostname** on your project. Pxxl checks the customer owns it, routes it to your app and issues its HTTPS certificate on the first request. Your app sees the customer's hostname in the `Host` header, so it can pick the right tenant.
 
-Custom hostnames need a paid plan:
+This is for domains your customers own. For your own domains, use [Connect a domain](/domains/connect) or [wildcard domains](/domains/wildcards).
 
 | Plan | Hostnames per project |
 | --- | --- |
+| Free | Not available |
 | Plus | 100 |
 | Pro | 1,000 |
 | Enterprise | 10,000 |
 
-Your app sees the customer's hostname in the `Host` header, so it can pick the right tenant.
+## Prerequisites
+
+- A paid plan: Plus, Pro or Enterprise.
+- For the API, an API key with the `domains` scope (or `all`).
 
 ## Add one in the dashboard
 
@@ -49,7 +54,9 @@ Your app sees the customer's hostname in the `Host` header, so it can pick the r
 | Live. HTTPS is issued on the first request. | Routing works. The first visit gets a certificate in a few seconds. |
 | Live with HTTPS | The certificate is issued and renews automatically. |
 
-**Remove** detaches the hostname right away; its traffic stops reaching your app.
+## Remove a hostname
+
+Choose **Remove** on the hostname. It's detached right away and its traffic stops reaching your app.
 
 ## Add them through the API
 
@@ -91,7 +98,7 @@ curl -X POST https://server.pxxl.app/api/v3/projects/<project-id>/custom-hostnam
 
 `status` is `pending_ownership`, `pending_dns` or `active`. `tls.status` is `waiting_for_dns`, `issued_on_first_request` or `active`.
 
-Errors carry a `code`:
+### Error codes
 
 | Code | Meaning |
 | --- | --- |
@@ -101,13 +108,13 @@ Errors carry a `code`:
 | `hostname_exists` | Already on this project; `id` is the existing one. |
 | `metadata_too_large` | `metadata` isn't an object of at most 4 KB. |
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Connect a domain" icon="link" href="/domains/connect">
-    Records for your own domains.
-  </Card>
-  <Card title="Wildcard domains" icon="asterisk" href="/domains/wildcards">
-    Serve every subdomain of your domain from one project.
-  </Card>
-</CardGroup>
+- **Stuck on Waiting for the TXT record that proves ownership.** The customer hasn't added the `_pxxl-challenge` record yet, or it isn't visible. Ask them to check it, then choose **Check DNS**.
+- **Stuck on Waiting for the routing record.** Ownership is proven, but the `CNAME` or `ALIAS` isn't visible yet. Through the API, `POST …/verify` returns a `reason` with what's still missing.
+- **`plan_required` or `custom_hostname_limit`.** The project's owner is on the Free plan, or the project has reached its plan's limit. See the plan table above.
+
+## Next steps
+
+- [Connect a domain](/domains/connect), for records on your own domains.
+- [Wildcard domains](/domains/wildcards), to serve every subdomain of your domain from one project.

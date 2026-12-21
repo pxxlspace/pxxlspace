@@ -1,5 +1,6 @@
 ---
 title: "Private networking"
+sidebarTitle: "Connect projects privately"
 description: "Let your projects call each other, and your databases, over a private .pxxl.internal address, without the public internet."
 ---
 
@@ -12,6 +13,8 @@ http://<name>-<id>.pxxl.internal
 `<id>` is the start of the project's ID, so the address is unique: `http://api-m9e21r.pxxl.internal`. The first project to use a name also answers at the shorter `http://<name>.pxxl.internal` (see [The name](#the-name)).
 
 The traffic doesn't leave Pxxl, the called project doesn't need a public domain, and nobody outside your workspace can reach it. Use it when a frontend calls an API, an API calls an internal service, or an app connects to a [private database](/databases/private).
+
+It isn't a way in from outside Pxxl: a visitor's browser can't reach it. To reach a private app from your Cloudflare account, use [Cloudflare Tunnels](/networking/cloudflare-tunnels).
 
 | | |
 | --- | --- |
@@ -26,6 +29,11 @@ The traffic doesn't leave Pxxl, the called project doesn't need a public domain,
 
   For databases Pxxl does this for you: an app whose variables use a database's private address gets private networking turned on when it deploys. For calls between apps, turn it on for both apps and redeploy them.
 </Warning>
+
+## Prerequisites
+
+- The calling project and the called project are in the same workspace and the same environment.
+- Private networking turned on for both apps, as below. A database needs nothing.
 
 ## Turn it on
 
@@ -196,13 +204,13 @@ Per calling project, for calls to other projects:
 
 Over a limit, calls get `429` with a `Retry-After` header. **Networking > Private networking > Usage** shows requests and transfer per peer.
 
-## Errors
+## Troubleshooting
 
-### The name doesn't resolve
-
-`getaddrinfo ENOTFOUND api.pxxl.internal`, `no such host`, `Name or service not known` or `could not translate host name` mean the **calling** app has private networking off, or hasn't been redeployed since you turned it on. Turn it on in **Networking > Private networking > Settings** and redeploy the app.
-
-For a database, redeploy the app: the deployment turns private networking on for you. If it still fails, check the ID in the address, and that the database is in the same workspace and environment as the app.
+- **The name doesn't resolve.** `getaddrinfo ENOTFOUND api.pxxl.internal`, `no such host`, `Name or service not known` or `could not translate host name` mean the **calling** app has private networking off, or hasn't been redeployed since you turned it on. Turn it on in **Networking > Private networking > Settings** and redeploy the app.
+- **A database address doesn't resolve.** Redeploy the app: the deployment turns private networking on for you. If it still fails, check the ID in the address, and that the database is in the same workspace and environment as the app.
+- **The deployment stops before it builds.** The app's variables use a private address of a database in another team, account or environment. Use the database's public URL, or a database from the app's own workspace and environment.
+- **Calls from the browser fail.** Private addresses work from server code only. Move the call to an API route, a server component or your backend.
+- **The section says the server doesn't support private networking yet.** Your setting is saved and starts working once the server moves over.
 
 ### Refused calls between apps
 
@@ -216,21 +224,8 @@ Pxxl answers refused calls itself, with a body that starts with `pxxl private ne
 | `429` | Over the rate or transfer limit. | Wait for `Retry-After`, or upgrade. |
 | `502` | The target, or its server, didn't answer. | Check the target's **Live Logs**. |
 
-If a project's server doesn't support private networking yet, the section says so. Your setting is saved and starts working once the server moves over.
+## Next steps
 
-## Where to go next
-
-<CardGroup cols={2}>
-  <Card title="Private databases" icon="lock" href="/databases/private">
-    Databases with no public address, reached only from your apps.
-  </Card>
-  <Card title="Variable references" icon="link" href="/secrets/variable-references">
-    Read a database's private URL without copying it.
-  </Card>
-  <Card title="Cloudflare Tunnels" icon="cloud" href="/networking/cloudflare-tunnels">
-    Reach a private app from your Cloudflare account.
-  </Card>
-  <Card title="Project networking" icon="network-wired" href="/networking/edge-settings">
-    Every Networking section.
-  </Card>
-</CardGroup>
+- [Private databases](/databases/private), for databases with no public address, reached only from your apps.
+- [Variable references](/secrets/variable-references), to read a database's private URL without copying it.
+- [Cloudflare Tunnels](/networking/cloudflare-tunnels), to reach a private app from your Cloudflare account.

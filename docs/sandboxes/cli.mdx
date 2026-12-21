@@ -1,14 +1,19 @@
 ---
 title: "Sandboxes CLI"
-sidebarTitle: "CLI"
+sidebarTitle: "Manage sandboxes from the CLI"
 description: "Create sandboxes, run commands, move files, and open a shell with pxxl sandbox."
 ---
 
-`pxxl sandbox` (or `pxxl sandboxes`) manages [sandboxes](/sandboxes/overview) from your terminal. Sign in first with `pxxl login --api-key <key>`, using a key scoped to `all` or `sandbox`.
+`pxxl sandbox` (or `pxxl sandboxes`) manages [sandboxes](/sandboxes/overview) from your terminal. It covers the same sandboxes as the [SDKs](/integrations/sdk/sandboxes) and the [API](/integrations/api/sandboxes); use them when you work from code.
 
 Wherever a command takes `<sandbox>`, pass its id or its name. Add `--team <id>` for a team's sandboxes and `--json` for the raw API response.
 
-## Create
+## Prerequisites
+
+- The `pxxl` CLI: `npm install -g @pxxlapp/pxxl`.
+- An API key scoped to `all` or `sandbox`. Sign in with `pxxl login --api-key <key>`.
+
+## Create a sandbox
 
 ```bash
 pxxl sandbox create --name demo --template node --size small --label team=payments --wait
@@ -49,7 +54,7 @@ Several words after `--` are joined with spaces and run by the sandbox's shell. 
 
 Add `--background` to start a server or watcher without waiting for it. It prints the pid and the log file.
 
-## Processes
+## Manage processes
 
 ```bash
 pxxl sandbox exec demo --background -- 'npm run dev -- --port $PORT'
@@ -62,7 +67,7 @@ pxxl sandbox kill demo 63 --signal KILL
 
 `kill` sends `TERM` by default. `--signal` takes `TERM`, `KILL`, `INT`, or `HUP`.
 
-## Files
+## Move files
 
 ```bash
 pxxl sandbox files demo                      # /workspace
@@ -78,7 +83,7 @@ pxxl sandbox download demo /workspace/out.png - > out.png
 
 Files are up to 2 MB. `upload`, `download`, `write --file`, and piped input copy the bytes exactly, so images and archives arrive intact. `upload` puts the file in `/workspace` under its own name when you leave out the remote path; `download` saves to the current directory, or to stdout with `-`. `read` prints text.
 
-## Start, stop, and delete
+## Stop, start and delete
 
 ```bash
 pxxl sandbox stop demo          # pause: $0, /workspace kept
@@ -137,7 +142,7 @@ Plus keeps 5 snapshots, Pro 25, and Enterprise 100. A snapshot that sandboxes st
 
 Default-size `node`, `python`, and `base` sandboxes start in about 2 seconds from a warm pool, so `create --wait` is quick. There's nothing to set.
 
-## Inspect
+## Inspect sandboxes and costs
 
 | Command | What it shows |
 | --- | --- |
@@ -151,7 +156,7 @@ Default-size `node`, `python`, and `base` sandboxes start in about 2 seconds fro
 | `pxxl sandbox templates` | Templates and their runtime versions. Works without signing in. |
 | `pxxl sandbox pricing` | Rates, sizes, templates with versions, and plan limits. Works without signing in. |
 
-## Terminal
+## Open a shell
 
 ```bash
 pxxl sandbox terminal demo
@@ -159,7 +164,7 @@ pxxl sandbox terminal demo
 
 Opens an interactive shell in the sandbox. Press **Ctrl-]** to disconnect. `--url` prints the one-time WebSocket URL instead, for another client.
 
-## Preview links
+## Get a preview link
 
 ```bash
 pxxl sandbox preview demo
@@ -167,14 +172,19 @@ pxxl sandbox preview demo
 
 Prints the preview URL. For a [private preview](/sandboxes/overview#private-previews), it prints a link that works for 12 hours.
 
-## Use a staging Gateway
-
-Set `PXXL_API_URL` to send the CLI to another Pxxl Gateway. Only `https://` hosts under `pxxl.app` and `localhost` are accepted.
-
-```bash
-PXXL_API_URL=https://staging-gateway.pxxl.app pxxl sandbox list
-```
-
 ## Aliases and short flags
 
 Most commands have shorter names: `create`/`new`, `exec`/`run`, `ps`/`top`, `read`/`cat`, `write`/`put`, `upload`/`push`, `download`/`pull`, `start`/`resume`, `stop`/`pause`, `delete`/`rm`, `network`/`egress`, `usage`/`cost`, `logs`/`log`, `terminal`/`shell`, `preview`/`open`, `summary`/`status`, `pricing`/`prices`. Short flags: `-e` for `--env`, `-l` for `--label`, `-s` for `--size`, `-w` for `--wait`, `-y` for `--yes`.
+
+## Troubleshooting
+
+- **`pxxl sandbox exec` exits with `124`.** The command timed out. Raise `--timeout` (up to 300 seconds), or start long processes with `--background`.
+- **`&&`, `|` or `$VARS` ran on your machine.** Your local shell read them. Quote the command after `--`.
+- **A network change didn't apply.** Connections already open are not cut, and a sandbox created before network policies picks up the change at its next start.
+- **A snapshot can't be deleted.** Sandboxes still use it. The CLI prints the IDs of the sandboxes using it.
+
+## Next steps
+
+- [How sandboxes work](/sandboxes/overview), for pricing, plan limits, templates and the lifecycle.
+- [Quickstart](/sandboxes/quickstart), for the same steps from Node.js, Python and curl.
+- [SDKs](/integrations/sdk/sandboxes), to drive sandboxes from code.

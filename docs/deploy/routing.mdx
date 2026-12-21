@@ -1,11 +1,14 @@
 ---
 title: "Redirects, rewrites and headers"
-description: "Redirects, rewrites, headers, SPA fallback and conditions in pxxl.toml, with ready-to-copy recipes."
+sidebarTitle: "Add redirects and headers"
+description: "Set redirects, rewrites, headers, SPA fallback and conditions in pxxl.toml, with ready-to-copy recipes."
 ---
 
 Routing rules live in `pxxl.toml`, deploy with your code, and roll back with it. This page has ready-to-copy recipes. Every key and limit is in the [pxxl.toml reference](/reference/pxxl-toml#routing).
 
-Rules run at the Pxxl Edge, before a request reaches your app, so they work the same for static sites, web services and [Functions](/deploy/functions). All routing needs `version = 1` at the top of the file.
+Rules run at the Pxxl Edge, before a request reaches your app, so they work the same for static sites, web services and [Functions](/deploy/functions). This is not how several projects share one domain: for that, see [Microfrontends](/deploy/microfrontends).
+
+All routing needs `version = 1` at the top of `pxxl.toml`.
 
 ## How rules are applied
 
@@ -117,7 +120,7 @@ X-Content-Type-Options = "nosniff"
 Referrer-Policy = "strict-origin-when-cross-origin"
 ```
 
-## Only for some visitors
+## Match only some visitors
 
 Send social media bots to an image function:
 
@@ -173,7 +176,7 @@ The header is only set on requests that come from the internet. Requests from yo
 
 If your app does check the proxy, read [`PXXL_PROXY_PEER`](/secrets/pxxl-variables#pxxl_proxy_peer) from the environment: it is the address every request reaches your app from, and Pxxl updates it on each deploy. Don't copy the value into your own variables, because it can change when you redeploy.
 
-## Already have vercel.json?
+## Use an existing vercel.json
 
 If `pxxl.toml` has no routing, Pxxl reads `rewrites`, `redirects`, `headers`, `cleanUrls`, and `has`/`missing` from `vercel.json`. Don't define routing in both files: the deploy fails. The old `routes` key isn't supported.
 
@@ -187,3 +190,18 @@ invalid redirects: redirect loop detected at /account
 ```
 
 Your current deployment stays live. Fix the file and push again. Because rules deploy with your code, a [rollback](/deploy/rollbacks) also brings back that deployment's rules.
+
+## Troubleshooting
+
+- **`status must be 301, 302, 307, or 308`.** Every redirect needs a `status`, and only those four values are allowed.
+- **`redirect loop detected`.** Your redirects send the path named in the message back to itself. Fix the rules for that path.
+- **The deploy fails with routing in both files.** Routing is defined in `pxxl.toml` and in `vercel.json`. Keep it in one.
+- **A rewrite to another site doesn't work.** It must use `https://` on port 443. Private addresses, `localhost`, `.internal` and `.local` hosts, and Pxxl's own domains are blocked.
+- **The deploy fails on the routing size limit.** A project can have up to 2,048 rules and 256 KiB of routing, and rules with long conditions reach the size limit sooner. The build error says how to shrink them.
+- **A rewrite doesn't apply to a file.** A file that exists, such as `/favicon.ico`, wins over a rewrite with parameters.
+
+## Next steps
+
+- [pxxl.toml reference](/reference/pxxl-toml#routing), for every routing key and limit.
+- [Functions](/deploy/functions), to put API routes behind your rewrites.
+- [Microfrontends](/deploy/microfrontends), to serve several projects on one domain.

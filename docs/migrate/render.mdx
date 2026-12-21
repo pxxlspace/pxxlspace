@@ -1,9 +1,12 @@
 ---
 title: "Migrate from Render"
+sidebarTitle: "From Render"
 description: "Move Render web services, static sites, workers, cron jobs and databases to Pxxl, and translate render.yaml."
 ---
 
-Each Render service becomes a Pxxl project, or a service inside one. The importer reads your services with a Render API key and brings over the repository, commands and service variables. Pxxl doesn't read `render.yaml`, so the blueprint's settings move to [`pxxl.toml`](/reference/pxxl-toml) and project settings.
+Each Render service becomes a Pxxl project, or a service inside one. The importer reads your services with a Render API key and brings over the repository, commands and service variables. Pxxl doesn't read `render.yaml`, so the blueprint's settings move to [`pxxl.toml`](/reference/pxxl-toml) and project settings. Environment Groups and Secret Files aren't imported; you add them on Pxxl.
+
+The steps every migration shares, such as copying variables and switching DNS, are in [Migrate to Pxxl](/migrate/overview).
 
 | Render | Pxxl |
 | --- | --- |
@@ -23,6 +26,11 @@ Each Render service becomes a Pxxl project, or a service inside one. The importe
 | Disks | [Volumes](/projects/overview#volumes) |
 | Preview environments | Pull request previews (Plus and up) |
 
+## Prerequisites
+
+- Access to the Render account, to create an API key.
+- The service's repository on GitHub, under an account or organization where the Pxxl GitHub app is installed.
+
 ## Move a service
 
 <Steps>
@@ -36,11 +44,11 @@ Each Render service becomes a Pxxl project, or a service inside one. The importe
     The importer fills in the repository, branch, root directory, build and start commands, and the service's own environment variables. Environment Groups and Secret Files aren't imported; add them in Pxxl.
   </Step>
   <Step title="Repeat for each service">
-    Import web services and static sites one at a time. For workers, see [Background workers](#background-workers).
+    Import web services and static sites one at a time. For workers, see [Run background workers](#run-background-workers).
   </Step>
 </Steps>
 
-## render.yaml to pxxl.toml
+## Translate render.yaml to pxxl.toml
 
 <CodeGroup>
 ```yaml render.yaml
@@ -79,11 +87,11 @@ Then set the rest in the project:
 
 The pre-deploy command runs once in a one-off copy of the new version, with its variables, before it goes live. If it fails, the current version keeps running.
 
-### The port
+### Match the port
 
 Render sets `PORT=10000`. Pxxl also sets `PORT`, to the project's **Port** setting, so an app that reads `PORT` works unchanged. If you copied `PORT=10000` as a variable, either delete it or set the project's **Port** to `10000` so they match.
 
-## Background workers
+## Run background workers
 
 On Render, a worker is its own service. On Pxxl, run it as a second service in the same project with no public route:
 
@@ -98,11 +106,11 @@ startCommand = "node dist/worker.js"
 
 `[services.*]` blocks change services you've already added in the dashboard; they don't create new ones.
 
-## Private services
+## Connect private services
 
 Turn on [private networking](/networking/private-networking) in both projects. Render's `api:10000` host becomes `http://api.pxxl.internal`; Pxxl routes port 80 to your service's port for you.
 
-## Cron jobs
+## Recreate cron jobs
 
 A Render cron job runs a command in its own container. A Pxxl cron job calls a URL. Add a protected endpoint to your app that runs the same code:
 
@@ -122,7 +130,7 @@ pxxl cron create --name cleanup --schedule "0 3 * * *" \
 
 Schedules use five numeric fields and run in UTC, like Render's. See [Cron jobs](/cron-jobs).
 
-## Databases
+## Move databases
 
 Create the database on Pxxl, then copy the data. Use Render's **External Database URL**:
 
@@ -144,3 +152,16 @@ Then point `DATABASE_URL` at Pxxl and redeploy. See [Move your data](/migrate/ov
 - [ ] Turn cron jobs into endpoints plus Pxxl cron jobs.
 - [ ] Move databases and update `DATABASE_URL`.
 - [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).
+
+## Troubleshooting
+
+- **The app and the project disagree on the port.** You copied Render's `PORT=10000` as a variable. Delete it, or set the project's **Port** to `10000` so they match.
+- **Shared variables or secret files are missing.** Environment Groups and Secret Files aren't imported. Recreate groups in [Vault](/secrets/vault) and add secret files as environment variables.
+- **A `[services.worker]` block has no effect.** `[services.*]` blocks change services you've already added in the dashboard; they don't create new ones. Add the worker service first.
+- **The new version didn't go live after a deploy.** The pre-deploy command failed, so the current version kept running. Fix the command and deploy again.
+
+## Next steps
+
+- [Multiple services](/deploy/monorepos), for workers next to your web service.
+- [Private networking](/networking/private-networking), for services that talk to each other.
+- [Migrate to Pxxl](/migrate/overview), for switching DNS.

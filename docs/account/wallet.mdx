@@ -1,11 +1,12 @@
 ---
 title: "Wallet"
-description: "Top up a balance and pay for plans, sandboxes, domains, add-ons and usage from it."
+sidebarTitle: "Top up your wallet"
+description: "Top up a prepaid balance and pay for plans, sandboxes, domains, add-ons and usage from it."
 ---
 
-The wallet is a prepaid balance on your Pxxl account. You top it up by card or bank transfer, then spend it on anything Pxxl bills for: your plan, domains, sandboxes, add-ons and usage invoices.
+The wallet is a prepaid balance on your Pxxl account. You top it up by card or bank transfer, then spend it on anything Pxxl bills for: your plan, domains, sandboxes, add-ons and usage invoices. It isn't a bank account: the balance can't be withdrawn as cash.
 
-Use it when you'd rather not keep a card on file, when your card doesn't work for recurring dollar payments, or when you want bills like compute hours paid automatically.
+Use it when you'd rather not keep a card on file, when your card doesn't work for recurring dollar payments, or when you want bills like compute hours paid automatically. What your plan includes and what usage costs is on [Plans and usage](/account/plans).
 
 | | |
 | --- | --- |
@@ -15,20 +16,6 @@ Use it when you'd rather not keep a card on file, when your card doesn't work fo
 | **Currencies** | Naira in Nigeria, US dollars elsewhere; both are offered at checkout |
 
 Your balance shows in the dashboard header. Click it and choose **Hide balance** before you share your screen.
-
-## What the wallet pays for
-
-| Charge | How it's paid |
-| --- | --- |
-| Plan subscription | Chosen at checkout. A plan paid from the wallet renews from the balance each period. |
-| [Sandboxes](/sandboxes/overview) | Always from the wallet, per second while they run |
-| Domains: registration, renewal, transfer | When you pay the domain invoice |
-| [Domain reseller](/tools/domain-reseller) purchases and renewals | Always from the wallet |
-| [Static outbound IP](/networking/static-outbound-ip) | Automatically each period |
-| Compute hours beyond your plan | Automatically with auto-pay, or when you pay the invoice |
-| Bandwidth top-ups, artifact storage, storage usage | Automatically with auto-pay, or when you pay the invoice |
-| [Cloudflare Tunnels](/networking/cloudflare-tunnels), extra own servers | Automatically with auto-pay, or when you pay the invoice |
-| Team seats, build-minute packs, [Pxxl Agents](/ai/agent) usage | When you buy them |
 
 <Note>
 Pxxl Points are gone. Everything that used to take points now takes money from the wallet, and remaining point balances were converted to wallet balance.
@@ -50,6 +37,8 @@ Pxxl Points are gone. Everything that used to take points now takes money from t
 
 A naira top-up is converted to dollars at Pxxl's current rate. The rate used is the one shown on the form.
 
+When the payment clears, the amount lands in your balance and you get a **Wallet topped up** notification.
+
 ### Fees
 
 The fee is 4% of the amount, rounded to the cent and never more than $25.
@@ -62,9 +51,9 @@ The fee is 4% of the amount, rounded to the cent and never more than $25.
 | $1,000 | $25.00 | $1,025.00 |
 | $2,500 | $25.00 | $2,525.00 |
 
-### After you pay
+### Top-up status
 
-When the payment clears, the amount lands in your balance and you get a **Wallet topped up** notification. Every top-up is listed under **History** with its status:
+Every top-up is listed under **History** with its status:
 
 | Status | Meaning |
 | --- | --- |
@@ -73,10 +62,6 @@ When the payment clears, the amount lands in your balance and you get a **Wallet
 | **Cancelled** | You cancelled it before paying. |
 | **Expired** | Not paid within 72 hours (or before the checkout link expired). A payment that still arrives later is credited anyway. |
 | **Failed** | The checkout couldn't be created. Start a new top-up. |
-
-You can have up to 5 unpaid top-ups started in an hour. After that you'll see "You have several top-ups waiting for payment. Finish one or try again in an hour." Pay or cancel one to start another.
-
-A transfer for less than the checkout amount isn't credited automatically. Contact support with the reference.
 
 ## Pay bills automatically
 
@@ -97,23 +82,36 @@ Choose the wallet as the payment method when you subscribe, or switch an existin
 
 Each period is prepaid from the balance. If a renewal is coming up within 72 hours and your balance can't cover it, you get an email and a notification: **Top up to renew your plan**. If the renewal still fails, it's treated like a declined card. Top up and retry from the plan page.
 
-## Sandboxes and the wallet
+## Run sandboxes from the wallet
 
 [Sandboxes](/sandboxes/overview) are billed per second straight from the wallet. You need at least $0.25 in the balance to start one, and charges are posted every $0.10. When the balance runs low, running sandboxes are paused rather than pushing you below zero.
 
-## Good to know
+## What the wallet pays for
 
-- The balance never goes below zero. If it's too low, the payment fails with an insufficient balance error and you can pay another way.
-- A frozen wallet can't be topped up or spent: you'll see "Your wallet is frozen, so it can't be topped up or spent. Contact support."
-- Wallet balance can't be withdrawn as cash.
+| Charge | How it's paid |
+| --- | --- |
+| Plan subscription | Chosen at checkout. A plan paid from the wallet renews from the balance each period. |
+| [Sandboxes](/sandboxes/overview) | Always from the wallet, per second while they run |
+| Domains: registration, renewal, transfer | When you pay the domain invoice |
+| [Domain reseller](/tools/domain-reseller) purchases and renewals | Always from the wallet |
+| [Static outbound IP](/networking/static-outbound-ip) | Automatically each period |
+| Compute hours beyond your plan | Automatically with auto-pay, or when you pay the invoice |
+| Bandwidth top-ups, artifact storage, storage usage | Automatically with auto-pay, or when you pay the invoice |
+| [Cloudflare Tunnels](/networking/cloudflare-tunnels), extra own servers | Automatically with auto-pay, or when you pay the invoice |
+| Team seats, build-minute packs, [Pxxl Agents](/ai/agent) usage | When you buy them |
 
-## Where to go next
+The balance never goes below zero.
 
-<CardGroup cols={2}>
-  <Card title="Plans and usage" icon="receipt" href="/account/plans">
-    What each plan includes and what usage costs.
-  </Card>
-  <Card title="Sandboxes" icon="cube" href="/sandboxes/overview">
-    Per-second environments billed from the wallet.
-  </Card>
-</CardGroup>
+## Troubleshooting
+
+- **"You have several top-ups waiting for payment. Finish one or try again in an hour."** You can have up to 5 unpaid top-ups started in an hour. Pay or cancel one to start another.
+- **A bank transfer wasn't credited.** A transfer for less than the checkout amount isn't credited automatically. Contact support with the reference.
+- **A payment fails with an insufficient balance error.** The balance is too low and never goes below zero. Top up, or pay another way.
+- **"Your wallet is frozen, so it can't be topped up or spent. Contact support."** The wallet is frozen. Contact support.
+- **Your plan didn't renew.** The balance couldn't cover the renewal, so it was treated like a declined card. Top up and retry from **Settings > Billing > Plan**.
+- **Sandboxes paused on their own.** The balance ran low, so running sandboxes were paused rather than pushing you below zero. Top up the wallet.
+
+## Next steps
+
+- [Plans and usage](/account/plans), for what each plan includes and what usage costs.
+- [Sandboxes](/sandboxes/overview), for per-second environments billed from the wallet.

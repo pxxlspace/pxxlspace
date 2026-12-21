@@ -1,13 +1,17 @@
 ---
-title: "CDN and Storage"
+title: "Use Storage and CDN"
+sidebarTitle: "Use Storage and CDN"
 description: "Upload CDN assets and manage S3-compatible buckets, objects, keys, usage, and analytics."
 ---
 
-Use CDN for directly served files. Use Storage for buckets, private objects, access keys, and S3-compatible tools. See [Storage](/storage/overview) for limits and pricing.
+Create Storage buckets, upload objects, issue S3 access keys, and upload CDN assets from code. Use CDN for directly served files. Use Storage for buckets, private objects, access keys, and S3-compatible tools. See [Storage](/storage/overview) for limits and pricing.
 
-## Storage buckets
+## Prerequisites
 
-### Create a bucket
+- A [client](/integrations/sdk/overview) created with `PXXL_API_KEY`, for buckets, keys, analytics, and billing.
+- For S3 object requests: a bucket access key. The `PxxlS3` helper is in Node.js only; other languages use their standard AWS S3 client.
+
+## Create a bucket
 
 <ParamField body="name" type="string" required>
   Unique display name for the bucket.
@@ -83,7 +87,7 @@ Use CDN for directly served files. Use Storage for buckets, private objects, acc
 }
 ```
 
-### Bucket operations
+### Bucket methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -94,9 +98,7 @@ Use CDN for directly served files. Use Storage for buckets, private objects, acc
 | Analytics | `storage.analytics(id, timeframe?)` | `id`, `timeframe?` (default `30d`) | Storage metrics object |
 | Billing | `storage.billing(input?)` | `bucketId?`, `limit?` | `{ billing, entries, usageMonths?, invoices? }` |
 
-## Objects
-
-### Upload an object
+## Upload an object
 
 <ParamField body="bucketId" type="string" required>
   Destination bucket ID.
@@ -144,6 +146,8 @@ In Node.js, `file` is a `Blob`. Rust can upload into a bucket with `upload_asset
 }
 ```
 
+### Object methods
+
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
 | List | `storage.listObjects(bucketId, input?)` | `page?`, `limit?`, `search?`, `kind?` | `{ assets, pagination }` |
@@ -151,7 +155,7 @@ In Node.js, `file` is a `Blob`. Rust can upload into a bucket with `upload_asset
 | Download | `storage.downloadObject(id)` | Object ID | Binary file |
 | Delete | `storage.deleteObject(id)` | Object ID | No value |
 
-## Access keys
+## Create an access key
 
 <ParamField body="name" type="string">
   Label that identifies the integration using the key.
@@ -194,13 +198,15 @@ The `endpoint` follows the bucket's region: `https://storage.pxxl.app/s3` for La
   Pxxl returns `secretAccessKey` only when the key is created. Store it securely and never log it.
 </Warning>
 
+### Access key methods
+
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
 | List | `storage.listAccessKeys(bucketId)` | Bucket ID | `{ keys }` without secrets |
 | Create | `storage.createAccessKey(bucketId, input?)` | `name?`, `permission?` | `{ key, notice? }` |
 | Delete | `storage.deleteAccessKey(bucketId, keyId)` | Bucket ID and key ID | No value |
 
-## S3-compatible data access
+## Read and write objects over S3
 
 Pxxl uses separate credentials for management and object data:
 
@@ -269,7 +275,7 @@ For Go, Python, and Rust, pass the returned `endpoint`, `region`, `bucket`, `acc
   Rotate keys by creating and deploying a replacement, verifying one object operation, and then revoking the old key.
 </Tip>
 
-## Storage analytics
+## Read storage analytics
 
 ```ts
 const analytics = await pxxl.storage.analytics("bucket_123", "30d");
@@ -294,9 +300,7 @@ const analytics = await pxxl.storage.analytics("bucket_123", "30d");
 }
 ```
 
-## CDN assets
-
-### Upload an asset
+## Upload a CDN asset
 
 <ParamField body="file" type="Blob | reader | bytes" required>
   Asset contents. Node.js takes a `Blob`, Go an `io.Reader`, Python bytes, a file object, or `file_path`, and Rust `bytes`.
@@ -368,7 +372,7 @@ const analytics = await pxxl.storage.analytics("bucket_123", "30d");
 
 The returned asset uses the same object shape shown above and includes `publicUrl` for public files.
 
-### CDN operations
+### CDN methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -395,3 +399,14 @@ The returned asset uses the same object shape shown above and includes `publicUr
 | CDN space and usage | `GetCDNSpace`, `CreateCDNSpace`, `CDNUsage`, `CDNProxyLogs` | `get_cdn_space`, `create_cdn_space`, `cdn_usage`, `cdn_proxy_logs` | `get_cdn_space`, `create_cdn_space`, `cdn_usage`, `cdn_proxy_logs` |
 
 The `PxxlS3` helper is in Node.js only.
+
+## Troubleshooting
+
+- **The secret access key is missing.** Pxxl returns `secretAccessKey` only when the key is created. Create a new key and revoke the old one.
+- **`createS3Client()` throws.** Pxxl did not return the secret for the new key.
+- **S3 requests sent with the Pxxl API key.** Never send `PXXL_API_KEY` to the S3 endpoint. Use the bucket-scoped `accessKeyId` and `secretAccessKey`.
+
+## Next steps
+
+- [Storage](/storage/overview), for limits and pricing.
+- [Read responses](/integrations/sdk/response-patterns), for list, file, and error shapes.
