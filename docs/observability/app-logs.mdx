@@ -14,7 +14,7 @@ Everything your running app writes to stdout and stderr is saved by Pxxl a secon
 | **Limit** | 500 lines a second per instance, bursts up to 5,000 |
 | **Longest line** | 16 KB |
 
-Read them in the project's **Live Logs** tab (see [Logs, analytics and monitoring](/projects/observability)). To keep them longer, or search them in your own tools, add a [log drain](/projects/log-drains).
+Read them in the project's **Live Logs** tab (see [Logs](/observability/logs)). To keep them longer, or search them in your own tools, add a [log drain](/observability/log-drains).
 
 ## What's collected
 
@@ -61,11 +61,11 @@ A line longer than 16 KB is cut at 16 KB and marked as truncated. Lines that the
 | Plus and Pro | 30 days |
 | Enterprise | 90 days |
 
-On a paid plan, **Extended log retention** keeps logs 90 days for $5 (₦7,500) a month from your wallet: turn it on in **Usage > Extended log retention** (see [Log history](/projects/observability#log-history)).
+On a paid plan, **Extended log retention** keeps logs 90 days for $5 (₦7,500) a month from your wallet: turn it on in **Usage > Extended log retention** (see [Log history](/observability/logs#log-history)).
 
 The period is set when you deploy, so it applies to every line from that deployment. If you upgrade or turn on Extended log retention, redeploy to keep the new deployment's logs for longer. Lines older than their period are deleted automatically and can't be recovered, including lines from projects you've deleted.
 
-For longer, or for compliance records you control, send logs to a [log drain](/projects/log-drains): it copies each line to your own bucket or endpoint as it's printed.
+For longer, or for compliance records you control, send logs to a [log drain](/observability/log-drains): it copies each line to your own bucket or endpoint as it's printed.
 
 ## Good habits
 

@@ -94,21 +94,30 @@
               "projects/overview",
               "projects/deployments",
               "projects/settings",
-              "projects/observability",
-              "projects/app-logs",
-              "projects/traces",
-              "projects/speed-insights",
-              "projects/alerts",
               "projects/scaling",
               "projects/volumes",
               "projects/graceful-shutdown",
-              "projects/crash-alerts",
               "projects/terminal",
               "projects/jobs",
-              "projects/password-protection",
-              "projects/log-drains"
+              "projects/password-protection"
             ],
             "icon": "folder"
+          },
+          {
+            "group": "Observability",
+            "icon": "chart-line",
+            "pages": [
+              "observability/overview",
+              "observability/logs",
+              "observability/app-logs",
+              "observability/log-drains",
+              "observability/traces",
+              "observability/web-analytics",
+              "observability/speed-insights",
+              "observability/monitoring",
+              "observability/alerts",
+              "observability/crash-alerts"
+            ]
           },
           {
             "group": "Domains",
@@ -514,7 +523,7 @@
     },
     {
       "source": "/storage/log-drains",
-      "destination": "/projects/log-drains"
+      "destination": "/observability/log-drains"
     },
     {
       "source": "/storage/database-backups",
@@ -715,6 +724,34 @@
     {
       "source": "/deploy/services",
       "destination": "/deploy/multi-service"
+    },
+    {
+      "source": "/projects/observability",
+      "destination": "/observability/overview"
+    },
+    {
+      "source": "/projects/app-logs",
+      "destination": "/observability/app-logs"
+    },
+    {
+      "source": "/projects/traces",
+      "destination": "/observability/traces"
+    },
+    {
+      "source": "/projects/speed-insights",
+      "destination": "/observability/speed-insights"
+    },
+    {
+      "source": "/projects/alerts",
+      "destination": "/observability/alerts"
+    },
+    {
+      "source": "/projects/crash-alerts",
+      "destination": "/observability/crash-alerts"
+    },
+    {
+      "source": "/projects/log-drains",
+      "destination": "/observability/log-drains"
     }
   ],
   "fonts": {
