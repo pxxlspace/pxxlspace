@@ -34,7 +34,7 @@ CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets don'
 
 | Owner's plan | Kept for |
 | --- | --- |
-| Free and Hobby | 30 days |
+| Free | 30 days |
 | Plus and Pro | 90 days |
 | Enterprise | 365 days |
 
@@ -42,7 +42,7 @@ CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets don'
 
 ```bash
 curl -H "Authorization: Bearer $PXXL_TOKEN" \
-  "https://api.pxxl.app/api/v1/teams/<team-id>/audit-log?action=env&limit=100"
+  "https://server.pxxl.app/api/v3/teams/<team-id>/audit-log?action=env&limit=100"
 ```
 
 The response has `entries`, a `nextCursor` to pass back as `cursor` for older entries, and `retentionDays`. Filters: `actor`, `action` (an area such as `env` or an exact action such as `env.updated`), `projectId`, `since` and `until` (RFC 3339). `GET /teams/<team-id>/audit-log/export?format=csv` returns the file.
