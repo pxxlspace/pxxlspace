@@ -27,20 +27,6 @@
     "dark": "#381838"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Dashboard",
-        "href": "https://pxxl.app/dashboard"
-      },
-      {
-        "label": "Changelog",
-        "href": "https://pxxl.app/changelog"
-      },
-      {
-        "label": "Status",
-        "href": "https://status.pxxl.app"
-      }
-    ],
     "primary": {
       "type": "button",
       "label": "Deploy Now",
