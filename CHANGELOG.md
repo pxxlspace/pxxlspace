@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (npm), unreleased
+
+- CLI: `--json` on every command. Failures print `{ ok: false, error: { code, message, hint, docsUrl,
+  deploymentId, phase, status } }` on stdout; see https://docs.pxxl.app/cli/errors.
+- CLI exit codes: 0 ok, 1 other, 2 usage, 3 auth or expired key, 4 forbidden, 5 not found,
+  6 deployment failed, 7 plan or limit, 8 Pxxl unreachable, 9 deploy wait timeout, 10 rate limited.
+- `pxxl deploy --json` waits and prints one result (`--no-wait` returns once queued).
+- `pxxl status --json` shows the calling key's scopes, projects and expiry (agent tokens).
+
 ## 0.7.0 (npm) · 0.4.0 (Python), 2026-11-25
 
 - Sandboxes (Plus and up): isolated Linux workspaces billed per second from your wallet

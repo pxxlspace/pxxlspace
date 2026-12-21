@@ -126,6 +126,8 @@ Through the API, send the same choices to `POST /api/v3/user/api-keys`:
 { "name": "ci-deploy", "grants": { "deploy": "read_write", "env": "write" }, "projectIds": ["proj_…"], "expiresIn": "30d" }
 ```
 
+`pxxl status --json` shows the calling key's scopes, projects and expiry.
+
 ### Audit and revoke
 
 - Each key shows when it was last used, and its expiry.
@@ -169,6 +171,7 @@ Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller ke
 | `403` `API_KEY_PROJECT_FORBIDDEN` | The key is limited to another project. | Use a key for this project. |
 | `401` | The key was deleted or mistyped. | Create a new key. |
 
+Every code is listed on [Errors and exit codes](/cli/errors).
 
 ### Keep keys safe
 

@@ -182,10 +182,11 @@ The selection is saved in the same config file as your key. Set `PXXL_TEAM_ID` t
 
 By default the CLI prints tables, colours and spinners for people. Two things change that:
 
-- **`--json`** prints the raw API response instead, on every command that returns data. Pipe it to `jq`:
+- **`--json`** prints JSON instead, on every command that returns data. Pipe it to `jq`:
   ```bash
   pxxl projects list --json | jq -r '.projects[].name'
   ```
+  With `--json`, a failure is also JSON on stdout, `{ "ok": false, "error": { "code", "message", "hint", "docsUrl", "deploymentId", "phase" } }`, and `pxxl deploy --json` waits for the build and prints one result. See [Errors and exit codes](/cli/errors).
 - **No terminal.** When output isn't a terminal (a pipe, a file, a CI log) or `NO_COLOR` is set, colours and spinners are turned off, and questions get their default answer or fail (see [Which project a command uses](#which-project-a-command-uses)).
 
 Piping into `head` or similar is safe: the CLI exits quietly when the reader closes early.
@@ -195,7 +196,18 @@ Piping into `head` or similar is safe: the CLI exits quietly when the reader clo
 | Code | Meaning |
 | --- | --- |
 | `0` | The command worked. For `pxxl deploy`, `rebuild`, `rollback` and `watch`: the deployment went live. |
-| `1` | Something failed: a bad argument, an API error, or a deployment that failed or was cancelled. The message is on stderr. |
+| `1` | Something else failed. |
+| `2` | A bad argument or unknown command. |
+| `3` | No API key, or the key is invalid or expired. |
+| `4` | The key's scopes or projects don't allow the call. |
+| `5` | Not found. |
+| `6` | The deployment failed or was cancelled. |
+| `7` | A plan limit or a paid plan is needed. |
+| `8` | Pxxl couldn't be reached, or had an error. |
+| `9` | Stopped waiting for a deployment after 30 minutes. |
+| `10` | Rate limited. |
+
+Every code, with the error codes behind it, is on [Errors and exit codes](/cli/errors).
 
 `pxxl dev` exits with your dev server's exit code, and `pxxl sandbox exec` with the command's.
 
