@@ -1,0 +1,62 @@
+---
+title: "Logs"
+description: "Read what your app prints live, search up to 90 days of history, and follow logs from the CLI."
+---
+
+<Frame>
+  <img src="/images/project-live-logs.jpeg" alt="The Live Logs tab showing recent runtime output from a project." />
+</Frame>
+
+**Live Logs** shows the latest output of your running app (everything it writes to stdout and stderr) and refreshes every few seconds. Static sites show recent edge request logs instead.
+
+- **Download Logs** saves what's on screen to a file.
+- Build output isn't here. Open the deployment in [Deployments](/projects/deployments) and choose **View logs**.
+
+Log useful context in one line, so it's easy to find:
+
+```js
+console.log(JSON.stringify({ level: "info", msg: "order created", orderId, ms: Date.now() - start }));
+```
+
+## Logs from the CLI
+
+```bash
+pxxl logs --project <project-id>                  # recent output
+pxxl logs --project <project-id> --follow         # keep streaming
+pxxl logs --project <project-id> --since 1h --lines 500
+pxxl logs --deployment <deployment-id>            # one deployment's log
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--project <id>` | The project to read. |
+| `--deployment <id>` | Read one deployment's log instead. |
+| `--since <duration>` | Only logs newer than this, such as `15m`, `1h`, `24h`. |
+| `--lines <n>` | How many lines to print. |
+| `--follow` | Keep printing new lines until you press Ctrl-C. |
+
+## Log history
+
+Switch Live Logs to **History** to read older output: pick a range up to 90 days, filter by stdout, stderr or system lines, search, and choose **Load older lines** to page back.
+
+<Frame caption="Logs > History: filter the lines, pick the output and the range, then Apply.">
+  <img src="/images/observability/log-history.jpeg" alt="Logs card with Live, History and Search tabs, History selected, a filter field, All output and 24h pickers, an Apply button, and a note on how long each plan keeps logs." />
+</Frame>
+
+How far back you can go depends on your plan (see [How app logs are kept](/observability/app-logs) for what is collected and the limits):
+
+| Plan | Logs kept |
+| --- | --- |
+| Free | 7 days |
+| Plus and Pro | 30 days |
+| Enterprise | 90 days |
+
+## Keep logs longer
+
+On a paid plan, **Extended log retention** keeps build and runtime logs 90 days for $5 (₦7,500) a month, charged from your wallet. Turn it on in **Usage > Extended log retention**. It applies to deployments made while it's on; cancel any time and it runs to the end of the month you paid for. If the wallet can't cover a renewal, it pauses and new deployments go back to your plan's period.
+
+To keep logs longer than that, search them in your own tools, or alert on them, send them to a [log drain](/observability/log-drains).
+
+<Frame caption="Extended log retention on the Usage page. The price shows in your local currency.">
+  <img src="/images/observability/log-retention-addon.jpeg" alt="Extended log retention card: Log history 30 days, Price 7,500 naira a month, and a Turn on button." />
+</Frame>
