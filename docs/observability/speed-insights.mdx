@@ -16,6 +16,10 @@ Speed insights measures your site from your visitors' browsers: which pages they
 <Steps>
   <Step title="Open Speed insights">
     Open the project, then **Observability > Speed insights**, and choose **Turn on**. On the Free plan you'll see **Upgrade to use Speed Insights** instead.
+
+    <Frame>
+      <img src="/images/observability/speed-insights/turn-on.jpeg" alt="The Speed insights script tag with a Copy button, and a Turn on button." />
+    </Frame>
   </Step>
   <Step title="Add the script">
     Copy the tag shown on the page into the `<head>` of every page, then redeploy:
@@ -61,9 +65,21 @@ If there's no `collect` request, check the tag is inside `<head>` on that page a
 
 Pick a range from 24 hours to 90 days. The top row shows **Page views**, **Visitors** (counted per day, without cookies), and **LCP** and **INP** at the 75th percentile, rated **Good**, **Needs work** or **Poor** with Google's thresholds.
 
+<Frame>
+  <img src="/images/observability/speed-insights/overview.jpeg" alt="Cards for Page views, Visitors counted per day without cookies, LCP at the 75th percentile of 416 ms rated Good, and INP at the 75th percentile of 70 ms rated Good." />
+</Frame>
+
 **Core Web Vitals** lists all five vitals, then LCP, INP and CLS for your busiest routes, so you can see which page is slow.
 
+<Frame caption="One route is slow: its LCP is red while the others are green.">
+  <img src="/images/observability/speed-insights/core-web-vitals.jpeg" alt="Core Web Vitals card with LCP, INP, FCP and TTFB at the 75th percentile, and a routes table where the home page has a red 4.89 s LCP and two other pages are green." />
+</Frame>
+
 **Top pages**, **Referrers**, **Countries** and **Devices** show where visits come from.
+
+<Frame>
+  <img src="/images/observability/speed-insights/breakdown.jpeg" alt="Top pages listing the home, about and pricing pages with visit counts, Referrers showing only direct visits, Countries, and Devices." />
+</Frame>
 
 The 75th percentile means three in four page loads were at least this fast. It's the number Google uses for search ranking.
 
