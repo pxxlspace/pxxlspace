@@ -140,8 +140,7 @@ h4 {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
-.dark .pxxl-hero-map,
-.dark .pxxl-hero-teams {
+.dark .pxxl-hero-map {
   filter: invert(1) hue-rotate(180deg);
 }
 
