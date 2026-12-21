@@ -1,11 +1,14 @@
 ---
 title: "Graceful shutdown"
-description: "Let a replaced deployment finish its requests and exit cleanly before Pxxl stops it."
+sidebarTitle: "Set a shutdown grace period"
+description: "Give a replaced deployment time to finish its requests and exit cleanly before Pxxl stops it."
 ---
 
 When a new deployment goes live, Pxxl moves traffic to it first. The deployment it replaces keeps running until the requests it was already answering are done. Only then does Pxxl stop it: your app gets `SIGTERM`, and `SIGKILL` if it is still running when the grace period ends.
 
 Graceful shutdown applies when a new deploy, a rollback or a promoted preview replaces the live deployment. Users in the middle of a request don't see an error, and your app gets time to close database connections, flush logs and finish background work.
+
+It doesn't tell you when a live app crashes: that's [crash alerts](/observability/crash-alerts).
 
 | | |
 | --- | --- |
@@ -97,10 +100,16 @@ Keep your app's own shutdown timeout a few seconds below the grace period, so it
 
 ## Limits
 
-- A request still running when the grace period ends is cut off. Raise the grace period, or move long jobs to a worker or a [cron job](/cron-jobs).
+- A request still running when the grace period ends is cut off.
 - Raising the grace period doesn't slow down your deploys: the new deployment is live before the old one starts shutting down.
 
-## Related
+## Troubleshooting
 
-- [Deployments](/projects/deployments)
-- [Crash alerts](/observability/crash-alerts)
+- **Long requests are cut off during a deploy.** They were still running when the grace period ended. Raise the grace period, or move long jobs to a worker or a [cron job](/cron-jobs).
+- **WebSocket clients disconnect on every deploy.** Open WebSocket and other upgraded connections don't hold up the shutdown; they close when the old deployment stops. Make your clients reconnect.
+- **The grace period isn't saved.** It must be a whole number from 5 to 300, and no more than your plan's limit: 30 seconds on Free, 120 on Plus and Pro, 300 on Enterprise. The error message names the limit.
+
+## Next steps
+
+- [Deployments and rollbacks](/projects/deployments), for what replaces the live deployment.
+- [Crash alerts](/observability/crash-alerts), to hear when the live app crashes or runs out of memory.

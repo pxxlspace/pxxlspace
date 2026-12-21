@@ -1,9 +1,12 @@
 ---
 title: "Multi-service apps"
-description: "Run a frontend, an API, workers and databases together on Pxxl: services in one project, separate projects on a private network, or several apps on one domain."
+sidebarTitle: "Run multiple services"
+description: "Run a frontend, an API, workers and databases together: as services in one project, as separate projects on a private network, or as several apps on one domain."
 ---
 
 Most products are more than one process: a web app, an API, a background worker, a database. Pxxl gives you three ways to run them together. Pick by how the parts are released and who owns them.
+
+## Which one to use
 
 | You have | Use | Plan |
 | --- | --- | --- |
@@ -11,7 +14,7 @@ Most products are more than one process: a web app, an API, a background worker,
 | Apps that deploy on their own schedule, or live in different repositories | [Separate projects on a private network](#separate-projects-on-a-private-network) | Every plan |
 | Several frontends that should appear as one site on one domain | [Microfrontends](/deploy/microfrontends) | Plus and up |
 
-Databases, Redis and vector stores are [managed databases](/databases/overview), not services you run yourself. Create them once and reference their connection URL from each service.
+This page doesn't cover databases. Databases, Redis and vector stores are [managed databases](/databases/overview), not services you run yourself. Create them once and reference their connection URL from each service.
 
 ## Services in one project
 
@@ -76,7 +79,7 @@ Private addresses take HTTP on port 80 and never leave Pxxl's network. Keep only
 
 Each public service gets its own `*.pxxl.app` address. Attach your own domain to the service that should get the traffic, for example `app.example.com` to `web` and `api.example.com` to `api`. To serve several apps under one domain by path (`/`, `/docs`, `/dashboard`), use [Microfrontends](/deploy/microfrontends).
 
-## Which to choose
+## Compare the two
 
 | | Services in one project | Separate projects |
 | --- | --- | --- |
@@ -87,9 +90,8 @@ Each public service gets its own `*.pxxl.app` address. Attach your own domain to
 | Talking to each other | Private route or private networking | Private networking |
 | Free plan | One service only | Yes |
 
-## Related
+## Next steps
 
-- [Monorepos](/deploy/monorepos)
-- [Private networking](/networking/private-networking)
-- [Variable references](/secrets/variable-references)
-- [Microfrontends](/deploy/microfrontends)
+- [Monorepos](/deploy/monorepos), for full Turborepo and API + worker examples.
+- [Private networking](/networking/private-networking), to let separate projects talk privately.
+- [Variable references](/secrets/variable-references), to share one value across services.

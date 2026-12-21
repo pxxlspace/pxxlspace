@@ -1,11 +1,12 @@
 ---
 title: "Transfer a domain"
-description: "Move a domain's registration to Pxxl from another registrar, move it away again, or hand it to another Pxxl account."
+sidebarTitle: "Transfer a domain"
+description: "Move a domain's registration to Pxxl, move it away again, or hand it to another Pxxl account."
 ---
 
-A transfer changes who the **registrar** of a domain is: the company you pay each year to keep it. Moving a domain to Pxxl puts renewals, DNS and your projects in one place. You don't need a transfer just to use a domain on Pxxl: [connecting it](/domains/connect) works with any registrar.
+A transfer changes who the **registrar** of a domain is: the company you pay each year to keep it. Moving a domain to Pxxl puts renewals, DNS and your projects in one place.
 
-This page covers three kinds of transfer:
+You don't need a transfer just to use a domain on Pxxl: [connecting it](/domains/connect) works with any registrar.
 
 | Transfer | From → to | You need |
 | --- | --- | --- |
@@ -15,7 +16,7 @@ This page covers three kinds of transfer:
 
 ## Transfer a domain to Pxxl
 
-### Before you start
+### Prerequisites
 
 At your current registrar:
 
@@ -24,6 +25,8 @@ At your current registrar:
 3. **Turn off DNSSEC** if it's on. Pxxl can't take over a zone signed with DNSSEC.
 4. Check the domain is more than **60 days** old and hasn't changed owner or registrar in the last 60 days. Registries block transfers inside that window.
 5. Make sure the registrant email works: some registrars send a confirmation there.
+
+`.cv` domains can't be transferred in yet.
 
 ### Start the transfer
 
@@ -64,13 +67,9 @@ The price is the ending's transfer price (which includes a year of renewal), plu
 
 When a transfer lapses, **Try again** appears. It may ask for a fresh EPP code.
 
-### Your DNS records
+### Check your DNS records
 
 Pxxl keeps your website and email working through the move: the existing root and mail records (`MX`, SPF) are carried over to Pxxl DNS. After the transfer, check the **DNS** tab and add anything else you need, such as other `TXT` verification records.
-
-<Note>
-  `.cv` domains can't be transferred in yet.
-</Note>
 
 ## Move a domain away from Pxxl
 
@@ -82,7 +81,17 @@ For domains bought on or transferred to Pxxl (except `.cv`), the domain's **Sett
 | **Transfer code** | Shows the EPP code to give your new registrar. Requesting it unlocks the domain. |
 | **60-day transfer lock** | After a registrant change, registries lock the domain for 60 days. You can opt out; the registrant confirms by email within 5 days. |
 
-Start the transfer at your new registrar with the code. If you used Pxxl DNS, copy your records to the new DNS provider first so nothing goes offline.
+<Steps>
+  <Step title="Copy your DNS records">
+    If you used Pxxl DNS, copy your records to the new DNS provider first so nothing goes offline.
+  </Step>
+  <Step title="Get the transfer code">
+    In **Settings > Registrar security**, request the **Transfer code**. This unlocks the domain.
+  </Step>
+  <Step title="Start the transfer at your new registrar">
+    Give the new registrar the code.
+  </Step>
+</Steps>
 
 ## Send a domain to another Pxxl account
 
@@ -99,13 +108,14 @@ Hand a domain to a co-founder, a client or another team, keeping it on Pxxl.
 
 The code expires after **48 hours**. Ownership only changes for the account the request was sent to.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="DNS records" icon="list" href="/domains/dns">
-    Check records after a transfer.
-  </Card>
-  <Card title="Buy a domain" icon="cart-shopping" href="/domains/buy">
-    Renewals and `.cv` details.
-  </Card>
-</CardGroup>
+- **Transfer failed.** The registry refused it, often because of a wrong EPP code or a domain still locked at the old registrar. Unlock the domain and check the EPP code there.
+- **The transfer lapsed.** It was cancelled or didn't complete in time. Choose **Try again**; it may ask for a fresh EPP code.
+- **Pxxl can't take over the zone.** DNSSEC is still on at the old registrar. Turn it off and start again.
+- **The registry blocks the transfer.** The domain is under 60 days old, or changed owner or registrar in the last 60 days. Wait until the window has passed.
+
+## Next steps
+
+- [DNS records](/domains/dns), to check records after a transfer.
+- [Buy a domain](/domains/buy), for renewals and `.cv` details.

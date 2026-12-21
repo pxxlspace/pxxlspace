@@ -1,9 +1,12 @@
 ---
 title: "Sandboxes"
-description: "Isolated Linux sandboxes for agents, tests, and previews, billed per second from your wallet."
+sidebarTitle: "How sandboxes work"
+description: "Learn what a sandbox is, what it costs, its plan limits, templates, networking, snapshots and lifecycle."
 ---
 
 A sandbox is an isolated Linux workspace you can create in seconds, run commands in, read and write files in, and throw away. Use one to run code an AI agent wrote, try a repository, run tests, or share a live preview.
+
+A sandbox is a short-lived workspace, not a deployed app. To run an app from a repository with builds, domains and deployments, create a [project](/projects/overview).
 
 Each sandbox has:
 
@@ -164,19 +167,16 @@ Every sandbox pauses itself after it's idle for `autoStopMinutes` (default 60, u
 
 `pxxl sandbox summary` (or `GET /sandboxes/summary`) shows what's running, the cost per hour right now, spend this month, and how long your wallet lasts. The dashboard suggests stopping sandboxes that have been idle for 15 minutes. It warns you, and emails you, before the wallet runs out. Preview URL traffic shows up in the sandbox's Analytics tab.
 
+## Troubleshooting
+
+- **A sandbox paused by itself.** Its status shows why: `paused_idle` means auto-stop paused it after it was idle, and `paused_low_balance` means your wallet couldn't cover 3 more minutes. Top up if needed, then start it again.
+- **A sandbox won't start.** Starting needs at least $0.25 in your [wallet](/account/wallet). A team's sandboxes are paid from the team owner's wallet.
+- **The preview URL answers `503`.** The sandbox is paused. Start it.
+- **The status is `failed`.** It couldn't start. Check its logs, then start it again.
+- **A snapshot can't be deleted.** Sandboxes still use it.
+
 ## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Quickstart" href="/sandboxes/quickstart">
-    Create a sandbox and run a command from code, the CLI, or curl.
-  </Card>
-  <Card title="API reference" href="/integrations/api/sandboxes">
-    Every sandbox endpoint, with request and response shapes.
-  </Card>
-  <Card title="SDKs" href="/integrations/sdk/sandboxes">
-    The `Sandbox` handle in Node.js and Python.
-  </Card>
-  <Card title="CLI" href="/sandboxes/cli">
-    `pxxl sandbox` commands.
-  </Card>
-</CardGroup>
+- [Quickstart](/sandboxes/quickstart), to create a sandbox and run a command from code, the CLI or curl.
+- [CLI](/sandboxes/cli), for every `pxxl sandbox` command.
+- [API reference](/integrations/api/sandboxes), for every sandbox endpoint, with request and response shapes. The [SDKs](/integrations/sdk/sandboxes) wrap it in Node.js and Python.

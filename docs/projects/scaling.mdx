@@ -1,19 +1,38 @@
 ---
 title: "Compute and scaling"
-description: "Give a project more CPU and memory, run more replicas, keep files on volumes with backups, and turn on autoscaling."
+sidebarTitle: "Scale a project"
+description: "Give a project more CPU and memory, run more replicas, and turn on autoscaling."
 ---
 
 The **Compute & Scaling** tab sets how much CPU and memory each instance of your app gets, how many instances run, and the volumes that keep files between deployments. Use it when your app runs out of memory, gets slow under load, or needs to store files.
 
-Open a project, then **Compute & Scaling**. The tab isn't shown for static sites, which are served from the Pxxl edge and don't need compute.
+The tab isn't shown for static sites, which are served from the Pxxl edge and don't need compute. To see how much CPU and memory your app uses now, open **Monitoring** first.
 
 <Frame>
   <img src="/images/project-compute.jpeg" alt="The Compute & Scaling tab showing the project's CPU, memory and replicas, its volumes and the autoscaling card." />
 </Frame>
 
-## Resources
+## Prerequisites
 
-Click **Scale Up Server** to change resources. The form shows what the project uses now and your plan's maximum.
+- A server app, not a static site.
+- To raise resources or add replicas, a paid plan. On Free you can only lower resources.
+- For autoscaling, Enterprise.
+
+## Change CPU, memory or replicas
+
+<Steps>
+  <Step title="Open Compute & Scaling">
+    Open the project, then **Compute & Scaling**.
+  </Step>
+  <Step title="Open the form">
+    Click **Scale Up Server**. The form shows what the project uses now and your plan's maximum.
+  </Step>
+  <Step title="Set the new values">
+    Change **CPU**, **Memory** or **Replicas**. The form shows the cost before you confirm.
+  </Step>
+</Steps>
+
+Increases are charged to your [wallet](/account/wallet) for the time they're in use.
 
 | Setting | Steps | Minimum |
 | --- | --- | --- |
@@ -30,12 +49,12 @@ Plan maximums per instance and for extra replicas:
 | Pro | 2 vCPU | 4 GB | 5 |
 | Enterprise | 4 vCPU | 8 GB | 10 |
 
-Increases are charged to your [wallet](/account/wallet) for the time they're in use. The form shows the cost before you confirm.
-
 ### More replicas or bigger instances?
 
-- **Bigger instance** when one request needs more memory or CPU, such as image processing or a large in-memory cache.
-- **More replicas** when you have many small requests. Pxxl spreads traffic across replicas, and one failing instance doesn't take the app down.
+| Choose | When |
+| --- | --- |
+| **Bigger instance** | One request needs more memory or CPU, such as image processing or a large in-memory cache. |
+| **More replicas** | You have many small requests. Pxxl spreads traffic across replicas, and one failing instance doesn't take the app down. |
 
 Replicas don't share memory or local files. Keep sessions and caches in a [database or Redis](/databases/overview), and files in [Storage](/storage/overview) or a volume.
 
@@ -43,19 +62,21 @@ Replicas don't share memory or local files. Keep sessions and caches in a [datab
 
 A volume is disk space that survives deployments and restarts. A project with a volume runs **one instance**: it can't add replicas or autoscale, and each deploy pauses it for a few seconds while the volume moves to the new version. Adding a volume, backups, restore and limits are on [Volumes](/projects/volumes).
 
-## Autoscaling
+## Turn on autoscaling
 
 Autoscaling adds replicas when your app is under load and removes them when load drops, up to the plan's replica limit. It's on **Enterprise**.
 
-Turn it on with **Turn on** in the **Autoscaling** card. While it runs, the card shows the live replicas and how traffic is split between them.
+<Steps>
+  <Step title="Find the Autoscaling card">
+    Open the project, then **Compute & Scaling**, and find the **Autoscaling** card.
+  </Step>
+  <Step title="Turn it on">
+    Click **Turn on**. While it runs, the card shows the live replicas and how traffic is split between them.
+  </Step>
+</Steps>
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Observability" icon="chart-line" href="/observability/overview">
-    Check CPU and memory before scaling.
-  </Card>
-  <Card title="Plans" icon="credit-card" href="/account/plans">
-    Compare plan limits.
-  </Card>
-</CardGroup>
+- [Observability](/observability/overview), to check CPU and memory before scaling.
+- [Volumes](/projects/volumes), to keep files across deploys.
+- [Plans](/account/plans), to compare plan limits.

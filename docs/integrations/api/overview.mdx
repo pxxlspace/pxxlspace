@@ -1,15 +1,30 @@
 ---
 title: "API overview"
-description: "Call Pxxl directly over HTTPS."
+sidebarTitle: "API overview"
+description: "Call Pxxl directly over HTTPS with an API key."
 ---
 
-Use the API when an SDK is unavailable for your language or you need direct control over requests. Every path in these pages is relative to this base URL:
+The Pxxl API lets you work with your projects, databases, domains and other resources from your own code over HTTPS. Use it when an [SDK](/integrations/sdk/overview) is unavailable for your language or you need direct control over requests. AI clients connect through [MCP](/integrations/api/mcp) instead.
+
+Every path in these pages is relative to this base URL:
 
 ```text
 https://server.pxxl.app/api/v3
 ```
 
-## First request
+| | |
+| --- | --- |
+| Base URL | `https://server.pxxl.app/api/v3` |
+| Auth | API key in `Authorization: Bearer` |
+| Plans | API keys need a paid plan for most modules |
+| Rate limits | Per endpoint, per minute |
+
+## Prerequisites
+
+- An API key from **Settings > Developer > API keys**. See [Authenticate](/integrations/api/authentication).
+- A paid plan for most modules. See [Plans](#plans).
+
+## Make your first request
 
 ```bash
 curl https://server.pxxl.app/api/v3/cli/whoami \
@@ -88,3 +103,8 @@ These features work from a signed-in dashboard session only. API keys and the SD
 - [Account webhooks](/account/settings#account-webhooks), [OAuth apps](/reference/oauth) and MCP connections
 - The [startup program](/account/startup-program)
 
+## Next steps
+
+- [Authenticate](/integrations/api/authentication), for headers, scopes and team keys.
+- [Response format](/integrations/api/response-patterns), for the shapes every endpoint returns and its error codes.
+- [Projects and deployments](/integrations/api/projects-deployments), to deploy your first project over the API.

@@ -1,9 +1,15 @@
 ---
-title: "Databases"
+title: "Manage databases"
+sidebarTitle: "Manage databases"
 description: "Create databases, control runtimes, inspect usage, and reveal credentials."
 ---
 
-For engines, plans, and connection details, see [databases](/databases/overview).
+Create managed databases from code, start and stop them, and read their stats, metrics, and usage. For engines, plans, and connection details, see [databases](/databases/overview).
+
+## Prerequisites
+
+- A [client](/integrations/sdk/overview) created with your API key.
+- To create a database in a team from the SDK: Node.js. In Go, Python, and Rust the database goes to the key's own account or team.
 
 ## Create a database
 
@@ -86,7 +92,7 @@ For engines, plans, and connection details, see [databases](/databases/overview)
 }
 ```
 
-## Database operations
+## Database methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -104,7 +110,7 @@ For engines, plans, and connection details, see [databases](/databases/overview)
 | Tables | `databases.tables(id, teamId?)` | Database ID, `teamId?` | Table or collection metadata |
 | Credential | `databases.credential(id, field, teamId?)` | `password`, `root-password`, or `database-url` (`url` also works) | `{ success, field, value }` |
 
-## Runtime responses
+## Start, stop, or restart a database
 
 Start, stop, and restart calls return the accepted action and current state.
 
@@ -168,3 +174,13 @@ Go, Python, and Rust use one method for start, stop, and restart.
 | Credential | `RevealDatabaseCredential(ctx, id, field, teamID)` | `reveal_database_credential(id, field)` | `reveal_database_credential(id, field, team_id)` |
 
 The action must be `start`, `stop`, or `restart`. Any other value fails before a request is sent.
+
+## Troubleshooting
+
+- **`databases.credential()` fails with `401`.** The credential endpoint only accepts a recent signed-in dashboard session, not an API key. Copy credentials from the dashboard, or create the database with `setDatabaseUrlEnv` so your project gets `DATABASE_URL` directly.
+- **`DatabaseAction` or `database_action` fails without a request.** The action is not `start`, `stop`, or `restart`.
+
+## Next steps
+
+- [Databases](/databases/overview), for engines, plans, and connection details.
+- [Manage environment variables](/integrations/sdk/environments), to set connection values on a project.

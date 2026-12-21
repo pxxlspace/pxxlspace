@@ -1,9 +1,12 @@
 ---
 title: "Log drains"
+sidebarTitle: "Send logs to your tools"
 description: "Send your projects' app, build, system and request logs to your own HTTPS endpoint or S3-compatible bucket."
 ---
 
-A log drain copies your projects' logs, as they happen, to a place you control: an S3-compatible bucket for cheap long-term storage, or an HTTPS endpoint such as your own service or a log tool's intake URL. Use one when you need logs for longer than Live Logs keeps them, want to search them in your own tools, or must keep them for compliance.
+A log drain copies your projects' logs, as they happen, to a place you control: an S3-compatible bucket for cheap long-term storage, or an HTTPS endpoint such as your own service or a log tool's intake URL. Use one when you need logs for longer than [Live Logs](/observability/logs) keeps them, want to search them in your own tools, or must keep them for compliance.
+
+A drain doesn't replace Live Logs: your logs are still kept on Pxxl for your plan's period, and the drain gets a copy.
 
 | | |
 | --- | --- |
@@ -11,6 +14,11 @@ A log drain copies your projects' logs, as they happen, to a place you control: 
 | **Drains** | Up to 3 per account. One drain can serve many projects. |
 | **Destinations** | HTTPS, or S3-compatible storage (Amazon S3, Cloudflare R2, MinIO, Pxxl [Storage](/storage/overview)) |
 | **Format** | Gzipped NDJSON: one JSON event per line |
+
+## Prerequisites
+
+- A Pro or Enterprise plan.
+- A destination: a bucket, a public HTTPS endpoint that accepts `POST`, or an account with one of the log tools below.
 
 ## Destinations
 
@@ -43,7 +51,7 @@ Pick which kinds of logs a drain receives. If you pick none, it gets all four.
 | `system` | Platform events about the project and its deployments. |
 | `http` | One event per request through the Pxxl edge. |
 
-## Create a drain
+## Add a drain
 
 <Steps>
   <Step title="Prepare the destination">
@@ -147,16 +155,13 @@ The access key only needs to write objects:
 | `PUT` | `/api/v3/log-drains/:id/projects` | Choose which projects use it. |
 | `POST` | `/api/v3/log-drains/:id/test` | Send a test event. |
 
-## If logs don't arrive
+## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The test fails">
-    For HTTPS, check the URL is public and returns `2xx` to a `POST`, and that your token matches. For S3, check the endpoint, region and bucket name, and that the key can `PutObject` under the prefix.
-  </Accordion>
-  <Accordion title="The drain shows disabled">
-    It failed for 24 hours. Fix the destination, then save the drain again.
-  </Accordion>
-  <Accordion title="Some logs are missing">
-    Check the drain's sources and its projects. A project you created after limiting the drain to specific projects isn't attached until you add it.
-  </Accordion>
-</AccordionGroup>
+- **The test fails.** For HTTPS, check the URL is public and returns `2xx` to a `POST`, and that your token matches. For S3, check the endpoint, region and bucket name, and that the key can `PutObject` under the prefix. The drain also needs at least one project for the test to run.
+- **The drain shows disabled.** It failed for 24 hours. Fix the destination, then save the drain again.
+- **Some logs are missing.** Check the drain's sources and its projects. A project you created after limiting the drain to specific projects isn't attached until you add it.
+
+## Next steps
+
+- [How app logs are kept](/observability/app-logs), for what Pxxl collects and the limits.
+- [Traces](/observability/traces), to forward OpenTelemetry traces to your own backend too.

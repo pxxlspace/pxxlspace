@@ -1,20 +1,32 @@
 ---
 title: "Sandboxes quickstart"
-sidebarTitle: "Quickstart"
+sidebarTitle: "Create a sandbox"
 description: "Create a sandbox, run a command, write a file, and open its preview URL."
 ---
 
-You need a Plus, Pro, or Enterprise plan and at least $0.25 in your [wallet](/account/wallet).
+This page takes you from an API key to a running sandbox with a preview URL, from Node.js, Python, the CLI or curl. For what sandboxes cost and how they behave, see [How sandboxes work](/sandboxes/overview).
 
 Unless you say otherwise, a sandbox is `micro` (1 vCPU, 1 GB) with a 5 GB disk, pauses after 60 idle minutes, and gives each command 60 seconds.
 
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- At least $0.25 in your [wallet](/account/wallet).
+
 ## Create an API key
 
-In [account settings](/account/settings), create an API key with the scope **`sandbox`** (or `all`) and the permission **`read_write`**. Store it as `PXXL_API_KEY`.
+<Steps>
+  <Step title="Create the key">
+    In [account settings](/account/settings), create an API key with the scope **`sandbox`** (or `all`) and the permission **`read_write`**.
+  </Step>
+  <Step title="Store it">
+    Store it as `PXXL_API_KEY`:
 
-```bash
-export PXXL_API_KEY=pxxl_...
-```
+    ```bash
+    export PXXL_API_KEY=pxxl_...
+    ```
+  </Step>
+</Steps>
 
 A `read` key can list and inspect sandboxes but can't create, run commands, or change anything.
 
@@ -163,3 +175,14 @@ pxxl sandbox delete demo --yes
 ```
 
 See [pricing and limits](/sandboxes/overview#pricing).
+
+## Troubleshooting
+
+- **Creating a sandbox or running a command is refused.** The API key has the `read` permission. Create a key with **`read_write`** and the **`sandbox`** or `all` scope.
+- **A sandbox won't start.** Your wallet has less than $0.25. Top it up, then start the sandbox again.
+
+## Next steps
+
+- [CLI](/sandboxes/cli), for every `pxxl sandbox` command and flag.
+- [Network policies](/sandboxes/overview#network-policies), to limit what a sandbox can reach.
+- [SDKs](/integrations/sdk/sandboxes), for the `Sandbox` handle in Node.js and Python.

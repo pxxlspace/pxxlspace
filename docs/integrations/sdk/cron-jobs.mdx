@@ -1,9 +1,15 @@
 ---
-title: "Cron jobs"
+title: "Schedule cron jobs"
+sidebarTitle: "Schedule cron jobs"
 description: "Schedule HTTP requests, control jobs, trigger runs, and inspect run history."
 ---
 
-For schedules, limits, and retries, see [cron jobs](/cron-jobs).
+Create cron jobs that call an HTTP endpoint on a schedule, start and stop them, trigger a run, and read run history. For schedules, limits, and retries, see [cron jobs](/cron-jobs).
+
+## Prerequisites
+
+- A [client](/integrations/sdk/overview) running in trusted server code. Job headers can contain secrets.
+- A public HTTP or HTTPS endpoint for the job to call.
 
 ## Create a cron job
 
@@ -101,7 +107,7 @@ For schedules, limits, and retries, see [cron jobs](/cron-jobs).
 }
 ```
 
-## Cron operations
+## Cron job methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -212,3 +218,8 @@ Plan and resource-limit responses include structured fields. Use the SDK helper 
     ```
   </Tab>
 </Tabs>
+
+## Next steps
+
+- [Cron jobs](/cron-jobs), for schedules, limits, and retries.
+- [Read responses](/integrations/sdk/response-patterns), for plan-gate error fields.

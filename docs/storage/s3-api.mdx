@@ -1,10 +1,17 @@
 ---
-title: "S3 API and access keys"
-sidebarTitle: "S3 API and keys"
+title: "Connect with the S3 API: endpoints and access keys"
+sidebarTitle: "Connect with the S3 API"
 description: "Connect the AWS CLI, AWS SDKs, rclone or any S3 client to Pxxl Storage with scoped access keys."
 ---
 
 Pxxl Storage speaks the S3 API. Any tool that lets you set a custom endpoint works: create an access key, point the tool at the endpoint, and use it as you would with AWS S3.
+
+Storage access keys are not your Pxxl API key: the API key is for the Pxxl API, and S3 clients use the keys below.
+
+## Prerequisites
+
+- A [bucket](/storage/overview#create-a-bucket), or an account key if you'll create buckets over S3.
+- An S3 client that lets you set a custom endpoint and path-style addressing.
 
 ## Connection settings
 
@@ -23,6 +30,18 @@ Use the endpoint of the bucket's region for the best speed. Every endpoint accep
 </Warning>
 
 ## Access keys
+
+<Steps>
+  <Step title="Pick the kind of key">
+    A bucket key for an app that uses one bucket: bucket page > **Access Keys**. An account key for tools that manage many buckets: **Settings > API keys > Account access keys**.
+  </Step>
+  <Step title="Set its permission and folder">
+    Choose **Read**, **Append** or **Read and write**, and optionally **Limit to folder**.
+  </Step>
+  <Step title="Store the secret">
+    **The secret is shown once.** Store it straight away, for example in your project's environment variables or the [Vault](/secrets/vault).
+  </Step>
+</Steps>
 
 There are two kinds of key:
 
@@ -43,7 +62,7 @@ Each key has a permission and an optional folder:
 
 **Limit to folder** scopes a key to one prefix, such as `tenants/acme/`. Requests outside it are refused with `403`. Changing bucket settings (versioning, CORS, lifecycle, policy) needs a `read_write` key with no folder limit.
 
-The access key ID starts with `pxxlak_` and the secret with `pxxlsk_`. **The secret is shown once.** Store it straight away, for example in your project's environment variables or the [Vault](/secrets/vault). Afterwards, only its first and last characters are listed.
+The access key ID starts with `pxxlak_` and the secret with `pxxlsk_`. After it's created, only the secret's first and last characters are listed.
 
 From the CLI:
 
@@ -56,7 +75,7 @@ pxxl storage key-delete <bucket-id> <key-id>
 
 Deleting a key stops it working at once.
 
-## AWS CLI
+## Connect the AWS CLI
 
 ```bash
 aws configure --profile pxxl
@@ -73,7 +92,7 @@ aws s3 sync ./public s3://my-bucket/site --endpoint-url $S3
 aws s3 presign s3://my-bucket/reports/report.pdf --expires-in 3600 --endpoint-url $S3
 ```
 
-## SDKs
+## Connect from your code
 
 <Tabs>
   <Tab title="Node.js">
@@ -221,10 +240,15 @@ Not supported: storage classes other than `STANDARD` (and so transitions and res
 
 ## Troubleshooting
 
-| Error | Fix |
-| --- | --- |
-| `SignatureDoesNotMatch` | Wrong secret, or the client isn't using path-style addressing. Check the endpoint ends in `/s3`. |
-| `RequestTimeTooSkewed` | Your machine's clock is off. Sync it. |
-| `AccessDenied` | The key is for another bucket, is read-only or append-only, or the object is outside its folder. A bucket policy `Deny` can also block it. |
-| `NoSuchBucket` | Use the bucket ID or exact name. |
-| `BucketNotEmpty` | Delete every object, and every version if versioning is on, first. |
+- **`SignatureDoesNotMatch`.** Wrong secret, or the client isn't using path-style addressing. Check the endpoint ends in `/s3`.
+- **`RequestTimeTooSkewed`.** Your machine's clock is off. Sync it: signed requests more than 15 minutes old are refused.
+- **`AccessDenied`.** The key is for another bucket, is read-only or append-only, or the object is outside its folder. A bucket policy `Deny` can also block it.
+- **`NoSuchBucket`.** Use the bucket ID or exact name.
+- **`BucketNotEmpty`.** Delete every object, and every version if versioning is on, first.
+- **`NotImplemented`.** The call isn't supported. See [What's supported](#whats-supported).
+- **A browser upload with a presigned URL is blocked.** Add a [CORS rule](/storage/bucket-settings#cors) that allows your site's origin and the `PUT` method.
+
+## Next steps
+
+- [Configure a bucket](/storage/bucket-settings), for versioning, lifecycle rules, policies and CORS.
+- [SDK: CDN and storage](/integrations/sdk/cdn-storage), for the Pxxl SDK's storage helpers.

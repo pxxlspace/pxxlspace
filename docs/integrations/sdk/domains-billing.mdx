@@ -1,11 +1,17 @@
 ---
-title: "Domains and billing"
+title: "Buy and connect domains"
+sidebarTitle: "Buy and connect domains"
 description: "Search, purchase, connect, configure, and pay for domains."
 ---
 
-For the dashboard view of domains, see [domains](/domains/overview).
+Search for domains, buy them with a hosted payment link, connect hostnames to projects, and manage DNS records, nameservers, and invoices from code. For the dashboard view of domains, see [domains](/domains/overview).
 
-## Purchase flow
+## Prerequisites
+
+- A [client](/integrations/sdk/overview) created with your API key.
+- To buy a domain: a saved customer, or the registrant's contact and address inline.
+
+## How a purchase works
 
 ```mermaid
 flowchart LR
@@ -73,7 +79,7 @@ Only Node.js and Python accept the `type` filter.
 }
 ```
 
-### Search and catalog operations
+### Search and catalog methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -160,7 +166,7 @@ const customer = await pxxl.customers.create({
 }
 ```
 
-### Customer operations
+### Customer methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -170,7 +176,7 @@ const customer = await pxxl.customers.create({
 | Update | `customers.update(id, input)` | Any editable customer field | Updated customer |
 | Delete | `customers.delete(id)` | Customer ID | No value |
 
-## Purchase domains
+## Buy domains
 
 <ParamField body="domains" type="array" required>
   Domains to purchase.
@@ -291,7 +297,7 @@ Treat the hosted payment URL as a redirect destination, not proof of payment. Re
 }
 ```
 
-## Domain orders and add-ons
+## Use orders and add-ons
 
 An order collects domains before you create an invoice for them. Orders are in Node.js only.
 
@@ -347,7 +353,7 @@ const connected = await pxxl.domains.connect({
 }
 ```
 
-### Connected domain operations
+### Connected domain methods
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -382,7 +388,7 @@ Bulk connect keeps partial success visible:
 }
 ```
 
-## DNS records and nameservers
+## Manage DNS records and nameservers
 
 See [DNS](/domains/dns) for the records Pxxl manages.
 
@@ -440,7 +446,7 @@ const result = await pxxl.domains.upsertDNSRecord("dom_123", {
 | Reset nameservers | `domains.resetNameservers(id, teamId?)` | Domain ID | Nameserver state |
 | Verify nameservers | `domains.verifyNameservers(id, teamId?)` | Domain ID | Verification result |
 
-## Invoices and payments
+## Pay invoices
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -492,3 +498,13 @@ Go, Python, and Rust cover search, customers, checkout, invoices, and connected 
 | Invoices | `ListDomainInvoices`, `GetDomainInvoice`, `GetPaymentURL`, `PayDomainInvoice`, `CancelDomainInvoice`, `ListPurchasedDomains` | `list_domain_invoices`, `get_domain_invoice`, `get_payment_url`, `pay_domain_invoice`, `cancel_domain_invoice`, `list_purchased_domains` | `list_domain_invoices`, `get_domain_invoice`, `get_payment_url`, `pay_domain_invoice`, `cancel_domain_invoice`, `list_purchased_domains` |
 | Connected domains | `ListDomains`, `GetDomain`, `CheckDomain`, `ConnectDomain`, `VerifyDomainRecord`, `DisconnectDomain`, `ResyncDomainProxy`, `ActivateDomain`, `GetDomainZoneStatus`, `DownloadDomainCertificate` | `list_domains`, `get_domain`, `check_domain`, `domain_stats`, `connect_domain`, `update_domain`, `verify_domain_record`, `disconnect_domain`, `resync_domain_proxy`, `activate_domain`, `get_domain_zone_status`, `download_domain_certificate` | `list_domains`, `get_domain`, `check_domain`, `connect_domain`, `connect_domain_to_service`, `verify_domain_record`, `disconnect_domain`, `resync_domain_proxy`, `activate_domain`, `domain_zone_status`, `download_domain_certificate` |
 | DNS records | `ListDomainDNSRecords`, `CreateDomainDNSRecord`, `UpdateDomainDNSRecords`, `DeleteDomainDNSRecord` | `list_domain_dns_records`, `create_domain_dns_record`, `update_domain_dns_records`, `delete_domain_dns_record` | `list_domain_dns_records`, `create_domain_dns_record`, `update_domain_dns_records`, `delete_domain_dns_record` |
+
+## Troubleshooting
+
+- **Some domains in `connectMany()` are rejected.** Bulk connect keeps partial success visible: each `rejected` entry has its own `status`, `message`, and `details`, such as `DOMAIN_LIMIT_EXCEEDED` with `limit` and `used` when the plan domain limit is reached.
+
+## Next steps
+
+- [Domains](/domains/overview), for the dashboard view.
+- [DNS](/domains/dns), for the records Pxxl manages.
+- [Domain reseller](/tools/domain-reseller), to sell domains to your own customers.

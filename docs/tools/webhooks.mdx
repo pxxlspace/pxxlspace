@@ -1,11 +1,14 @@
 ---
 title: "Webhooks"
-description: "A URL that records every request sent to it. Inspect webhooks, forward them on, replay them, or stream them to localhost."
+sidebarTitle: "Capture and replay webhooks"
+description: "Get a URL that records every request sent to it, then inspect, forward, replay or stream those webhooks to localhost."
 ---
 
 A webhook endpoint is a URL that catches requests from Stripe, Paystack, GitHub, Shopify or any service, and stores each one: method, path, query, headers, body, source IP and time. You see exactly what the service sent, and you can send it on to your app, now or later.
 
 Use it while building a webhook handler, to debug a payment callback that "never arrived", or to keep a record of what a partner sends you.
+
+These are webhooks other services send to you. Webhooks that Pxxl sends **to you** when a deploy finishes or a project changes are [account webhooks](/account/settings#account-webhooks).
 
 | | |
 | --- | --- |
@@ -56,7 +59,7 @@ Each request reaches your app with the same method, headers and body. Signature 
 | `--header "Name: value"` | Add a header to each forwarded request. |
 | `--all` | Also send requests captured before you started. |
 
-## Inspect and replay
+## Inspect and replay requests
 
 ```bash
 pxxl webhook requests stripe --limit 20          # recent requests
@@ -67,7 +70,7 @@ pxxl webhook replay stripe whr_123 --to http://localhost:3000/webhooks --method 
 
 In the dashboard, each endpoint has a **Requests** tab (every captured request, with headers and body) and a **Settings** tab.
 
-## Forward automatically
+## Forward requests automatically
 
 On Plus and above, set **Forward to** in the endpoint's **Settings** (or `--forward` when creating it) and every request is sent on to that URL as it arrives.
 
@@ -109,17 +112,15 @@ pxxl webhook delete stripe
 | `413` | The body is over your plan's limit. |
 | `503` | The endpoint is paused. |
 
-<Note>
-  Looking for webhooks that Pxxl sends **to you** when a deploy finishes or a project changes? Those are [account webhooks](/account/settings#account-webhooks).
-</Note>
+## Troubleshooting
 
-## Where to go next
+- **The sender gets `404 Unknown webhook URL`.** The endpoint doesn't exist or was deleted.
+- **The sender gets `503`.** The endpoint is paused. Run `pxxl webhook resume <name>`.
+- **The sender gets `413`.** The body is over your plan's limit.
+- **A forwarded request never reached your app.** Forwarding makes one attempt with a 15-second timeout and doesn't retry. Replay the request to try again.
+- **The forward URL is refused.** It must be public. To reach `localhost`, use `webhook listen` or a [tunnel](/tools/tunnels).
 
-<CardGroup cols={2}>
-  <Card title="Tunnels" icon="arrow-right-arrow-left" href="/tools/tunnels">
-    Share a local port at a public URL.
-  </Card>
-  <Card title="CLI commands" icon="terminal" href="/cli/commands">
-    Every `pxxl` command.
-  </Card>
-</CardGroup>
+## Next steps
+
+- [Tunnels](/tools/tunnels), to share a local port at a public URL.
+- [CLI commands](/cli/commands), for every `pxxl` command.

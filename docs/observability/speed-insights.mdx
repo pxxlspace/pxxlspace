@@ -1,9 +1,10 @@
 ---
 title: "Speed insights"
+sidebarTitle: "Measure page speed"
 description: "Page views and Core Web Vitals from real visitors, with one script tag, no cookies and no consent banner."
 ---
 
-Speed insights measures your site from your visitors' browsers: which pages they open, where they come from, and how fast each page loads for them. It complements [Web Analytics](/observability/web-analytics), which counts requests at the Pxxl edge.
+Speed insights measures your site from your visitors' browsers: which pages they open, where they come from, and how fast each page loads for them. It is not [Web Analytics](/observability/web-analytics), which counts requests at the Pxxl edge with no script to add.
 
 | | |
 | --- | --- |
@@ -11,7 +12,12 @@ Speed insights measures your site from your visitors' browsers: which pages they
 | **Kept** | 90 days |
 | **Measures** | Page views, daily visitors, top pages, referrers, countries, devices, and the Core Web Vitals LCP, INP, CLS, FCP and TTFB |
 
-## Turn it on
+## Prerequisites
+
+- A paid plan.
+- Access to the `<head>` of your site's pages, and a way to redeploy.
+
+## Turn on Speed insights
 
 <Steps>
   <Step title="Open Speed insights">
@@ -59,8 +65,6 @@ Select a `collect` request and open **Payload** to see exactly what was sent. A 
   <img src="/images/observability/speed-insights/payload.jpeg" alt="The Payload tab of a collect request showing t pageview, r set to the site's home page, and u set to the about page." />
 </Frame>
 
-If there's no `collect` request, check the tag is inside `<head>` on that page and the site was redeployed. If `collect` is there but nothing shows on the Speed insights page, check that Speed insights is turned on for this project and that you're visiting one of its own domains.
-
 ## Read the page
 
 Pick a range from 24 hours to 90 days. The top row shows **Page views**, **Visitors** (counted per day, without cookies), and **LCP** and **INP** at the 75th percentile, rated **Good**, **Needs work** or **Poor** with Google's thresholds.
@@ -102,4 +106,18 @@ Speed insights is built so you don't need a cookie banner for it:
 
 This is anonymous measurement under the Nigeria Data Protection Act and GDPR. Mention it in your privacy policy, for example: "We measure page views and page speed without cookies, using Pxxl Speed insights. No personal data is stored."
 
+## Turn it off
+
 To stop collecting, choose **Turn off**. Data already collected expires after 90 days.
+
+## Troubleshooting
+
+- **There's no `collect` request in the Network tab.** Check the tag is inside `<head>` on that page and the site was redeployed.
+- **`collect` is there but nothing shows on the Speed insights page.** Check that Speed insights is turned on for this project and that you're visiting one of its own domains. The same script on another site records nothing.
+- **You see Upgrade to use Speed Insights.** Speed insights needs a paid plan.
+
+## Next steps
+
+- [Web analytics](/observability/web-analytics), for requests and blocked traffic at the edge.
+- [Monitoring](/observability/monitoring), to check CPU and memory when the server side is slow.
+

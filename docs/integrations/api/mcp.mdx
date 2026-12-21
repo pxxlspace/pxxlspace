@@ -1,7 +1,17 @@
 ---
 title: "MCP API"
-description: "Call Pxxl tools and resources through JSON-RPC over HTTP."
+sidebarTitle: "Call MCP over HTTP"
+description: "Call Pxxl tools and resources through JSON-RPC over HTTP with an MCP key."
 ---
+
+The MCP endpoint lets AI clients and your own code call Pxxl tools and resources with JSON-RPC 2.0. It is separate from the REST API: a different URL and a different key. To connect an AI client without writing requests yourself, see [MCP](/ai/mcp).
+
+## Prerequisites
+
+- A Plus, Pro, or Enterprise plan.
+- An MCP key from an MCP connection in the dashboard. Regular API keys don't work here.
+
+## Connect to the endpoint
 
 MCP uses a separate endpoint:
 
@@ -11,7 +21,7 @@ https://mcp.pxxl.app/mcp
 
 It takes an MCP key, not a regular API key. Create one by adding an MCP connection in the dashboard (see [MCP](/ai/mcp)). The connection decides which projects and tools the key can reach. MCP needs a Plus, Pro, or Enterprise plan.
 
-## Headers
+## Send the headers
 
 <ParamField header="Authorization" type="string" required>
   `Bearer` followed by your MCP key. You can send the key in `X-Pxxl-MCP-Key` instead.
@@ -25,7 +35,7 @@ It takes an MCP key, not a regular API key. Create one by adding an MCP connecti
   Protocol version used by the client. `2025-03-26`, `2025-06-18`, and `2025-11-25` are supported.
 </ParamField>
 
-## JSON-RPC request
+## Build a JSON-RPC request
 
 <ParamField body="jsonrpc" type="string" required>
   Must be `2.0`.
@@ -112,7 +122,7 @@ curl https://mcp.pxxl.app/mcp \
 
 Tools that change or delete data need `"confirm": true` in `arguments`. Pass `idempotency_key` when you may retry a write.
 
-## Error responses
+## Errors
 
 JSON-RPC errors use the top-level `error` field.
 
@@ -136,3 +146,16 @@ JSON-RPC errors use the top-level `error` field.
 | `-32602` | `200` | Invalid tool name or arguments |
 
 A tool can also return `isError: true` inside `result`. Check both forms.
+
+## Troubleshooting
+
+- **`401` with code `-32001`.** The MCP key is missing or invalid. A regular API key doesn't work here.
+- **`403` or `402` with code `-32003`.** The connection is disabled, the owner is blocked, the origin isn't allowed, or the plan is too low.
+- **`415`.** `Content-Type` isn't `application/json`.
+- **`204` on a `GET`.** Send `Accept: text/event-stream` to open the event stream.
+- **A tool call fails with `isError: true`.** The tool returned an error inside `result`. Check both forms.
+
+## Next steps
+
+- [MCP](/ai/mcp), to create a connection and choose which projects and tools it reaches.
+- [API overview](/integrations/api/overview), for the REST API that regular API keys use.

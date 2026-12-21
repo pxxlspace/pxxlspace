@@ -1,5 +1,6 @@
 ---
-title: "CLI"
+title: "Set up the CLI: install, sign in and link a project"
+sidebarTitle: "Set up the CLI"
 description: "Install the pxxl CLI, sign in, link a folder to a project, and use it in scripts and CI."
 ---
 
@@ -7,9 +8,14 @@ The `pxxl` CLI deploys and runs your apps from the terminal. It ships a folder, 
 
 Use the CLI when you want to deploy a local folder without a Git provider, when you live in the terminal, or when a CI job or a coding agent needs to deploy and check on an app. For a guided first deploy, see [Deploy with the CLI](/get-started/cli). For every command and flag, see [CLI commands](/cli/commands).
 
+## Prerequisites
+
+- **Node.js 18 or newer**.
+- A Pxxl account, to create an API key in **Settings > Developer > API keys**.
+
 ## Install
 
-The CLI is the npm package `@pxxlapp/pxxl`. It needs **Node.js 18 or newer**. Install it globally so the `pxxl` command is on your `PATH`:
+The CLI is the npm package `@pxxlapp/pxxl`. Install it globally so the `pxxl` command is on your `PATH`:
 
 <Tabs>
   <Tab title="npm">
@@ -290,32 +296,20 @@ A few things to know:
 
 ## Troubleshooting
 
-| Message | What to do |
-| --- | --- |
-| ``Run `pxxl login --api-key <key>` or set PXXL_API_KEY.`` | You're not signed in. Run `pxxl login`, or set `PXXL_API_KEY` in CI. |
-| `Pxxl request failed with 401` or `Invalid API key` | The key was deleted or mistyped. Create a new one and run `pxxl login` again. |
-| `Could not reach Pxxl Gateway` | Check your internet connection, proxy or VPN. `pxxl doctor` tests the connection. |
-| `Missing name. Add it to pxxl.toml or pass a CLI flag.` | A first deploy needs a project name. Use `pxxl deploy --name my-app`, or run `pxxl init` first. |
-| `Choose project is required...` | No linked project and no terminal for a picker. Run `pxxl link` or pass `--project <id>`. |
-| `Refusing to package sensitive file: ...` | The folder has a file that looks like a private key or credentials. Move it out or add it to `.pxxlignore`. |
-| `Refusing to package more than 12000 files` or `220 MiB` | Add large folders (build output, caches, media) to `.pxxlignore`. |
-| `Unknown command: ...` | Check the spelling with `pxxl help`, or upgrade: the command may be newer than your CLI. |
-
 `pxxl doctor` checks your key, your connection to Pxxl, Git, `pxxl.toml`, `.pxxlignore`, the package manager, build and start commands, env files and upload size in one go. Run it first when something's off.
 
-## Where to go next
+- **``Run `pxxl login --api-key <key>` or set PXXL_API_KEY.``** You're not signed in. Run `pxxl login`, or set `PXXL_API_KEY` in CI.
+- **`Pxxl request failed with 401` or `Invalid API key`.** The key was deleted or mistyped. Create a new one and run `pxxl login` again.
+- **`Could not reach Pxxl Gateway`.** Check your internet connection, proxy or VPN. `pxxl doctor` tests the connection.
+- **`Missing name. Add it to pxxl.toml or pass a CLI flag.`** A first deploy needs a project name. Use `pxxl deploy --name my-app`, or run `pxxl init` first.
+- **`Choose project is required...`** No linked project and no terminal for a picker. Run `pxxl link` or pass `--project <id>`.
+- **`Refusing to package sensitive file: ...`** The folder has a file that looks like a private key or credentials. Move it out or add it to `.pxxlignore`.
+- **`Refusing to package more than 12000 files` or `220 MiB`.** Add large folders (build output, caches, media) to `.pxxlignore`.
+- **`Unknown command: ...`** Check the spelling with `pxxl help`, or upgrade: the command may be newer than your CLI.
 
-<CardGroup cols={2}>
-  <Card title="Deploy with the CLI" icon="rocket" href="/get-started/cli">
-    A first deploy from a local folder, step by step.
-  </Card>
-  <Card title="CLI commands" icon="terminal" href="/cli/commands">
-    Every command and flag.
-  </Card>
-  <Card title="pxxl.toml" icon="file-code" href="/reference/pxxl-toml">
-    Build, routing and function settings in your repo.
-  </Card>
-  <Card title="JavaScript SDK" icon="code" href="/integrations/sdk/overview">
-    The same features from your own code.
-  </Card>
-</CardGroup>
+## Next steps
+
+- [Deploy with the CLI](/get-started/cli), for a first deploy from a local folder, step by step.
+- [CLI commands](/cli/commands), for every command and flag.
+- [pxxl.toml](/reference/pxxl-toml), for build, routing and function settings in your repo.
+- [JavaScript SDK](/integrations/sdk/overview), for the same features from your own code.

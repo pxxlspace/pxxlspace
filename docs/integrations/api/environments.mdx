@@ -1,9 +1,15 @@
 ---
 title: "Environment variables API"
-description: "List, compare, push, and reveal project configuration."
+sidebarTitle: "Environment variables"
+description: "List, compare, push, and reveal a project's environment variables over the API."
 ---
 
-These routes need a key scoped to `all` or `project`. Reading and diffing needs `read`. Changing or revealing a value needs `read_write`.
+These routes manage a project's environment variables and the global variables it shares: list them, compare a local set against what's stored, push changes in bulk, and reveal one secret value.
+
+## Prerequisites
+
+- A key scoped to `all` or `project`. See [Authenticate](/integrations/api/authentication#scopes).
+- `read` permission to list and diff. `read_write` to change or reveal a value.
 
 List responses never include secret values. A secret row has `value: ""` and `masked: true`. Non-secret values are returned as stored.
 
@@ -29,7 +35,7 @@ List responses never include secret values. A secret row has `value: ""` and `ma
   Bulk only. Removes remote variables missing from `vars`.
 </ParamField>
 
-## Endpoints
+## Manage variables
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
@@ -139,3 +145,14 @@ curl "https://server.pxxl.app/api/v3/cli/projects/proj_123/envs/reveal?key=API_T
 ```
 
 Values that can't be revealed return `409`.
+
+## Troubleshooting
+
+- **`400` on a bulk push.** A key doesn't match `^[A-Za-z_][A-Za-z0-9_]*$`. Invalid keys fail the whole request.
+- **`409` on reveal.** That value can't be revealed.
+- **Remote variables disappeared after a push.** `replace: true` deletes remote keys missing from `vars`. Run the diff first.
+
+## Next steps
+
+- [Projects and deployments](/integrations/api/projects-deployments#redeploy-a-project), to redeploy the project over the API.
+- [Authenticate](/integrations/api/authentication#permissions), for the permission that reveal needs.

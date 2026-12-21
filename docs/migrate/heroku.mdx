@@ -1,11 +1,14 @@
 ---
 title: "Migrate from Heroku"
+sidebarTitle: "From Heroku"
 description: "Move a Heroku app to Pxxl: Procfile processes, release phase, config vars, Postgres and Redis add-ons, and Scheduler."
 ---
 
 A Heroku app maps cleanly onto a Pxxl project. Your `web` process becomes the project's start command, `release` becomes the pre-deploy command, workers become services with no public route, and add-ons become Pxxl databases. There's no Heroku importer: you connect the same GitHub repository and copy your config vars with the CLI.
 
 Pxxl doesn't read `Procfile` or `app.json`. It detects your language and framework from the code, the same way buildpacks do.
+
+The steps every migration shares, such as switching DNS, are in [Migrate to Pxxl](/migrate/overview).
 
 | Heroku | Pxxl |
 | --- | --- |
@@ -23,6 +26,11 @@ Pxxl doesn't read `Procfile` or `app.json`. It detects your language and framewo
 | Pipelines, staging app | Environments, or a second project |
 | `heroku logs --tail` | `pxxl logs --follow` |
 | `heroku run bash` | The project terminal (Plus and up) |
+
+## Prerequisites
+
+- The app's code in a GitHub repository. If you deployed with `git push heroku`, push the code to GitHub first.
+- The `heroku` CLI and the [Pxxl CLI](/cli/overview), to copy config vars and the database.
 
 ## Move the app
 
@@ -44,7 +52,7 @@ Pxxl doesn't read `Procfile` or `app.json`. It detects your language and framewo
   </Step>
 </Steps>
 
-## Procfile to pxxl.toml
+## Translate the Procfile to pxxl.toml
 
 <CodeGroup>
 ```text Procfile
@@ -65,11 +73,11 @@ startCommand = "gunicorn app:app --bind 0.0.0.0:$PORT --workers 3"
 | --- | --- |
 | `web:` | `startCommand` |
 | `release:` | **Settings > Pre-deploy command**: `python manage.py migrate` |
-| `worker:` | A `worker` service ([below](#workers)) |
+| `worker:` | A `worker` service ([below](#run-workers)) |
 
 The pre-deploy command runs once in a one-off copy of the new version, with its variables and private network, before it receives traffic. If it exits with an error, the deploy fails and the current version keeps running. Rollbacks skip it. It can run for up to 10 minutes.
 
-### Language versions
+### Set language versions
 
 Heroku reads `runtime.txt`, `.python-version` or `engines` in `package.json`. On Pxxl, set the version in `pxxl.toml`:
 
@@ -84,7 +92,7 @@ Heroku reads `runtime.txt`, `.python-version` or `engines` in `package.json`. On
 
 See [`pxxl.toml`](/reference/pxxl-toml) for every key.
 
-## Workers
+## Run workers
 
 1. In the project's settings, turn on [Multiple services](/deploy/monorepos).
 2. Add a service with alias `worker` and type worker. Workers get no public route and don't need a port.
@@ -113,7 +121,7 @@ rm .env.heroku
 
 Each variable is stored as a secret. Multiline values (such as private keys) need adding one at a time with `pxxl env add NAME < file.pem`.
 
-## Postgres
+## Move Postgres
 
 <Steps>
   <Step title="Create the database on Pxxl">
@@ -143,11 +151,11 @@ Each variable is stored as a secret. Multiline values (such as private keys) nee
 
 Heroku Postgres requires SSL and many apps force it with `sslmode=require` or `ssl: { rejectUnauthorized: false }`. Check your connection code works with the Pxxl URL as given.
 
-## Redis
+## Move Redis
 
 Create a Redis database on Pxxl and set `REDIS_URL`. If you only use Redis for caching, sessions or queues that can drain, start empty. Otherwise export the keys you need and load them with `redis-cli`.
 
-## Scheduler
+## Recreate Scheduler jobs
 
 Heroku Scheduler runs a command in a one-off dyno. Pxxl cron jobs call a URL. Add a protected endpoint that runs the task, then schedule it:
 
@@ -169,3 +177,16 @@ Schedules use five numeric fields and run in UTC. Heroku's **Daily at 7:00 AM** 
 - [ ] Recreate Scheduler jobs as cron jobs.
 - [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).
 - [ ] Turn off maintenance mode on Heroku only if you need to roll back; otherwise scale its dynos to zero.
+
+## Troubleshooting
+
+- **The deploy fails and the old version keeps running.** The pre-deploy command exited with an error. Fix the command and deploy again. It can run for up to 10 minutes.
+- **The database connection fails after the move.** Heroku Postgres required SSL, and many apps force it with `sslmode=require` or `ssl: { rejectUnauthorized: false }`. Check your connection code works with the Pxxl URL as given.
+- **A multiline config var is broken.** `pxxl env push` doesn't take values that span several lines. Add them one at a time with `pxxl env add NAME < file.pem`.
+- **A `[services.worker]` block has no effect.** `[services.*]` blocks change services you've already added; they don't create new ones. Add the worker service first.
+
+## Next steps
+
+- [Multiple services](/deploy/monorepos), for workers next to your web process.
+- [Cron jobs](/cron-jobs), for schedules and retries.
+- [Migrate to Pxxl](/migrate/overview), for switching DNS.

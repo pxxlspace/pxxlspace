@@ -1,12 +1,12 @@
 ---
 title: "Frameworks and languages"
-sidebarTitle: "Frameworks"
-description: "Which languages, package managers and frameworks Pxxl detects, how it chooses, and how to override it."
+sidebarTitle: "Supported frameworks"
+description: "See which languages, package managers and frameworks Pxxl detects, how it chooses, and how to override it."
 ---
 
 Before it builds, Pxxl reads the files in your base directory and works out the language, package manager, framework, install, build and start commands, and whether the project is a [web service or a static site](/deploy/builds#two-project-types). You see the result when you create the project and can change any of it.
 
-You don't need a config file. When detection gets something wrong, or you want the settings in your repo, set them in [`pxxl.toml`](/reference/pxxl-toml).
+You don't need a config file. When detection gets something wrong, or you want the settings in your repo, set them in [`pxxl.toml`](/reference/pxxl-toml). If your stack isn't listed here, a `Dockerfile` still works: Pxxl builds it as is.
 
 ## How Pxxl decides
 
@@ -192,6 +192,8 @@ Check what Pxxl detected before you deploy. In the deploy form, open **Additiona
 | The port is wrong | Set **Port** to what your app listens on, and read `$PORT` in your code. |
 | Nothing fits | Add a `Dockerfile`. Pxxl builds it as is. |
 
+### Keep the settings in your repository
+
 To keep the settings in your repository, add a `pxxl.toml`:
 
 ```toml pxxl.toml
@@ -202,3 +204,9 @@ startCommand = "node dist/server.js"
 ```
 
 Every key is in the [pxxl.toml reference](/reference/pxxl-toml).
+
+## Next steps
+
+- [How builds work](/deploy/builds), for what happens after detection.
+- [Monorepos](/deploy/monorepos), when your apps live in subfolders.
+- [pxxl.toml reference](/reference/pxxl-toml), for every build key.

@@ -1,15 +1,18 @@
 ---
 title: "Terminal"
+sidebarTitle: "Open a terminal"
 description: "Open a shell inside a running instance of your project from the dashboard."
 ---
 
 The **Terminal** tab opens a shell inside one running instance of your app, in your browser. Use it to look around a live deployment: check which files the build produced, read a config file, test a connection to a database, or run a one-off command.
 
+Changes you make in the terminal don't last past the next deploy. To run a command once in a fresh container with its output saved, use a [job](/projects/jobs) instead.
+
 <Frame>
   <img src="/images/project-terminal.jpeg" alt="The project Terminal tab with a shell connected to a running instance." />
 </Frame>
 
-## Requirements
+## Prerequisites
 
 | | |
 | --- | --- |
@@ -44,9 +47,11 @@ Click **Disconnect** when you're done.
 
 ## Limits
 
-- A session ends after **15 minutes**. Connect again to keep going.
-- One terminal per instance at a time. If someone else is connected, you'll see "A terminal is already open". Pick another instance or wait.
-- The terminal runs inside your app's container, with its memory and CPU. A heavy command can slow your app down.
+| | |
+| --- | --- |
+| **Session length** | 15 minutes. Connect again to keep going. |
+| **Sessions per instance** | One at a time. If someone else is connected, you see "A terminal is already open". Pick another instance or wait. |
+| **Resources** | The terminal runs inside your app's container, with its memory and CPU. A heavy command can slow your app down. |
 
 ## What doesn't last
 
@@ -58,16 +63,14 @@ Anything you change in the terminal is lost on the next deploy or restart, becau
 
 Run database migrations with a [pre-deploy command](/projects/settings#build) rather than by hand, so they run on every deploy.
 
-## If it doesn't connect
+## Troubleshooting
 
-<AccordionGroup>
-  <Accordion title="The tab isn't there">
-    The project is a static site, or its owner is on the Free plan.
-  </Accordion>
-  <Accordion title="Connect fails">
-    The instance may have just restarted or moved during a deploy. Wait for the deployment to be **Live**, then connect again.
-  </Accordion>
-  <Accordion title="The session closed by itself">
-    Sessions last 15 minutes. Connect again.
-  </Accordion>
-</AccordionGroup>
+- **The tab isn't there.** The project is a static site, or its owner is on the Free plan.
+- **Connect fails.** The instance may have restarted or moved during a deploy. Wait for the deployment to be **Live**, then connect again.
+- **The session closed by itself.** Sessions last 15 minutes. Connect again.
+
+## Next steps
+
+- [Jobs](/projects/jobs), to run a command once in a fresh container and keep its output.
+- [Logs](/observability/logs), for what your app printed.
+- [Volumes](/projects/volumes), for files that must survive a deploy.

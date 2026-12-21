@@ -1,9 +1,15 @@
 ---
 title: "Cron jobs API"
-description: "Schedule HTTP requests, control jobs, trigger runs, and inspect history."
+sidebarTitle: "Cron jobs"
+description: "Schedule HTTP requests, start and stop jobs, trigger runs, and read run history over the API."
 ---
 
-Cron routes need a key scoped to `all`, `cron`, or `cronjobs`. Changes need `read_write`.
+A cron job calls a URL on a five-field cron schedule. These routes create and update jobs, start and stop them, trigger a run now, validate a schedule or URL before you save it, and read past runs.
+
+## Prerequisites
+
+- A key scoped to `all`, `cron`, or `cronjobs`. See [Authenticate](/integrations/api/authentication#scopes).
+- `read_write` permission for changes.
 
 ## Create a cron job
 
@@ -76,7 +82,7 @@ curl --request POST \
 
 Missing fields return `400`. A bad method or URL returns `422`.
 
-## Cron endpoints
+## Manage cron jobs
 
 | Method | Path | Body or parameters | Returns |
 | --- | --- | --- | --- |
@@ -109,7 +115,7 @@ curl --request POST \
 }
 ```
 
-## Run history
+## Read run history
 
 ```json
 {
@@ -138,3 +144,14 @@ curl --request POST \
 <Note>
   Job headers can contain secrets. Keep cron management in trusted server code.
 </Note>
+
+## Troubleshooting
+
+- **`400` on create.** A required field (`name`, `schedule` or `url`) is missing.
+- **`422` on create.** The method or URL isn't valid. Check them first with `validate-schedule` and `validate-url`.
+- **A run shows `timedOut: true`.** The endpoint took longer than `timeoutSeconds`, which is at most 30 seconds.
+
+## Next steps
+
+- [Response format](/integrations/api/response-patterns), for the direct resource shape cron routes return and `Idempotency-Key` retries.
+- [Projects and deployments](/integrations/api/projects-deployments), to get the `projectId` a job belongs to.

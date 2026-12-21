@@ -1,11 +1,23 @@
 ---
-title: "Proxy and security"
+title: "Proxy and security errors"
+sidebarTitle: "Proxy and security errors"
 description: "Fix WebSockets, HTTPS redirects, rate limits, blocked requests, maintenance mode, password protection and edge error pages."
 ---
 
 Every custom domain on Pxxl is served by the Pxxl edge. The edge ends HTTPS, applies the domain's proxy settings, then passes the request to your app. When a request is refused or changed before it reaches your app, the cause is usually one of these settings.
 
 You'll find them on the domain's page under **Settings**. The proxy sections need a paid plan; on Free they show **Available on paid plans**. Saved changes apply on the next route sync, usually within seconds.
+
+For a domain that doesn't reach Pxxl at all, or has no certificate yet, see [Domain problems](/troubleshooting/domains).
+
+## Quick triage
+
+- **WebSockets fail, drop or close**: [WebSockets](#websockets).
+- **The browser says too many redirects, or you need plain HTTP**: [HTTPS redirects](#https-redirects).
+- **Visitors get 429 Slow down a little**: [Rate limits](#rate-limits).
+- **Requests get 405, 413, 504 or a maintenance page**: [Requests refused at the edge](#requests-refused-at-the-edge).
+- **Visitors see This site is protected**: [Password protection](#password-protection).
+- **Any other Pxxl error page**: [Edge error pages](#edge-error-pages). Every page and JSON body includes a request ID; send it to support if you need help with a specific request.
 
 ## Proxy settings
 
@@ -31,41 +43,48 @@ IP allowlists exist for [databases](/troubleshooting/databases#access-list), not
 
 ## WebSockets
 
-<AccordionGroup>
-  <Accordion title="WebSockets are off (426)">
-    ```text
-    WebSockets are off
-    WebSocket connections aren't enabled for example.com. The owner can turn them on in domain settings.
-    ```
+### WebSockets are off (426)
 
-    Turn **WebSocket support** back on in the domain's **Settings > HTTPS and WebSockets**.
+Confirm: the connection gets this page:
 
-    Static sites can't take WebSockets: there's no running app behind them. Serve the socket from a web service.
-  </Accordion>
-  <Accordion title="Connections drop after about 100 seconds">
-    Pxxl's own addresses (`*.pxxl.pro` and the other built-in domains) pass through Cloudflare, which closes idle WebSockets after about 100 seconds. Send a ping every 30 to 60 seconds, or use a custom domain. For long-lived connections at scale, see the persistent connections settings on your domain.
-  </Accordion>
-  <Accordion title="The socket connects but closes during a deploy">
-    A new deployment replaces the running copy, so open sockets close. Reconnect with backoff on the client; most socket libraries do this for you.
-  </Accordion>
-</AccordionGroup>
+```text
+WebSockets are off
+WebSocket connections aren't enabled for example.com. The owner can turn them on in domain settings.
+```
+
+Fix: turn **WebSocket support** back on in the domain's **Settings > HTTPS and WebSockets**.
+
+Static sites can't take WebSockets: there's no running app behind them. Serve the socket from a web service.
+
+### Connections drop after about 100 seconds
+
+Pxxl's own addresses (`*.pxxl.pro` and the other built-in domains) pass through Cloudflare, which closes idle WebSockets after about 100 seconds.
+
+Fix: send a ping every 30 to 60 seconds, or use a custom domain. For long-lived connections at scale, see the persistent connections settings on your domain.
+
+### The socket connects but closes during a deploy
+
+A new deployment replaces the running copy, so open sockets close.
+
+Fix: reconnect with backoff on the client; most socket libraries do this for you.
 
 ## HTTPS redirects
 
-<AccordionGroup>
-  <Accordion title="Too many redirects">
-    Usually Cloudflare in **Flexible** SSL mode in front of Pxxl: Cloudflare calls Pxxl over HTTP, Pxxl redirects to HTTPS, and so on. Set the record to **DNS only**, or set Cloudflare SSL to **Full (strict)**.
+### Too many redirects
 
-    It can also be your app redirecting to HTTPS itself because it sees plain HTTP. Trust the proxy headers (for example `app.set("trust proxy", true)` in Express) and check `X-Forwarded-Proto`.
-  </Accordion>
-  <Accordion title="I need plain HTTP for one client">
-    Turn **Force HTTPS** off. HTTP then serves your app too. Browsers that already saw the HSTS header will still use HTTPS.
-  </Accordion>
-</AccordionGroup>
+Usually Cloudflare in **Flexible** SSL mode in front of Pxxl: Cloudflare calls Pxxl over HTTP, Pxxl redirects to HTTPS, and so on.
+
+Fix: set the record to **DNS only**, or set Cloudflare SSL to **Full (strict)**.
+
+It can also be your app redirecting to HTTPS itself because it sees plain HTTP. Trust the proxy headers (for example `app.set("trust proxy", true)` in Express) and check `X-Forwarded-Proto`.
+
+### I need plain HTTP for one client
+
+Fix: turn **Force HTTPS** off. HTTP then serves your app too. Browsers that already saw the HSTS header will still use HTTPS.
 
 ## Rate limits
 
-When a visitor goes over the limit they get a 429 page, or JSON on `/api/*` paths:
+Confirm: when a visitor goes over the limit they get a 429 page, or JSON on `/api/*` paths:
 
 ```json
 { "error": "rate_limited", "message": "Slow down a little", "status": 429, "retryAfter": 60 }
@@ -76,7 +95,7 @@ When a visitor goes over the limit they get a 429 page, or JSON on `/api/*` path
 | **Requests per minute** / **Requests per second** | If both are set, per second wins. |
 | **Scope** | **Per IP** counts each visitor separately, **Per domain** counts all traffic together, **Per IP and path** counts each visitor on each path. |
 
-If real users hit the limit, raise it or switch the scope to **Per IP and path**. Visitors behind one office network or mobile carrier can share an IP.
+Fix: if real users hit the limit, raise it or switch the scope to **Per IP and path**. Visitors behind one office network or mobile carrier can share an IP.
 
 ## Requests refused at the edge
 
@@ -106,7 +125,7 @@ These pages come from Pxxl, not your app. Each has a JSON version on `/api/*` pa
 
 | Status | Page | `error` | Meaning |
 | --- | --- | --- | --- |
-| 404 | **Domain not connected** | — | No project serves this name. See [Domain issues](/troubleshooting/domains#domain-not-connected-404). |
+| 404 | **Domain not connected** | — | No project serves this name. See [Domain problems](/troubleshooting/domains#domain-not-connected-404). |
 | 404 | **File not found** | — | A static site has no file at this path. |
 | 426 | **WebSockets are off** | `websocket_disabled` | See [WebSockets](#websockets). |
 | 429 | **Slow down a little** | `rate_limited` | Rate limit reached. |
@@ -124,3 +143,9 @@ Every page and JSON body includes a request ID. Send it to support if you need h
 2. Point DNS and wait for **Active**.
 3. Turn on extra settings one at a time: security headers, rate limits, body limits.
 4. Test after each change with `curl -I https://example.com`.
+
+## Next steps
+
+- [Domain settings](/domains/proxy), for every setting on this page.
+- [Password protection](/projects/password-protection), to restrict who can open a site.
+- [Domain problems](/troubleshooting/domains), when the domain doesn't reach Pxxl.
