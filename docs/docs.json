@@ -10,7 +10,7 @@
   "favicon": "/favicon.png",
   "thumbnails": {
     "preset": "classic",
-    "appearance": "dark",
+    "appearance": "light",
     "background": "/images/og/background.png",
     "fonts": {
       "family": "Cabinet Grotesk",
