@@ -7,21 +7,39 @@ This page describes the controls that protect what you run on Pxxl, and the ones
 
 ## Your apps are isolated
 
-- **Sandboxed containers.** Every app runs in its own sandboxed container with its own network. One customer's app can't reach another customer's containers, files or private network.
+- **Sandboxed containers.** Every app runs in its own [gVisor](https://gvisor.dev) sandbox: a user-space kernel that sits between your app and the server, so the app never talks to the host kernel directly. A compromised app can't reach the server or other apps.
+- **Separate networks.** Every app gets its own network. Firewall rules on every server drop traffic between different customers' apps, so one customer's app can't reach another customer's containers, files or private network.
 - **Private networking is per account.** [Private addresses](/networking/private-networking) are reachable only from your own projects.
 - **Isolated builds.** Builds run in short-lived, isolated builders. Dockerfiles are built by a restricted builder that refuses instructions that could break out of it; see [Dockerfile builds](/deploy/builds).
 - **Abuse controls.** Crypto-mining and other abuse are detected and stopped, so a noisy neighbour can't take your capacity.
 
-## Your data is encrypted
+## How your data is encrypted
 
-| Where | How |
-| --- | --- |
-| **In transit** | HTTPS with automatic certificates on every domain. [Databases](/databases/connect) accept TLS with full certificate verification (`sslmode=verify-full`). |
-| **Environment variables and secrets** | Stored encrypted (AES-256-GCM) in a dedicated secrets store, never in plain text in our database. That covers project, global, preview and shared variables, secret files and variable history. Values are never shown to MCP connections or agent tokens. |
-| **Build logs** | If a build prints one of your secret values, or a common credential such as a cloud key, Git token, payment key or private key, Pxxl replaces it with `[redacted:NAME]` before the log is stored or streamed. |
-| **Volumes** | New [volumes](/projects/scaling#volumes) are encrypted at rest. |
-| **Object storage** | [Storage](/storage/bucket-settings) objects are encrypted at rest with AES-256. |
-| **Database backups** | [Backups](/databases/backups) are encrypted. |
+### Secrets and environment variables
+
+- Stored in a dedicated secrets service, separate from Pxxl's main database, and encrypted with **AES-256-GCM**. Our database holds only a reference, never the value. That covers project, global, preview and shared variables, secret files and variable history.
+- Builds and running apps fetch their secrets **just in time**, with a single-use, short-lived token tied to that one build or start. Secrets are never written into job queues.
+- Showing a value in the dashboard asks for a fresh [two-factor](/account/two-factor) code, and every reveal is recorded in the [audit log](/security/audit-log). MCP connections and agent tokens never receive values.
+- If a build prints one of your secret values, or a common credential such as a cloud key, Git token, payment key or private key, Pxxl replaces it with `[redacted:NAME]` before the log is stored or streamed.
+
+### Databases
+
+- **Connections** use TLS with a publicly trusted certificate, so `sslmode=verify-full` works without downloading a CA. See [Connect](/databases/connect).
+- **[Backups](/databases/backups)** are encrypted with **AES-256-GCM** by Pxxl before they leave our servers. They're streamed in chunks, so an unencrypted copy is never written to disk. Each backup gets a SHA-256 checksum, and a weekly test restore checks that it can actually be restored.
+- **Point-in-time recovery** archives are encrypted too.
+
+### Volumes
+
+- New [volumes](/projects/scaling#volumes) use **LUKS2 full-disk encryption** (AES-256). Each volume has its own key, derived on the server that runs your app. The storage servers only ever hold encrypted blocks and never receive a key.
+
+### Object storage
+
+- [Storage](/storage/bucket-settings) objects are encrypted at rest with **AES-256**.
+
+### In transit
+
+- HTTPS on every domain, with certificates issued and renewed automatically.
+- Traffic between Pxxl's own servers goes over an encrypted private network.
 
 ## You control who has access
 
