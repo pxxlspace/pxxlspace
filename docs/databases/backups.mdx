@@ -1,11 +1,12 @@
 ---
-title: "Database backups"
-description: "Daily encrypted backups, point-in-time restore for PostgreSQL, your own S3 bucket, downloads and restores."
+title: "Back up and restore a database"
+sidebarTitle: "Back up and restore"
+description: "Turn on daily encrypted backups, back up on demand, keep backups in your own S3 bucket, and restore to a backup or, on PostgreSQL, to any second."
 ---
 
 Pxxl can back up a database every day and whenever you ask. Each backup is a full dump of the database, encrypted and stored in Pxxl storage or in an S3 bucket you own. You can download a backup at any time or restore it into the database.
 
-Turn backups on for anything you'd be upset to lose. They're also the way to copy data out of Pxxl, or into a new database.
+Turn backups on for anything you'd be upset to lose. They're also the way to copy data out of Pxxl, or into a new database. Backups are separate from [database branches](/databases/branches), which are live copies for pull request previews and have no backups of their own.
 
 | | |
 | --- | --- |
@@ -15,16 +16,24 @@ Turn backups on for anything you'd be upset to lose. They're also the way to cop
 | **Where** | Pxxl storage, or your own S3-compatible bucket |
 | **Encryption** | Every backup is encrypted before it's stored |
 
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. Point-in-time restore needs Pro or Enterprise.
+- For **Your S3 bucket**, a bucket that already exists and a key that can write to it.
+
 ## What each engine supports
 
 | Engine | Backup | Format inside | Restore from the dashboard |
 | --- | --- | --- | --- |
 | PostgreSQL (all images) | Yes | SQL (`pg_dump`, without owners or privileges) | Yes |
 | MySQL, MariaDB | Yes | SQL (`mysqldump`) | Yes |
-| Redis | Yes | RDB snapshot | Yes |
-| MongoDB | Yes | `mongodump` archive, gzipped | No. Download it and use `mongorestore`. |
-| KeyDB, DragonflyDB | Yes | RDB snapshot | No. Download it and load it yourself. |
-| ClickHouse | No | | |
+| Redis, KeyDB | Yes | RDB snapshot | Yes |
+| MongoDB | Yes | `mongodump` archive, gzipped | Yes |
+| ClickHouse | Yes | `.tar.gz`: each table's `CREATE` statement and its rows in Native format | Yes |
+| Qdrant | Yes | Snapshot of every collection | Yes |
+| DragonflyDB | Yes | RDB snapshot | No. Download it and load it yourself. |
+
+Every backup is checked when it's taken: its size and SHA-256 are recorded, and a restore refuses a file that doesn't match.
 
 ## Turn on daily backups
 
@@ -56,18 +65,6 @@ Choose **Back up now** on the **Backup** tab. Do this before a risky migration, 
 
 Only one backup can be queued or running per database. If you choose **Back up now** while one is running, you'll be told a backup is already in progress.
 
-## Backup status
-
-| Status | Meaning |
-| --- | --- |
-| **Queued** | Waiting for a worker. Backups across Pxxl run in order. |
-| **Running** | The dump is being taken, encrypted and uploaded. |
-| **Completed** | Ready to download or restore. The list shows its size and when it expires. |
-| **Failed** | It couldn't be created or stored. The error says why. |
-| **Expired** | Past its retention. The file has been deleted. |
-
-A backup that runs for more than about an hour without progress is put back in the queue.
-
 ## Download a backup
 
 Open the **⋮** menu on a completed backup and choose **Download**. Pxxl decrypts it and sends you a `.backup` file with the raw dump, so you can load it anywhere:
@@ -85,12 +82,24 @@ mongorestore --uri "$DATABASE_URL" --archive=orders-2026-12-01.backup --gzip
 
 ## Restore a backup
 
-Open the **⋮** menu on a **Completed** backup and choose **Restore**. Only one restore can run per database at a time.
+<Frame caption="A completed backup's menu: download it, restore it to a new database, or restore it over this one.">
+  <img src="/images/databases/backup-restore-menu.jpeg" alt="The Backup tab with one completed backup and its menu open, showing Download, Restore to a new database, Restore over this database and Delete." />
+</Frame>
 
-How a restore treats the data that's already there depends on the engine:
+Open the **⋮** menu on a **Completed** backup. There are two choices:
 
-- **PostgreSQL, MySQL, MariaDB:** the dump is run against the current database. Nothing is dropped first, so tables that already exist with rows can cause errors or duplicates. For a clean restore, restore into a new, empty database, or drop the tables you want replaced first.
-- **Redis:** the current data is wiped and replaced by the backup.
+- **Restore to a new database** makes a new database of the same engine, version and image, and restores the backup into it. Your current database isn't touched. This is the safe choice: check the data, then point your app at whichever one you want to keep. The new database counts toward your plan like any other; if it goes over your allowance you're asked to accept the monthly fee for an extra database first.
+- **Restore over this database** restores into the database itself.
+
+While a new database is being made, the backup shows **waiting for the new database**, then the restore starts on its own. Only one restore can run per database at a time.
+
+How **Restore over this database** treats the data that's already there depends on the engine:
+
+- **PostgreSQL, MySQL, MariaDB:** the dump is run against the current database. Nothing is dropped first, so tables that already exist with rows can cause errors or duplicates. For a clean restore, use **Restore to a new database**.
+- **Redis, KeyDB:** the current data is wiped and replaced by the backup. The database restarts.
+- **MongoDB:** each collection in the backup is dropped and restored. Collections that aren't in the backup stay. The `admin`, `config` and `local` databases are never touched.
+- **ClickHouse:** each table in the backup is dropped and recreated with the backup's rows. Other tables stay.
+- **Qdrant:** each collection in the backup is replaced by its snapshot.
 
 <Warning>
   Take a fresh backup with **Back up now** before you restore. It's your way back if you picked the wrong point in time.
@@ -175,7 +184,44 @@ Pxxl checks it can reach the bucket before it saves. Give the key only what it n
 
 Backups in your bucket are still encrypted by Pxxl, so download them through the dashboard to get a usable file. Changing the destination later doesn't move old backups; each stays where it was written and expires on schedule.
 
-## From the API
+## Final backup when you delete a database
+
+Deleting a database takes one last backup first and keeps it for **30 days**, on every plan. If that backup fails, nothing is deleted: the dashboard tells you why and asks whether to delete the database without a final backup. Its data can't be recovered then.
+
+The delete response includes the backup's id (`finalBackupId`). To get the data back, restore it into a new database with the old database's id:
+
+```bash
+curl -X POST https://server.pxxl.app/api/v3/databases/<old database id>/backup-records/<finalBackupId>/restore \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"target":"new","name":"shop-restored"}'
+```
+
+Or write to [help@pxxl.app](mailto:help@pxxl.app) with the database's name and we'll restore it for you.
+
+## Backup status
+
+| Status | Meaning |
+| --- | --- |
+| **Queued** | Waiting for a worker. Backups across Pxxl run in order. |
+| **Running** | The dump is being taken, encrypted and uploaded. |
+| **Completed** | Ready to download or restore. The list shows its size and when it expires. |
+| **Failed** | It couldn't be created or stored. The error says why. |
+| **Expired** | Past its retention. The file has been deleted. |
+
+A backup that runs for more than about an hour without progress is put back in the queue.
+
+## Weekly test restore
+
+<Frame caption="The last test restore's result shows under Backups.">
+  <img src="/images/databases/backups-test-restore.jpeg" alt="The Backup tab: daily backups switch, the Backups list with the line Test restore passed and one completed 4.7 KB backup." />
+</Frame>
+
+Once a week Pxxl restores the latest backup of every database with daily backups into a sealed copy, and checks that the data is all there: row and document counts and a checksum of the content, per table or collection. The copy has no network and its own empty disk, so it can never write to your database, and it's deleted as soon as the check ends.
+
+The result is under the title of the **Backups** list: **Test restore passed** with the date, or **Test restore failed**. A failed check alerts the Pxxl team, who look into it.
+
+## Manage backups from the API
 
 | Method and path | What it does |
 | --- | --- |
@@ -185,23 +231,17 @@ Backups in your bucket are still encrypted by Pxxl, so download them through the
 
 See the [Databases API](/integrations/api/databases).
 
-## If a backup fails
+## Troubleshooting
 
-| Error | Fix |
-| --- | --- |
-| Bucket check fails when saving | Check the endpoint is the S3 API URL (not a website URL), the bucket exists, and the region matches. |
-| Access denied while uploading | The key can list the bucket but can't write to the prefix. Fix the policy above. |
-| Backups not supported | The engine is ClickHouse. Export data with ClickHouse's own tools. |
-| Restore not supported | The engine is MongoDB, KeyDB or DragonflyDB. Download the backup and load it yourself. |
-| Restore stops with an error about an existing table | The dump is applied on top of current data. Restore into an empty database. |
+- **The bucket check fails when you save.** Check the endpoint is the S3 API URL (not a website URL), the bucket exists, and the region matches.
+- **Access denied while uploading.** The key can list the bucket but can't write to the prefix. Fix the [policy](#keep-backups-in-your-own-bucket).
+- **There's no Restore on a DragonflyDB backup.** DragonflyDB backups can't be restored from the dashboard. Download the backup and load it yourself.
+- **A restore stops with an error about an existing table.** The dump is applied on top of current data. Restore into an empty database, or use **Restore to a new database**.
+- **"A backup is already in progress".** Only one backup can be queued or running per database. Wait for it to finish.
+- **The final backup fails when you delete a database.** Nothing is deleted. The dashboard says why and asks whether to delete without a final backup; its data can't be recovered then.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Databases" icon="database" href="/databases/overview">
-    Engines, plans and the database page.
-  </Card>
-  <Card title="Storage" icon="box-archive" href="/storage/overview">
-    S3-compatible buckets to keep backups in.
-  </Card>
-</CardGroup>
+- [Storage](/storage/overview), for S3-compatible buckets to keep backups in.
+- [Branch databases for previews](/databases/branches), to give each pull request its own copy.
+- [Upgrade Postgres](/databases/postgres-versions), which takes a backup before it starts.

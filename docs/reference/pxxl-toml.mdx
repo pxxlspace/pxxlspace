@@ -1,9 +1,12 @@
 ---
-title: "pxxl.toml"
-description: "Every pxxl.toml key: build, packages, env, services, routing, and functions."
+title: "pxxl.toml reference"
+sidebarTitle: "pxxl.toml"
+description: "Every pxxl.toml key: build, packages, env, services, routing, microfrontends and functions."
 ---
 
 `pxxl.toml` keeps your build and routing settings in your repository, so they deploy and roll back with your code. Put it in the repo root, or in the project's base directory.
+
+It's not for secrets or runtime config: those go in [environment variables](/secrets/environment-variables). Some settings, such as replicas, volumes and domains, live only in the dashboard (see [Not in pxxl.toml](#not-in-pxxltoml)).
 
 ```toml pxxl.toml
 version = 1
@@ -246,7 +249,7 @@ missing = [{ type = "query", key = "stay" }]
 5. SPA fallback
 6. Static files
 
-Within each list, more specific (longer) sources match first. Real files like `/favicon.ico` and `/assets/app.js` win over parameter rewrites. Up to 64 rules in total.
+Within each list, more specific (longer) sources match first. Real files like `/favicon.ico` and `/assets/app.js` win over parameter rewrites. Up to 2,048 rules in total, and up to 256 KiB of routing (see [Routing](/deploy/routing)).
 
 If you also have a `vercel.json` with routing, the deploy fails. Keep routing in one file.
 
@@ -395,3 +398,9 @@ source = "/assets/:path*"
 [headers.headers]
 Cache-Control = "public, max-age=31536000, immutable"
 ```
+
+## Next steps
+
+- [Routing](/deploy/routing), for how redirects, rewrites and headers behave at the edge.
+- [Functions](/deploy/functions), to turn a folder of handlers into endpoints.
+- [CLI commands](/cli/commands#deploy), to deploy a folder with these settings.

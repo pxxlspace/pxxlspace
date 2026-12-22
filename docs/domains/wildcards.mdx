@@ -1,11 +1,12 @@
 ---
 title: "Wildcard domains"
+sidebarTitle: "Add a wildcard domain"
 description: "Serve every subdomain of your domain, like shop.example.com and api.example.com, from one project with one certificate."
 ---
 
 A wildcard domain such as `*.example.com` sends every name directly under your domain to one project. `shop.example.com`, `api.example.com` and any name you haven't thought of yet all reach the same app over HTTPS, with one certificate that Pxxl issues and renews for you.
 
-Use it when each customer or team gets their own subdomain, for preview links, or anywhere you'd otherwise add the same project's subdomains one by one.
+Use it when each customer or team gets their own subdomain, for preview links, or anywhere you'd otherwise add the same project's subdomains one by one. It's for your own domain: to serve your customers' domains, use [custom hostnames](/domains/custom-hostnames).
 
 | | |
 | --- | --- |
@@ -14,8 +15,9 @@ Use it when each customer or team gets their own subdomain, for preview links, o
 | **Certificate** | Issued by Let's Encrypt, with ZeroSSL as a backup, and renewed automatically |
 | **DNS records** | Three. On Pxxl DNS they're added for you |
 
-## Before you start
+## Prerequisites
 
+- A Plus, Pro or Enterprise plan.
 - The domain is on your Pxxl account, bought through Pxxl or [connected from another registrar](/domains/overview).
 - The project that should serve the wildcard is deployed.
 - If the domain's DNS is elsewhere (Cloudflare, Namecheap, GoDaddy…), you can edit its records there.
@@ -101,11 +103,21 @@ Use it when each customer or team gets their own subdomain, for preview links, o
 
 ## Add a wildcard from a project
 
-You can also start from the project. Open it, go to **Networking > Domains**, click **Custom Domain**, type the domain and tick **Wildcard (\*.yourdomain.com)**. The form shows which names it will cover. From there the steps are the same: add the DNS records, then wait for the checks.
+<Steps>
+  <Step title="Open Custom Domain">
+    Open the project, go to **Networking > Domains**, and click **Custom Domain**.
+  </Step>
+  <Step title="Tick Wildcard">
+    Type the domain and tick **Wildcard (\*.yourdomain.com)**. The form shows which names it will cover.
 
-<Frame>
-  <img src="/images/wildcard-domains/09-project-add-wildcard.jpeg" alt="The project's Custom Domain form with shop.wildcard-demo.example typed and the Wildcard box ticked." />
-</Frame>
+    <Frame>
+      <img src="/images/wildcard-domains/09-project-add-wildcard.jpeg" alt="The project's Custom Domain form with shop.wildcard-demo.example typed and the Wildcard box ticked." />
+    </Frame>
+  </Step>
+  <Step title="Add the records and wait">
+    From there the steps are the same: add the DNS records, then wait for the checks.
+  </Step>
+</Steps>
 
 The project's domain list shows each wildcard with a **Wildcard** tag and its status, next to the project's other domains.
 
@@ -120,27 +132,7 @@ The project's domain list shows each wildcard with a **Wildcard** tag and its st
 | **DNS pending** | Pxxl is waiting for one or more of the three records. The **Certificate** tab says which. |
 | **Issuing certificate** | The records are in place and the certificate is on its way. |
 | **Active** | Every name under the wildcard is served over HTTPS. |
-| **Certificate failed** | The certificate authority refused the certificate. See below. |
-
-## If the certificate fails
-
-The **Certificate** tab shows the error from the certificate authority. Pxxl keeps retrying on its own. After fixing the cause, click **Retry** to try again straight away.
-
-<Frame>
-  <img src="/images/wildcard-domains/07-certificate-failed.jpeg" alt="The Certificate tab showing Certificate failed, the error, and a Retry button." />
-</Frame>
-
-<AccordionGroup>
-  <Accordion title="The A record is proxied or points elsewhere">
-    The `A` record must point straight at the address on the wildcard's **Overview**. On Cloudflare, switch it to **DNS only**.
-  </Accordion>
-  <Accordion title="The CNAME was removed or changed">
-    Keep `_acme-challenge` exactly as shown. Pxxl uses it again at every renewal, about every 60 days, so removing it later lets the certificate expire.
-  </Accordion>
-  <Accordion title="The domain has CAA records">
-    CAA records list which certificate authorities may issue for your domain. If you have any, they must allow `letsencrypt.org`, and `sectigo.com` for the ZeroSSL backup.
-  </Accordion>
-</AccordionGroup>
+| **Certificate failed** | The certificate authority refused the certificate. See [Troubleshooting](#troubleshooting). |
 
 ## How wildcards work with your other domains
 
@@ -151,4 +143,29 @@ The **Certificate** tab shows the error from the certificate authority. Pxxl kee
 
 ## Remove a wildcard
 
-Open the wildcard, go to **Settings > Danger zone** and click **Delete domain**. Every name under it stops being served. If you no longer need the three DNS records, remove them at your DNS provider, or from the domain's **DNS** tab on Pxxl DNS.
+<Steps>
+  <Step title="Delete the wildcard">
+    Open the wildcard, go to **Settings > Danger zone** and click **Delete domain**. Every name under it stops being served.
+  </Step>
+  <Step title="Remove the records">
+    If you no longer need the three DNS records, remove them at your DNS provider, or from the domain's **DNS** tab on Pxxl DNS.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+When the certificate fails, the **Certificate** tab shows the error from the certificate authority. Pxxl keeps retrying on its own. After fixing the cause, click **Retry** to try again straight away.
+
+<Frame>
+  <img src="/images/wildcard-domains/07-certificate-failed.jpeg" alt="The Certificate tab showing Certificate failed, the error, and a Retry button." />
+</Frame>
+
+- **The `A` record is proxied or points elsewhere.** The `A` record must point straight at the address on the wildcard's **Overview**. On Cloudflare, switch it to **DNS only**.
+- **The `CNAME` was removed or changed.** Keep `_acme-challenge` exactly as shown. Pxxl uses it again at every renewal, about every 60 days, so removing it later lets the certificate expire.
+- **The domain has `CAA` records.** `CAA` records list which certificate authorities may issue for your domain. If you have any, they must allow `letsencrypt.org`, and `sectigo.com` for the ZeroSSL backup.
+
+## Next steps
+
+- [DNS records](/domains/dns), to check the three records on Pxxl DNS.
+- [Custom hostnames](/domains/custom-hostnames), to serve your customers' own domains.
+- [Domain settings](/domains/proxy), for HTTPS, headers and rate limits per domain.

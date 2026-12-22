@@ -1,9 +1,12 @@
 ---
 title: "Project settings"
-description: "Every section of a project's Settings tab: name and port, region, build commands, Git, health check, auto-deploy, protection, log drains, transfer and deletion."
+sidebarTitle: "Change project settings"
+description: "Change how a project builds, when it deploys and how it's checked, and transfer, archive or delete it."
 ---
 
 The **Settings** tab holds how a project is built, when it deploys, and its lifecycle. Pxxl detects good defaults when you first deploy, so most projects never need to change these. Come here when a build needs a different command, a push should or shouldn't deploy, or you want to move, transfer or delete the project.
+
+Environment variables and secret files aren't here: they're on the **Secrets** tab. See [Environment variables](/secrets/environment-variables).
 
 Open a project, then **Settings**. The sections are listed on the left; type in **Search project settings** (or press `/`) to jump to one.
 
@@ -66,7 +69,7 @@ Pxxl keeps dependencies and framework caches between builds, so later builds are
 Pxxl only sends traffic to a new version once it's healthy.
 
 - **Default**: Pxxl checks that the app is running and accepts connections on its port.
-- **Check an HTTP endpoint**: turn it on when your app has a dedicated endpoint. Then set:
+- **Check an HTTP endpoint**: turn it on when your app has a dedicated endpoint. Then set these fields:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -97,7 +100,7 @@ Put a shared password in front of the project, for all its domains or only its p
 
 ## Log drains
 
-Send this project's logs to your own HTTPS endpoint or S3-compatible bucket. See [Log drains](/projects/log-drains). Pro and Enterprise.
+Send this project's logs to your own HTTPS endpoint or S3-compatible bucket. See [Log drains](/observability/log-drains). Pro and Enterprise.
 
 ## Danger zone
 
@@ -120,13 +123,8 @@ pxxl env push <project-id> --file .env.production
 
 Settings are updated with `PUT /api/v3/projects/:id` and auto-deploy with `PUT /api/v3/projects/:id/auto-deploy`. See [Projects and deployments](/integrations/api/projects-deployments).
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Deployments and rollbacks" icon="rocket" href="/projects/deployments">
-    Redeploy, roll back and cancel.
-  </Card>
-  <Card title="Builds" icon="hammer" href="/deploy/builds">
-    How Pxxl detects and builds your app.
-  </Card>
-</CardGroup>
+- [Deployments and rollbacks](/projects/deployments), to redeploy, roll back and cancel.
+- [Builds](/deploy/builds), for how Pxxl detects and builds your app.
+- [Monorepos](/deploy/monorepos), to set the base directory and watch paths for one app in a larger repository.

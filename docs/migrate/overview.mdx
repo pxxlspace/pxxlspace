@@ -1,11 +1,12 @@
 ---
 title: "Migrate to Pxxl"
+sidebarTitle: "Migrate to Pxxl"
 description: "Move apps, variables, databases and domains from another host to Pxxl, with no downtime."
 ---
 
-Moving an app to Pxxl comes down to five steps: bring over the code, copy the variables, translate the host's config into [`pxxl.toml`](/reference/pxxl-toml), move the data, and switch DNS last. Your old host keeps serving traffic until the very end, so users never see a gap.
+Moving an app to Pxxl comes down to five steps: bring over the code, copy the variables, translate the host's config into [`pxxl.toml`](/reference/pxxl-toml), move the data, and switch DNS last. Your old host keeps serving traffic until the end, so users never see a gap.
 
-This page covers the parts that are the same everywhere. The provider guides then map each host's own concepts and config files:
+This page covers the parts that are the same for every host. It doesn't cover each host's own concepts and config files; the provider guides map those:
 
 <CardGroup cols={3}>
   <Card title="Vercel" href="/migrate/vercel">`vercel.json`, `api/` functions, Next.js</Card>
@@ -16,12 +17,12 @@ This page covers the parts that are the same everywhere. The provider guides the
   <Card title="Coolify" href="/migrate/coolify">Nixpacks, Dockerfiles, servers</Card>
 </CardGroup>
 
-## Before you start
+## Prerequisites
 
 - **A GitHub account connected to Pxxl.** Deploys build from your repository. Connect it in **Settings > Security > Connected accounts**, or the first time you deploy.
 - **Access to your old host.** You'll need to read its settings and variables, and create a token if you use the importer.
 - **Access to your DNS.** At your registrar or DNS provider, for the final switch.
-- **The Pxxl CLI** (optional, but handy for variables and databases):
+- **The Pxxl CLI** (optional, useful for variables and databases):
 
   ```bash
   npm install -g @pxxlapp/pxxl
@@ -67,7 +68,7 @@ This page covers the parts that are the same everywhere. The provider guides the
         Search the list and select the project or service to move.
       </Step>
       <Step title="Check and create">
-        Review the project name, port, branch, commands and variables. Add any variable the provider couldn't share (see below), then choose **Create Pxxl project**. The first deploy starts straight away.
+        Review the project name, port, branch, commands and variables. Add any variable the provider couldn't share (see below), then choose **Create Pxxl project**. The first deploy starts at once.
       </Step>
     </Steps>
 
@@ -243,4 +244,19 @@ See [Domains](/domains/overview) for nameservers, `www` redirects and more.
 - [ ] Domain added, DNS switched, HTTPS active.
 - [ ] Old host shut down and import tokens revoked.
 
-If a step fails, see [Deployment issues](/troubleshooting/deployments) and [Domain issues](/troubleshooting/domains).
+## Troubleshooting
+
+- **A project is missing from the importer list.** The importer only lists projects whose repository is on GitHub, under an account or organization where the Pxxl GitHub app is installed. Install the app on that organization in **Settings > Security > Connected accounts** and fetch again.
+- **Some variables came over empty or not at all.** Providers don't reveal secret values (Vercel **Sensitive** variables, Netlify secrets). Add them by hand.
+- **The deploy is green but the app can't be reached.** The app listens on `localhost` or on a port other than the project's **Port**. Listen on `0.0.0.0` and on `$PORT`, or set **Port** to your app's port.
+- **`mysql` can't read the connection URL.** The URL Pxxl shows for MySQL is in Go driver format. Use the separate **Host**, **Port**, **User** and **Database** values.
+- **`pxxl env push` doesn't handle a multiline value.** Values that span several lines, such as PEM keys, don't work in the file. Add them one at a time with `pxxl env add NAME < file`.
+- **HTTPS isn't issued on a Cloudflare domain.** Set the records to **DNS only** (grey cloud) until the certificate is issued.
+
+For other errors, see [Deployment issues](/troubleshooting/deployments) and [Domain issues](/troubleshooting/domains).
+
+## Next steps
+
+- [`pxxl.toml` reference](/reference/pxxl-toml), for every build and routing key.
+- [Domains](/domains/overview), for nameservers, `www` redirects and more.
+- [Environment variables](/secrets/environment-variables), to manage what you copied over.

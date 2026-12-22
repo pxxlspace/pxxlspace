@@ -1,11 +1,12 @@
 ---
 title: "Plans and usage"
-description: "What Free, Plus, Pro and Enterprise include, what they cost, and how usage beyond your plan is billed."
+sidebarTitle: "Choose a plan"
+description: "Compare what Free, Plus, Pro and Enterprise include, change your plan, and see how usage beyond it is billed."
 ---
 
-Every Pxxl account is on one of four plans: **Free**, **Plus**, **Pro** or **Enterprise**. Your plan sets how many projects, databases and teammates you can have, how much compute and bandwidth is included each month, and which features are switched on.
+Every Pxxl account is on one of four plans: **Free**, **Plus**, **Pro** or **Enterprise**. Your plan sets how many projects, databases and teammates you can have, how much compute and bandwidth is included each month, and which features are on.
 
-Start on Free to try Pxxl with one app. Move to Plus when you need a database, a team, cron jobs or wildcard domains, to Pro for production features like blue-green deploys and storage buckets, and to Enterprise when you need contracts, higher limits and autoscaling.
+Start on Free to try Pxxl with one app. Move to Plus when you need a database, a team, cron jobs or wildcard domains, to Pro for production features like blue-green deploys and storage buckets, and to Enterprise when you need contracts, higher limits and autoscaling. This page covers plans and usage bills; a prepaid balance to pay them from is the [wallet](/account/wallet).
 
 ## Prices
 
@@ -23,6 +24,22 @@ A yearly plan is 12 months at 20% off, billed once. Current prices are always on
 You don't pick a currency. Pxxl uses your location: visitors in Nigeria see and pay naira, everyone else sees and pays US dollars. The pricing page shows the other currency as a small "≈" note under each price, and checkout offers both, so you can still pay in the other one.
 
 If your location can't be read (for example behind some VPNs), Pxxl falls back to your profile country.
+
+## Change your plan
+
+<Steps>
+  <Step title="Open your plan">
+    Go to **Settings > Billing > Plan**. It shows your current plan, when it renews and how you pay for it.
+  </Step>
+  <Step title="Pick a plan and period">
+    Choose **Monthly** or **Yearly**, then the plan you want. For Enterprise, fill in the quote form and the team gets back to you.
+  </Step>
+  <Step title="Pay">
+    Pay by card or from your [wallet](/account/wallet). A plan paid from the wallet renews from your balance each period.
+  </Step>
+</Steps>
+
+If you move to a smaller plan, nothing is deleted. Anything above the new limits stays where it is, but you can't add more until you're back under the limit. Teams stop working if your new plan doesn't include them; their projects are kept.
 
 ## What each plan includes
 
@@ -51,7 +68,7 @@ On Free, Functions use your one web-service slot.
 | Max CPU / memory per project | 0.5 vCPU / 0.5 GB | 2 vCPU / 4 GB | 2 vCPU / 4 GB | 4 vCPU / 8 GB |
 | Compute included every hour, all projects | 0.5 vCPU / 1 GB | 2 vCPU / 8 GB | 4 vCPU / 16 GB | 8 vCPU / 32 GB |
 | Pay for compute beyond that | — | Yes | Yes | Yes |
-| Outbound bandwidth per month | 50 GiB (hard cap) | 200 GiB | 500 GiB | 999 GiB |
+| Outbound bandwidth per month | 100 GiB (hard cap) | 250 GiB | 1,000 GiB | 2,500 GiB |
 | [Volumes](/projects/overview#volumes) | — | 2 | 5 | 10 |
 | Build artifacts kept | 24 hours | 30 days | 60 days | 60 days |
 
@@ -94,21 +111,17 @@ On Free, Functions use your one web-service slot.
 Enterprise limits can be raised in your contract. The numbers above are the defaults.
 </Note>
 
-## Change your plan
+### Idle Free apps are paused
 
-<Steps>
-  <Step title="Open your plan">
-    Go to **Settings > Billing > Plan**. It shows your current plan, when it renews and how you pay for it.
-  </Step>
-  <Step title="Pick a plan and period">
-    Choose **Monthly** or **Yearly**, then the plan you want. For Enterprise, fill in the quote form and the team gets back to you.
-  </Step>
-  <Step title="Pay">
-    Pay by card or from your [wallet](/account/wallet). A plan paid from the wallet renews from your balance each period.
-  </Step>
-</Steps>
+Pxxl pauses a Free web service when nobody is using it. That happens when, over the last 7 days:
 
-If you move to a smaller plan, nothing is deleted. Anything above the new limits stays where it is, but you can't add more until you're back under the limit. Teams stop working if your new plan doesn't include them; their projects are kept.
+- the app got 50 requests or fewer, and none of them from a real visitor recently,
+- it wasn't deployed, and
+- you didn't use the dashboard, and all your apps together got 200 requests or fewer.
+
+Pausing only stops the container. The project's code, settings, domains, volumes and data stay, and visitors see a paused page. To bring the app back, push a commit, redeploy it, or press **Start** on the project page.
+
+Paid plans are never paused for being idle.
 
 ## Usage beyond your plan
 
@@ -131,10 +144,10 @@ Unpaid compute hours put projects on hold until they're paid. Turn on [Pay bills
 
 Outbound traffic from your projects counts toward your monthly allowance. You get warnings at 80% and 95%.
 
-- **Free**: at 50 GiB your sites pause until the month resets or you upgrade.
+- **Free**: at 100 GiB your sites pause until the month resets or you upgrade.
 - **Paid plans**: at the cap Pxxl raises a bandwidth top-up invoice (₦100 or $0.07 per GiB, in blocks of 50 GiB on Plus, 100 GiB on Pro and 250 GiB on Enterprise). You have 72 hours to pay before public traffic pauses.
 
-### Add-ons
+## Add-ons
 
 | Add-on | Price |
 | --- | --- |
@@ -148,27 +161,24 @@ Outbound traffic from your projects counts toward your monthly allowance. You ge
 
 Add-ons are charged for the days they're on, and their invoices are due 7 days after they're issued.
 
-## Invoices and payment
+## Pay invoices
 
 **Settings > Invoices** lists every invoice, paid and unpaid: plan charges, usage, add-ons and domains. Open one to pay it by card or from your [wallet](/account/wallet).
 
-## Referrals
+## Earn Pro with referrals
 
 Share your referral link from **Settings > Billing > Referrals**. Every 10 people who sign up with it and start a paid plan earn you a free month of Pro.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Wallet" icon="wallet" href="/account/wallet">
-    Top up a balance and pay bills from it.
-  </Card>
-  <Card title="Teams" icon="users" href="/account/teams">
-    Invite teammates and set their roles.
-  </Card>
-  <Card title="Startup program" icon="rocket" href="/account/startup-program">
-    Up to $1M in partner credits from Plus up.
-  </Card>
-  <Card title="API keys and settings" icon="gear" href="/account/settings">
-    Keys, webhooks and account settings.
-  </Card>
-</CardGroup>
+- **A Free app shows a paused page.** It was idle for 7 days (see [Idle Free apps are paused](#idle-free-apps-are-paused)). Push a commit, redeploy, or press **Start** on the project page.
+- **Sites show "Monthly bandwidth reached" (503).** Your workspace used its bandwidth for the month. On Free, wait for the reset or upgrade; on a paid plan, pay the bandwidth top-up invoice within 72 hours.
+- **Projects are on hold.** Compute hours beyond your plan are unpaid. Pay the invoice in **Settings > Invoices**, or turn on [Pay bills from your balance](/account/wallet#pay-bills-automatically).
+- **"Build minutes exhausted for this month."** You used your plan's build minutes. Buy a build-minute pack, upgrade, or wait for the monthly reset.
+- **You can't add a project, database or member after a downgrade.** You're above the new plan's limit. Nothing was deleted; remove items until you're under the limit, or move back up.
+
+## Next steps
+
+- [Wallet](/account/wallet), to top up a balance and pay bills from it automatically.
+- [Teams](/account/teams), to invite teammates and set their roles.
+- [Startup program](/account/startup-program), for up to $1M in partner credits from Plus up.

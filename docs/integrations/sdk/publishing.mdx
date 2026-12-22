@@ -1,11 +1,17 @@
 ---
 title: "Publish the SDKs"
+sidebarTitle: "Publish the SDKs"
 description: "Release Node.js, Go, Python, and Rust packages from this repository."
 ---
 
-Publish only from a clean commit after every SDK test passes. The Node.js package is versioned with the CLI. Go and Rust are at `0.3.0`; Python is at `0.4.0`, the first version with sandboxes.
+This page is for maintainers releasing the SDK packages from the `pxxlspace` repository. The Node.js package is versioned with the CLI. Go and Rust are at `0.3.0`; Python is at `0.4.0`, the first version with sandboxes.
 
-## Node.js and CLI
+## Prerequisites
+
+- A clean commit where every SDK test passes. Publish only from one.
+- An npm account allowed to publish under `@pxxlapp`, a PyPI account or trusted publisher that owns `pxxl`, and a crates.io account that owns the `pxxl` crate, for the packages you release.
+
+## Publish Node.js and the CLI
 
 The Node.js SDK and CLI are one npm package: `@pxxlapp/pxxl`. `npm test` builds the package and runs the SDK tests. `npm publish` runs them again first.
 
@@ -21,7 +27,7 @@ git push origin main --follow-tags
 
 Your npm account must be allowed to publish under `@pxxlapp`. npm requires 2FA or an eligible publishing token for direct publishing. For automated releases, use npm trusted publishing so provenance is generated without a long-lived token.
 
-## Go
+## Publish the Go module
 
 Go modules are released with a Git tag. This module lives below the repository root, so its tag must include the directory.
 
@@ -38,7 +44,7 @@ GOPROXY=proxy.golang.org go list -m \
 
 Do not move or replace a published tag. Release a new version if a fix is needed.
 
-## Python
+## Publish the Python package
 
 Update `version` in `sdks/python/pxxl/pyproject.toml`, then build and inspect both distributions.
 
@@ -53,7 +59,7 @@ python3 -m twine upload dist/*
 
 Use `python3 -m twine upload --repository testpypi dist/*` for a test release. Your PyPI account or trusted publisher must own the `pxxl` project name.
 
-## Rust
+## Publish the Rust crate
 
 Update `version` in `sdks/rust/pxxl/Cargo.toml`, then package and publish the crate.
 
@@ -75,4 +81,11 @@ Run `cargo login` once for local publishing, or configure a crates.io trusted pu
 - Commit with a message such as `feat: expand SDK platform coverage`.
 - Publish and install each released version in a clean sample project.
 
-Read the official guides for [npm scoped packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/), [Go modules](https://go.dev/doc/modules/publishing), [Python packages](https://packaging.python.org/en/latest/tutorials/packaging-projects/), and [Cargo publishing](https://doc.rust-lang.org/cargo/commands/cargo-publish.html).
+## Next steps
+
+Read the official guides:
+
+- [npm scoped packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/), for npm publishing and trusted publishing.
+- [Go modules](https://go.dev/doc/modules/publishing), for module tags and the proxy.
+- [Python packages](https://packaging.python.org/en/latest/tutorials/packaging-projects/), for building and uploading to PyPI.
+- [Cargo publishing](https://doc.rust-lang.org/cargo/commands/cargo-publish.html), for crates.io.

@@ -1,6 +1,6 @@
 ---
-title: "PostgreSQL extensions"
-sidebarTitle: "Extensions"
+title: "Enable PostgreSQL extensions"
+sidebarTitle: "Enable Postgres extensions"
 description: "Turn PostgreSQL extensions on and off from the dashboard: pgcrypto, uuid-ossp, pg_trgm, citext, hstore, pgvector, PostGIS and more."
 ---
 
@@ -10,7 +10,12 @@ Extensions add types, functions and index methods to PostgreSQL: UUID generators
   <img src="/images/databases/extensions-list.jpeg" alt="A PostgreSQL database's Extensions tab. pg_stat_statements v1.10 is under Enabled, marked Always on. Under Available 29: bloom, btree_gin, btree_gist, citext and cube, each with a version and an Enable button." />
 </Frame>
 
-Extensions are for **PostgreSQL** only. Other engines show "This database type has no extensions."
+Extensions are for **PostgreSQL** only. Other engines show "This database type has no extensions." For vector search outside PostgreSQL, see [Qdrant](/databases/qdrant).
+
+## Prerequisites
+
+- A PostgreSQL database in **Running** state.
+- For `vector` or `postgis`, the pgvector or PostGIS image, or a restart onto it. See [pgvector and PostGIS](#pgvector-and-postgis-need-their-own-image).
 
 ## Enable an extension
 
@@ -94,7 +99,23 @@ Some extensions ship only in a special PostgreSQL image. On a plain database the
 | **Postgres 16 with pgvector** | `vector`: vector type and similarity search for embeddings |
 | **Postgres 16 with PostGIS** | `postgis`, `postgis_topology`, `postgis_raster`, `address_standardizer`, `address_standardizer_data_us` |
 
-You pick the image when you [create the database](/databases/overview#create-a-database), and it can't be changed later. To move an existing database to pgvector or PostGIS, create a new database with that image, [download a backup](/databases/backups#download-a-backup) of the old one, and restore it into the new one.
+You can pick the image when you [create the database](/databases/overview#create-a-database). You can also add pgvector or PostGIS to a database you already have:
+
+<Steps>
+  <Step title="Enable the extension">
+    In **Extensions**, choose **Enable** next to `vector` or `postgis`. Pxxl explains that the database needs to restart on a new image.
+  </Step>
+  <Step title="Confirm the restart">
+    Choose **Back up, restart and enable**. Pxxl first takes a backup and checks it. If the backup fails, nothing changes.
+  </Step>
+  <Step title="Wait a minute">
+    The database restarts once on an image that has both pgvector and PostGIS, usually in under a minute, with the same data, address and password. Connections drop for a few seconds and reconnect. Then the extension is enabled. The page shows the progress.
+  </Step>
+</Steps>
+
+If anything goes wrong, the database goes back to how it was and nothing is enabled. The backup is kept for 7 days either way.
+
+From the API, `POST /databases/<id>/extensions` with `{"name":"vector"}` answers `409` with `extension_needs_restart`. Send `{"name":"vector","allowRestart":true}` to go ahead; `GET /databases/<id>/flavor-move` shows the progress.
 
 <Tip>
 For AI apps, create the database with **Postgres 16 with pgvector**, enable `vector`, and store embeddings in a `vector(1536)` column (or whatever size your model returns):
@@ -106,7 +127,7 @@ SELECT id, body FROM documents ORDER BY embedding <=> $1 LIMIT 5;
 ```
 </Tip>
 
-## From the API
+## Manage extensions from the API
 
 ```bash
 # List extensions and their state
@@ -120,23 +141,16 @@ curl --request POST https://server.pxxl.app/api/v3/databases/<id>/extensions \
   --data '{"name":"pg_trgm"}'
 ```
 
-## If it doesn't work
+## Troubleshooting
 
-| What you see | What to do |
-| --- | --- |
-| "We couldn't enable that extension. Make sure the database is running" | Start the database, wait for **Running**, and try again |
-| "This extension isn't available on Pxxl databases." | Only extensions in the lists above can be installed |
-| `permission denied to create extension` from a migration | Enable the extension on the **Extensions** tab first; the migration then skips it |
-| `function gen_random_uuid() does not exist` after changing `search_path` | Keep `extensions` in your search path, or call it as `extensions.gen_random_uuid()` |
-| `vector` or `postgis` says "Needs a … database" | Create a database with that image and move your data to it |
+- **"We couldn't enable that extension. Make sure the database is running".** Start the database, wait for **Running**, and try again.
+- **"This extension isn't available on Pxxl databases."** Only extensions in the lists above can be installed.
+- **`permission denied to create extension` from a migration.** Enable the extension on the **Extensions** tab first; the migration then skips it.
+- **`function gen_random_uuid() does not exist` after changing `search_path`.** Keep `extensions` in your search path, or call it as `extensions.gen_random_uuid()`.
+- **`vector` or `postgis` says "Needs a … database".** Create a database with that image and move your data to it, or choose **Enable** and confirm **Back up, restart and enable**, as above.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Databases" icon="database" href="/databases/overview">
-    Engines, images and the database page.
-  </Card>
-  <Card title="Backups" icon="box-archive" href="/databases/backups">
-    Back up before you disable an extension.
-  </Card>
-</CardGroup>
+- [Back up and restore](/databases/backups#back-up-now), before you disable an extension.
+- [Run Qdrant](/databases/qdrant), for large vector collections.
+- [Upgrade Postgres](/databases/postgres-versions), to move to a newer version; the check lists extensions it lacks.

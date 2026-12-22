@@ -1,11 +1,12 @@
 ---
 title: "Migrate from Coolify"
+sidebarTitle: "From Coolify"
 description: "Move Coolify applications, Dockerfiles, Compose stacks and databases to Pxxl, or keep your server and link it."
 ---
 
 Coolify runs apps on servers you manage. Pxxl runs them for you: builds, routing, HTTPS, databases and monitoring, with no server to patch. Moving over means connecting the same Git repository, copying your variables and moving your data. There's no Coolify importer.
 
-If you want to keep your machine, you can also [link it to Pxxl](#keep-your-server).
+If you want to keep your machine, you can also [link it to Pxxl](#keep-your-server). The steps every migration shares, such as switching DNS, are in [Migrate to Pxxl](/migrate/overview).
 
 | Coolify | Pxxl |
 | --- | --- |
@@ -24,6 +25,12 @@ If you want to keep your machine, you can also [link it to Pxxl](#keep-your-serv
 | Scheduled tasks | [Cron jobs](/cron-jobs) calling an endpoint |
 | Persistent storage | [Volumes](/projects/overview#volumes) |
 | Server | [Servers](/servers/overview) |
+
+## Prerequisites
+
+- The application's code in a GitHub or GitLab repository.
+- Access to the Coolify dashboard, to copy variables, and to the Coolify server if its databases aren't public.
+- The [Pxxl CLI](/cli/overview), to push variables.
 
 ## Move an application
 
@@ -51,7 +58,7 @@ If you want to keep your machine, you can also [link it to Pxxl](#keep-your-serv
   </Step>
 </Steps>
 
-## Nixpacks settings to pxxl.toml
+## Translate Nixpacks settings to pxxl.toml
 
 ```toml pxxl.toml
 [build]
@@ -68,13 +75,13 @@ runtime = ["ffmpeg"]
 
 `[packages]` replaces Nixpacks' `aptPkgs` / `nixPkgs` for system packages. Pxxl doesn't read `nixpacks.toml`.
 
-## Dockerfile apps
+## Build Dockerfile apps
 
 If the base directory has a `Dockerfile`, Pxxl builds it as-is on every deploy, with the base directory as the build context. `[build]`, `[packages]` and `[env]` in `pxxl.toml` don't apply to Dockerfile builds; routing rules still do.
 
 Make sure the image listens on `0.0.0.0` and on the project's **Port** (or reads `$PORT`).
 
-## Docker Compose apps
+## Split Docker Compose apps
 
 Pxxl doesn't deploy a Compose file directly. Split it up:
 
@@ -86,7 +93,7 @@ Pxxl doesn't deploy a Compose file directly. Split it up:
 | `volumes:` | [Volumes](/projects/overview#volumes) on the project that mounts them |
 | `environment:` / `env_file:` | Environment variables on each project |
 
-## Databases
+## Move databases
 
 Create each database on Pxxl and copy the data from Coolify's database. If Coolify's database isn't public, run the dump on the Coolify server itself:
 
@@ -97,7 +104,7 @@ pg_restore --no-owner --no-acl -d "$PXXL_DATABASE_URL" app.dump
 
 See [Move your data](/migrate/overview#step-4-move-your-data) for MySQL and MongoDB.
 
-## Scheduled tasks
+## Recreate scheduled tasks
 
 Coolify scheduled tasks run a command in the container. Pxxl cron jobs call a URL. Expose the task as a protected endpoint and schedule it:
 
@@ -122,3 +129,16 @@ You don't have to give up the machine Coolify runs on. [Link it to Pxxl](/server
 - [ ] Move databases and volume data.
 - [ ] Turn scheduled tasks into endpoints plus cron jobs.
 - [ ] Test the Pxxl URL, then [switch DNS](/migrate/overview#step-5-switch-dns-last).
+
+## Troubleshooting
+
+- **`[build]` or `[packages]` in `pxxl.toml` is ignored.** The base directory has a `Dockerfile`, which Pxxl builds as-is. `[build]`, `[packages]` and `[env]` don't apply to Dockerfile builds; routing rules still do.
+- **The deploy is green but the app can't be reached.** The image doesn't listen on `0.0.0.0` and on the project's **Port**. Fix the listen address, or read `$PORT`.
+- **A Compose file doesn't deploy.** Pxxl doesn't deploy Compose files directly. Split it into projects, databases and volumes as shown in [Split Docker Compose apps](#split-docker-compose-apps).
+- **`nixpacks.toml` settings don't apply.** Pxxl doesn't read it. Move the settings to `pxxl.toml`.
+
+## Next steps
+
+- [Servers](/servers/overview), to link the machine you keep.
+- [Multiple services](/deploy/monorepos), for apps split out of a Compose file.
+- [Migrate to Pxxl](/migrate/overview), for switching DNS.

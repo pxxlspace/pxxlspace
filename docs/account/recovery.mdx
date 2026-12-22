@@ -1,0 +1,77 @@
+---
+title: "Account recovery and merging accounts"
+description: "Get back into Pxxl when you lose access to GitHub or Google, and merge a second Pxxl account into the one you use."
+---
+
+## Lost access to GitHub or Google
+
+If you signed up with GitHub or Google and can't use that account any more, you can still get into Pxxl with your email.
+
+<Steps>
+  <Step title="Ask for a code">
+    Go to [Forgot password](https://app.pxxl.app/forgot-password) and enter the email on your Pxxl account.
+
+    <Frame caption="The same page resets a password and recovers a GitHub or Google account.">
+      <img src="/images/security/forgot-password.jpeg" alt="The Forgot Password page, with a note for people who lost access to their Google or GitHub account and a field for the account's email." />
+    </Frame>
+  </Step>
+  <Step title="Set a password">
+    Pxxl emails a 6-digit code that works for 10 minutes. Enter it and choose a password.
+  </Step>
+  <Step title="Sign in">
+    Sign in with your email and the new password. If you use [two-factor authentication](/account/two-factor), Pxxl still asks for a code.
+
+    Setting the password signs your account out everywhere. If someone else may have your GitHub or Google account, disconnect it under **Settings → Security** once you're in.
+  </Step>
+</Steps>
+
+You can connect a new GitHub or Google account later in **Settings**.
+
+If you no longer have the email address either, write to [help@pxxl.app](mailto:help@pxxl.app). Support checks who you are before changing anything.
+
+## Merge two accounts
+
+If you ended up with two Pxxl accounts, for example one from GitHub and one from Google, merge the one you don't use into the one you do.
+
+<Steps>
+  <Step title="Sign in to the account you'll keep">
+    Go to **Settings > Security > Merge another account**.
+
+    <Frame caption="The code goes to the other account's email, so only its owner can approve the merge.">
+      <img src="/images/security/merge-another-account.jpeg" alt="The Merge another account card with a field for the other account's email and an Email that account a code button." />
+    </Frame>
+  </Step>
+  <Step title="Prove you own the other account">
+    Enter the other account's email. Pxxl emails it a code. Enter the code, and, if that account uses two-factor authentication, a code from its authenticator app too.
+  </Step>
+  <Step title="Review and merge">
+    Pxxl shows what moves and anything that must be dealt with first. Choose **Merge accounts** and confirm with your own two-factor code if you use one.
+  </Step>
+</Steps>
+
+What moves:
+
+- Personal projects, with their deployments, domains, cron jobs and project databases.
+- Spaceship memberships. Where you're already in the same spaceship, you keep your current role.
+- The other account's GitHub or Google sign-in, if the account you keep doesn't have one of that kind.
+
+The other account then stops signing in, and its sessions end.
+
+Some things must be moved or closed first, because they involve money or ownership:
+
+| Blocker | What to do |
+| --- | --- |
+| A paid plan | Cancel it or let it end. |
+| An old account balance (from before the wallet) | Write to [help@pxxl.app](mailto:help@pxxl.app) to move it. |
+| Spaceships it owns | [Transfer ownership](/account/teams) or delete them. |
+| Registered domains | Transfer them to the account you keep. |
+| Databases outside a project, storage buckets, linked servers, sandboxes | Move or delete them. |
+| More projects than your plan allows | Upgrade the account you keep, or delete projects on either account. The same plan limits apply as when you transfer a project. |
+
+Money moves with the merge:
+
+- The other account's **wallet balance** moves to your wallet.
+- **Pxxl Points it bought** and never converted become wallet balance at 70% of their value, the same rule as when points were replaced by the wallet, and are added to your wallet.
+- **Free points** aren't carried over; they end with the merged account.
+
+The review step shows how much your wallet gains before you confirm.

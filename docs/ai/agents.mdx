@@ -1,9 +1,15 @@
 ---
 title: "Using Pxxl with AI agents"
+sidebarTitle: "Give agents safe access"
 description: "Let Claude Code, Codex, Cursor or your own agent deploy and debug safely: an MCP connection or a short-lived agent token, and llms.txt."
 ---
 
-Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke and deploy again. This page covers how to give an agent access without handing it your whole account.
+Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke and deploy again. This page covers how to give an agent access without handing it your whole account. It's about outside coding agents; the agent built into the dashboard is the [Pxxl Agent](/ai/agent).
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. The CLI, API keys and MCP need a paid plan.
+- The projects the agent should work on.
 
 | | |
 | --- | --- |
@@ -23,7 +29,7 @@ Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke an
 
 Each key works only on its own surface: an agent token isn't accepted by the MCP server, and an MCP key isn't accepted by the CLI.
 
-## Option 1: MCP
+## Connect with MCP
 
 <Steps>
   <Step title="Create a connection">
@@ -40,7 +46,7 @@ Each key works only on its own surface: an agent token isn't accepted by the MCP
 
 The MCP server enforces the connection's areas and projects on every tool call. A call outside them returns a tool error saying which access is missing; secret values are never returned. To give a connection an expiry, send `expiresIn` (`1h`, `1d`, `7d`, `30d`, `90d`) when you create it through the API.
 
-## Option 2: agent token and the CLI
+## Connect with an agent token and the CLI
 
 <Steps>
   <Step title="Create an agent token">
@@ -63,7 +69,7 @@ The MCP server enforces the connection's areas and projects on every tool call. 
   </Step>
 </Steps>
 
-An agent token can deploy, roll back, cancel, read status and logs, and set environment variables on its project. It can't read variable values or database credentials, change billing or project settings, delete the project, or reach other projects. Those calls return `403` with the code `API_KEY_SCOPE_FORBIDDEN` or `API_KEY_PROJECT_FORBIDDEN`.
+An agent token can deploy, roll back, cancel, read status and logs, and set environment variables on its project. It can't read variable values or database credentials, change billing or project settings, delete the project, or reach other projects.
 
 Need more? Use **Custom scopes** to pick each area and level. See [API keys](/account/settings#agent-tokens-and-custom-scopes).
 
@@ -80,3 +86,15 @@ Need more? Use **Custom scopes** to pick each area and level. See [API keys](/ac
 - Watch **Last used** on the key, and the activity log: every change a key makes is recorded with the key's ID.
 - Delete a key to revoke it. It stops working on the next request.
 - Never paste a key into a prompt that's shared or saved. Put it in an environment variable.
+
+## Troubleshooting
+
+- **The agent gets `403` with `API_KEY_SCOPE_FORBIDDEN` or `API_KEY_PROJECT_FORBIDDEN`.** The call is outside the agent token's scopes or project. Use **Custom scopes** if the agent needs more.
+- **An MCP tool call returns an error about missing access.** The call is outside the connection's areas or projects. The error says which access is missing.
+- **A key is refused by the CLI or the MCP server.** Each key works only on its own surface: agent tokens on the CLI and API, MCP keys on the MCP server.
+
+## Next steps
+
+- [MCP](/ai/mcp), for the full list of tools and clients.
+- [Connect your agent](/ai/connect-your-agent), to set up a client step by step.
+- [API keys](/account/settings#agent-tokens-and-custom-scopes), for custom scopes.

@@ -1,9 +1,19 @@
 ---
 title: "Analytics and teams API"
-description: "Read traffic analytics and work within team scopes."
+sidebarTitle: "Analytics and teams"
+description: "Read project and domain traffic analytics, and list teams and their activity over the API."
 ---
 
-## Project traffic
+These routes read traffic analytics for projects, domains and hostnames, and list the teams you belong to so you can pass a `teamId` to other endpoints.
+
+## Prerequisites
+
+- For analytics: a key scoped to `all`, `analytics`, `project`, or `domain`, and a paid plan.
+- For teams: a key scoped to `all`, `team`, or `database`.
+
+See [Authenticate](/integrations/api/authentication#scopes).
+
+## Read project traffic
 
 `GET /projects/{projectId}/analytics/traffic`
 
@@ -48,7 +58,7 @@ curl "https://server.pxxl.app/api/v3/projects/proj_123/analytics/traffic?timefra
 
 `domains` holds one entry per hostname with its own summary and timeline. When some data is unavailable the response adds `analyticsStatus: "degraded"` and `warnings`.
 
-## Analytics endpoints
+## Read domain and hostname analytics
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -90,7 +100,7 @@ curl https://server.pxxl.app/api/v3/teams \
 
 A team-scoped key sees only its own team. `/teams/{teamId}/databases` needs a key scoped to `all` or `database`.
 
-## Team endpoints
+## Read a team
 
 | Method | Path | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -100,3 +110,15 @@ A team-scoped key sees only its own team. `/teams/{teamId}/databases` needs a ke
 | `GET` | `/teams/{teamId}/databases` | None | `{ success, databases, total, role }` |
 
 Pass `teamId` to project, domain, database, cron, invoice, server, and usage endpoints when you work outside your personal scope.
+
+## Troubleshooting
+
+- **`403` on `/user/analytics`.** The hostname is not yours.
+- **Empty summary for a domain.** The domain has no project.
+- **`analyticsStatus: "degraded"` in the response.** Some data was unavailable. Read `warnings` for what is missing.
+
+## Next steps
+
+- [Authenticate](/integrations/api/authentication#use-a-team-scoped-key), for keys that work inside one team.
+- [Databases](/integrations/api/databases), for team databases.
+- [Domains and billing](/integrations/api/domains-billing), to connect the hostnames these analytics report on.

@@ -1,0 +1,90 @@
+---
+title: "How app logs are kept"
+sidebarTitle: "How app logs are kept"
+description: "See how Pxxl collects what your app prints, what the limits are, and how long each plan keeps it."
+---
+
+Everything your running app writes to stdout and stderr is saved by Pxxl a second or two after it's printed. Saved lines don't depend on the container that wrote them, so you can still read them after a restart, a crash, a redeploy, a rollback, or after the project is stopped.
+
+This page explains how collection works. To read the lines, use the project's **Live Logs** tab (see [Logs](/observability/logs)). To keep them longer, or search them in your own tools, add a [log drain](/observability/log-drains).
+
+| | |
+| --- | --- |
+| **Plans** | All plans |
+| **What's kept** | stdout and stderr of every running instance |
+| **Delay** | About 2 seconds |
+| **Kept for** | 7 days on Free, 30 days on Plus and Pro, 90 days on Enterprise or with Extended log retention |
+| **Limit** | 500 lines a second per instance, bursts up to 5,000 |
+| **Longest line** | 16 KB |
+
+## What's collected
+
+Each line your app prints is saved with:
+
+| Field | What it is |
+| --- | --- |
+| Time | When your app printed the line, to the microsecond. |
+| Stream | `stdout`, `stderr`, or `system` for notes from Pxxl, such as dropped lines. |
+| Deployment | The deployment the line came from, so you can read one release's output. |
+| Service | The service in a multi-service project. |
+
+Every instance of the project is collected, including old deployments while they shut down.
+
+Not collected:
+
+- **Files your app writes**, such as `/var/log/app.log` or a `logs/` folder. Print to stdout or stderr instead, or the lines never reach your logs.
+- **Static sites.** They have no running process. Their Live Logs show edge requests instead.
+- **Build output.** It's kept with each deployment: open it in [Deployments](/projects/deployments) and choose **View logs**.
+
+## Limits
+
+### Lines per second
+
+Each instance can save 500 lines a second, with short bursts up to 5,000. Above that, extra lines are dropped and Pxxl adds a `system` line, at most once every 10 seconds, that says how many:
+
+```text
+3204 log lines were dropped: this app wrote more than 500 lines per second
+```
+
+Dropped lines are only left out of your saved logs. Your app keeps running as normal.
+
+### Long lines
+
+A line longer than 16 KB is cut at 16 KB and marked as truncated. Lines that the runtime splits into pieces are joined back into one line first. Log a large object as a short summary, or split it over several lines.
+
+## How long logs are kept
+
+| Plan | Kept for |
+| --- | --- |
+| Free | 7 days |
+| Plus and Pro | 30 days |
+| Enterprise | 90 days |
+
+On a paid plan, **Extended log retention** keeps logs 90 days for $5 (₦7,500) a month from your wallet: turn it on in **Usage > Extended log retention** (see [Log history](/observability/logs#log-history)).
+
+The period is set when you deploy, so it applies to every line from that deployment. If you upgrade or turn on Extended log retention, redeploy to keep the new deployment's logs for longer. Lines older than their period are deleted automatically and can't be recovered, including lines from projects you've deleted.
+
+For longer, or for compliance records you control, send logs to a [log drain](/observability/log-drains): it copies each line to your own bucket or endpoint as it's printed.
+
+## Good habits
+
+- **One event per line.** Multi-line output, such as a pretty-printed object, becomes several lines that are harder to search. JSON on one line works well:
+
+  ```js
+  console.log(JSON.stringify({ level: "error", msg: "payment failed", orderId, code: err.code }));
+  ```
+
+- **Use stderr for errors.** Most loggers already do, and it lets you filter for errors.
+- **Keep secrets and personal data out.** Logs are visible to everyone with access to the project and are copied to your log drains. Don't print tokens, passwords, card numbers or full request bodies.
+- **Don't log in hot loops.** A line for every request or retry adds up fast, and can reach the [lines per second limit](#lines-per-second).
+
+## Troubleshooting
+
+- **A `system` line says log lines were dropped.** The instance wrote more than 500 lines a second. This is almost always a loop that logs on every try, such as a worker retrying a failed queue or database call and printing the full error each time. Fix the loop, or log the first failure and then a count, and nothing is dropped.
+- **Lines your app writes to a file are missing.** Files such as `/var/log/app.log` aren't collected. Print to stdout or stderr instead.
+- **Logs still expire after you upgraded.** The period is set when you deploy. Redeploy so the new deployment's logs are kept longer.
+
+## Next steps
+
+- [Logs](/observability/logs), to read live output and history.
+- [Log drains](/observability/log-drains), to keep logs longer in your own tools.

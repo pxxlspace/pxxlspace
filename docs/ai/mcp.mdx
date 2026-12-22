@@ -1,19 +1,27 @@
 ---
 title: "MCP"
+sidebarTitle: "Connect an MCP client"
 description: "Connect Claude, Cursor, Codex or any MCP client to your Pxxl account, with access you choose per area and per project."
 ---
 
 The Pxxl MCP server lets the AI tool you already use work with your Pxxl account. Your assistant in Claude, Cursor or Codex can deploy projects, read logs, diagnose a failed build, change DNS, create databases and manage cron jobs, all from the editor or chat where you're working.
 
-Each connection has its own key and its own permissions, so you decide exactly what each tool can see and change.
+Each connection has its own key and its own permissions, so you decide exactly what each tool can see and change. This page covers key-based connections. Most agents can also sign in with OAuth: one line, no key to copy, and you choose the team, projects and access on a Pxxl page. See [Connect your agent](/ai/connect-your-agent).
+
+This is not the [Pxxl Agent](/ai/agent), which is built into the dashboard.
 
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise |
 | **Endpoint** | `https://mcp.pxxl.app/mcp` (Streamable HTTP) |
-| **Auth** | `Authorization: Bearer pxxl_mcp_…` or `X-Pxxl-MCP-Key: pxxl_mcp_…` |
+| **Auth** | OAuth sign-in ([Connect your agent](/ai/connect-your-agent)), or a key: `Authorization: Bearer pxxl_mcp_…` or `X-Pxxl-MCP-Key: pxxl_mcp_…` |
 | **Access** | None, Read or Update, per area; optionally limited to up to 200 projects |
 | **Safety** | Writes need `confirm: true`. Secret values are never returned. |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- A client that supports remote MCP servers, such as Claude Code, Cursor, Codex, Claude Desktop or OpenCode.
 
 ## Create a connection
 
@@ -150,7 +158,7 @@ npx @pxxlapp/pxxl setup agent --mcp-key pxxl_mcp_YOUR_KEY
 
 It's safe to run again; other MCP servers in those files are kept.
 
-## Access areas
+## Choose access per area
 
 Each connection has a level for every area: **None**, **Read** or **Update**.
 
@@ -205,7 +213,7 @@ pxxl mcp tools
 pxxl mcp call workspace_context --data '{}'
 ```
 
-## Monitor and manage connections
+## Monitor and manage a connection
 
 Each connection's page shows request volume, success rate, latency, the most used tools, and a list of requests. Request and response bodies aren't stored.
 
@@ -213,22 +221,15 @@ From its menu you can change permissions, **disable** it, **rotate** the key (th
 
 ## Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| `401` | The key is wrong, rotated or the connection is disabled. Check the header value starts with `Bearer `. |
-| `402` | MCP needs Plus or above. |
-| `403` | The connection lacks access to that area or project. Update its permissions, then reconnect the client. |
-| No tools listed | Reconnect or restart the client so it runs `initialize` and `tools/list` again. |
-| `429` | Too many requests. The limit is 600 requests a minute. |
-| The client changed something you didn't expect | Use **Read only**, or limit the connection to chosen projects. |
+- **`401`.** The key is wrong, rotated or the connection is disabled. Check the header value starts with `Bearer `.
+- **`402`.** MCP needs Plus or above.
+- **`403`.** The connection lacks access to that area or project. Update its permissions, then reconnect the client.
+- **No tools listed.** Reconnect or restart the client so it runs `initialize` and `tools/list` again.
+- **`429`.** Too many requests. The limit is 600 requests a minute.
+- **The client changed something you didn't expect.** Use **Read only**, or limit the connection to chosen projects.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Pxxl Agent" icon="sparkles" href="/ai/agent">
-    The agent built into the dashboard.
-  </Card>
-  <Card title="SDK: MCP" icon="code" href="/integrations/sdk/mcp">
-    Manage MCP connections from code.
-  </Card>
-</CardGroup>
+- [Connect your agent](/ai/connect-your-agent), to sign in with OAuth instead of a key.
+- [Pxxl Agent](/ai/agent), for the agent built into the dashboard.
+- [SDK: MCP](/integrations/sdk/mcp), to manage MCP connections from code.

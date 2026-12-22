@@ -1,48 +1,129 @@
 ---
-title: "Pxxl"
-sidebarTitle: "Home"
-description: "Pxxl is the agentic cloud for startups. Go live without hiring for DevOps."
+title: "What is Pxxl"
+sidebarTitle: "What is Pxxl"
+description: "Pxxl is the agentic cloud for startups. Agents deploy, fix and scale your apps, databases and domains, so you go live without hiring for DevOps."
 mode: "wide"
 ---
 
-<div className="pxxl-introduction not-prose relative isolate -mx-6 overflow-hidden lg:mt-8">
-  <img
-    src="/images/hero-background.png"
-    alt=""
-    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-60"
-  />
-  <div className="absolute inset-0 bg-black/20" />
-  <div className="relative mx-auto flex items-center justify-center px-6 py-20 text-center">
-    <div className="max-w-2xl">
-      <h1 className="mt-4 flex items-center justify-center text-center text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-        Pxxl Documentation
+<div className="pxxl-introduction pxxl-hero not-prose relative isolate -mx-6 overflow-hidden">
+  <img noZoom src="/images/home/hero-map.png" alt="" className="pxxl-hero-map pointer-events-none absolute right-0 top-0 h-full w-auto max-w-none" />
+  <div className="pxxl-hero-fade pointer-events-none absolute inset-x-0 bottom-0 h-2/5" />
+  <div className="relative z-10 flex min-h-[460px] flex-col justify-end gap-8 px-6 pb-10 pt-32 md:flex-row md:items-end md:justify-between">
+    <div>
+      <h1 className="pxxl-hero-title">
+        The Agentic<br />Cloud for<br />startups.
       </h1>
-      <p className="mt-5 text-base leading-7 text-gray-300 sm:text-base">
-        Pxxl is the agentic cloud for startups and founders. Push your code and Pxxl runs the builds, servers, databases, domains and scaling, with agents that fix and redeploy for you. Go live without hiring for DevOps.
-      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <a href="/quickstart" className="pxxl-hero-button pxxl-hero-button-primary">Deploy your first app</a>
+        <a href="/ai/connect-your-agent" className="pxxl-hero-button">Connect your agent</a>
+      </div>
     </div>
   </div>
 </div>
 
-<div className="pxxl-introduction-cards not-prose mx-auto mt-8">
-  <CardGroup cols={3}>
-    <Card title="Getting started" href="/quickstart" img="/images/getting-started.png">
-      Connect a repository and go live in minutes, with HTTPS and a URL.
-    </Card>
-    <Card title="Deploy now" href="https://pxxl.app/signup" img="/images/deploy-now.png">
-      Create your account and ship your startup's first app today.
-    </Card>
-    <Card title="Buy Domain" href="https://pxxl.app/domain" img="/images/buy-domain.png">
-      Register a domain and connect it to your project on Pxxl.
-    </Card>
-    <Card title="SDK" href="/integrations/sdk/overview" img="/images/sdk.png">
-      Build Pxxl into your backend with Node.js, Go, Python, or Rust.
-    </Card>
-    <Card title="API" href="/integrations/api/overview" img="/images/api.png">
-      Connect your tools and workflows to Pxxl through the API.
-    </Card>
-    <Card title="CLI" href="/cli/overview" img="/images/cli.png">
-      Deploy and manage projects from your terminal or CI pipeline.
-    </Card>
-  </CardGroup>
+<div className="pxxl-introduction-cards">
+
+Pxxl is cloud infrastructure for startups and founders. You push your code and Pxxl runs everything around it: builds, servers, databases, domains, certificates, storage, scaling and monitoring. Agents do the operations work a DevOps engineer would, so a small team can ship and stay live without one.
+
+## Start here
+
+<CardGroup cols={3}>
+  <Card title="Deploy your first app" href="/quickstart" img="/images/getting-started.png">
+    Connect a repository and go live in minutes, with HTTPS and a URL.
+  </Card>
+  <Card title="Let the agent run it" href="/ai/agent" img="/images/deploy-now.png">
+    Ask in plain words. The agent deploys, explains failures, fixes and rolls back.
+  </Card>
+  <Card title="Move from another platform" href="/migrate/overview" img="/images/buy-domain.png">
+    Bring your app from Vercel, Netlify, Render, Railway, Heroku or Coolify.
+  </Card>
+</CardGroup>
+
+## Run your startup
+
+<CardGroup cols={4}>
+  <Card title="Deploy" icon="rocket" href="/deploy/sources">Git, CLI or drag and drop.</Card>
+  <Card title="Databases" icon="database" href="/databases/overview">Postgres, MySQL, Redis and more.</Card>
+  <Card title="Domains" icon="globe" href="/domains/overview">Buy, connect and manage DNS.</Card>
+  <Card title="Secrets" icon="key" href="/secrets/environment-variables">Variables, Vault and sync.</Card>
+  <Card title="Observability" icon="chart-line" href="/observability/overview">Logs, traces and alerts.</Card>
+  <Card title="Storage" icon="box-archive" href="/storage/overview">S3-compatible buckets.</Card>
+  <Card title="Sandboxes" icon="cube" href="/sandboxes/overview">Isolated machines on demand.</Card>
+  <Card title="Your own servers" icon="server" href="/servers/overview">Link a server you already run.</Card>
+</CardGroup>
+
+## Build on Pxxl
+
+<CardGroup cols={4}>
+  <Card title="MCP" icon="robot" href="/ai/mcp">Drive Pxxl from Claude, Cursor or Codex.</Card>
+  <Card title="CLI" icon="terminal" href="/cli/overview">Deploy from your terminal or CI.</Card>
+  <Card title="SDK" icon="code" href="/integrations/sdk/overview">Node.js, Go, Python and Rust.</Card>
+  <Card title="API" icon="plug" href="/integrations/api/overview">Every action over HTTPS.</Card>
+</CardGroup>
+
+## Why teams use Pxxl
+
+| | |
+| --- | --- |
+| **No DevOps to hire** | No servers to patch, no pipelines to write, no certificates to renew. Connect a repository and you're live. |
+| **Agents that run it for you** | The Pxxl agent reads your build and runtime logs, explains what broke, fixes it and redeploys. It asks before anything risky. |
+| **Everything in one place** | Apps, databases, domains, storage, secrets and cron jobs share one dashboard, one bill and one team. |
+| **Priced for startups** | Plans in naira or dollars, paid by local card, bank transfer or wallet. No surprise invoices in a currency you don't earn in. |
+| **Ready to grow** | Preview environments for every pull request, rollbacks, private networking and regions as your product grows. |
+
+## What you can run
+
+| | |
+| --- | --- |
+| **Apps and APIs** | Node.js, Python, PHP, Go, Rust, Java, .NET, Ruby, Docker images and Dockerfiles. Anything that listens on a port. |
+| **Static sites and functions** | Vite, React, Vue, Astro and plain HTML from the edge, with Go and JavaScript functions next to them. |
+| **Databases** | PostgreSQL, MySQL, MongoDB, Redis, MariaDB, ClickHouse, KeyDB and DragonflyDB, with backups. |
+| **Domains** | Buy a domain or bring your own. HTTPS, DNS and wildcards handled for you. |
+| **Storage and secrets** | S3-compatible object storage and a vault for keys and credentials. |
+| **Sandboxes** | Short-lived workspaces for agents and code you don't want near production, billed by the second. |
+| **Your own servers** | Link a Linux server and run, watch and manage it from the same dashboard. |
+
+## How you go live
+
+1. Push code, run `pxxl deploy`, or upload a zip.
+2. Pxxl detects the stack and builds it in an isolated builder.
+3. A web service starts in a container and must pass a health check. A static site is published to the edge.
+4. Traffic moves to the new version only when it's healthy. The old one stays up until then.
+5. You get a URL with HTTPS. Add your own domain whenever you like.
+
+The details of each step are in [How builds work](/deploy/builds).
+
+## Let the agent do the ops
+
+Ask the agent in plain words, from the dashboard or from your own tools:
+
+- "Why did my last deploy fail?" It reads the logs, finds the cause and proposes a fix.
+- "Roll back the API to yesterday's version." It does, and tells you when traffic has moved.
+- "Add a Postgres database and connect it to my app." It creates it and sets the variables.
+
+You can also drive Pxxl from Claude, Cursor or Codex over [MCP](/ai/mcp). See [AI agents](/ai/agent) for what the agent can do and what it asks first.
+
+## Built for startups
+
+Startups on the Plus plan and above can join the Pxxl startup program from the dashboard. Once we've checked the company, product and founder, partner companies give credits and discounts worth up to $1M in all, across cloud, AI, payments and more. See [Startup program](/account/startup-program).
+
+Solo developers are welcome too: the Free and Plus plans cover side projects, portfolios and client work with the same databases and domains.
+
+## Words we use
+
+| Term | Meaning |
+| --- | --- |
+| **Project** | One app. It has deployments, a URL, variables, logs and settings. |
+| **Deployment** | One build of one commit. You can roll back to any earlier one. |
+| **Service** | One process in a project. A monorepo can have several. |
+| **Spaceship** | A team workspace. Projects, databases and billing can belong to you or to a spaceship. |
+| **Environment** | A set of variables and deployments, such as production or staging. |
+| **Agent** | Pxxl's AI operator. It works on your projects with the permissions you give it. |
+
+## Next steps
+
+- [Quickstart](/quickstart), to connect GitHub and get a live URL in about five minutes.
+- [Deployment sources](/deploy/sources), if your code comes from GitLab, Docker, a zip or another host.
+- [AI agents](/ai/agent), to see what the agent can do on your projects.
+
 </div>

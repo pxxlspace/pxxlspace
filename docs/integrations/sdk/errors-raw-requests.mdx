@@ -1,9 +1,14 @@
 ---
-title: "Errors and raw requests"
+title: "Handle errors and raw requests"
+sidebarTitle: "Handle errors"
 description: "Handle API errors and call new endpoints before a convenience method ships."
 ---
 
-Every SDK has a low-level request method. It uses the same authentication, base URL, and error handling as the other methods. Use it to call any route in the [API reference](/integrations/api/overview) that has no SDK method yet. Paths are relative to `https://server.pxxl.app/api/v3`.
+Every SDK has a low-level request method. It uses the same authentication, base URL, and error handling as the other methods. Use it to call any route in the [API reference](/integrations/api/overview) that has no SDK method yet, and to catch the SDK's error type around it. Paths are relative to `https://server.pxxl.app/api/v3`.
+
+For the error fields each SDK exposes and how plan limits are reported, see [Read responses](/integrations/sdk/response-patterns).
+
+## Call a route and catch errors
 
 <Tabs>
   <Tab title="Node.js">
@@ -48,6 +53,8 @@ Every SDK has a low-level request method. It uses the same authentication, base 
 
 ## Request methods
 
+Use these when a route has no SDK method.
+
 | SDK | Method | Notes |
 | --- | --- | --- |
 | Node.js | `pxxl.api.request(path, init?)` | `init` is a `fetch` `RequestInit`. Pass `body` as a JSON string; the SDK sets `Content-Type: application/json`. Returns parsed JSON |
@@ -55,6 +62,8 @@ Every SDK has a low-level request method. It uses the same authentication, base 
 | Go | `client.Request(ctx, method, path, input, output)` | `input` is encoded as JSON; `output` is decoded from the response |
 | Python | `client.request(method, path, params=None, json_body=None)` | `params` becomes the query string. Returns a dictionary |
 | Rust | `client.request_json(method, path, body)` | `body` is an optional `serde_json::Value`. Returns a `Value` |
+
+### Send a JSON body
 
 ```ts
 const purge = await pxxl.api.request("/cli/projects/proj_123/cache/purges", {
@@ -68,3 +77,12 @@ In Node.js, `pxxl.request()` and `pxxl.rawRequest()` are the same calls. See [re
 <Warning>
   Raw request paths must begin with `/`. The SDK adds the client's API base URL in front, so pass a path, not a full URL.
 </Warning>
+
+## Troubleshooting
+
+- **A raw request uses a full URL.** Raw request paths must begin with `/`. The SDK adds the client's API base URL in front, so pass a path such as `/cli/whoami`, not a full URL.
+
+## Next steps
+
+- [API reference](/integrations/api/overview), for every route you can call.
+- [Read responses](/integrations/sdk/response-patterns), for error fields and plan gates.

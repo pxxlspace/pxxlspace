@@ -1,0 +1,84 @@
+---
+title: "Branch databases for pull request previews"
+sidebarTitle: "Branch databases for previews"
+description: "Give every pull request preview its own copy of your PostgreSQL database, deleted when the pull request closes."
+---
+
+A pull request preview runs your app with the variables you give it. If those point at your production database, a preview's migration or test data lands in production. **Database branches** stop that: each preview gets its own copy of the PostgreSQL databases in its variables, and its variables are pointed at the copy before it builds.
+
+A branch isn't a backup: it has no daily backups and is deleted with its preview. To keep restorable copies, see [Back up and restore](/databases/backups).
+
+| | |
+| --- | --- |
+| **Plans** | Pro and Enterprise |
+| **Engines** | Managed PostgreSQL (plain, pgvector and PostGIS images) |
+| **Per project** | Up to 5 branches at a time |
+| **Cost** | Branches don't count toward your database allowance and aren't billed |
+| **Deleted** | When the pull request closes |
+
+## Prerequisites
+
+- A Pro or Enterprise plan.
+- A project with pull request previews, and a managed PostgreSQL database in its variables.
+- The variables reach the previews: **Sync PR previews with project variables** on, or `DATABASE_URL` set in the preview variables.
+
+## Turn on database branches
+
+<Steps>
+  <Step title="Open the project's settings">
+    Open the main project (not a preview) and go to **Settings > Deployments**.
+  </Step>
+  <Step title="Switch it on">
+    Switch on **Database branches for PR previews**. The setting applies to every preview of this project from its next deployment.
+  </Step>
+</Steps>
+
+From the API:
+
+```bash
+curl -X PUT https://server.pxxl.app/api/v3/projects/<project id>/database-branches \
+  --header "Authorization: Bearer $PXXL_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{"enabled": true}'
+```
+
+## What happens on each preview
+
+1. When a preview deploys, Pxxl looks through its variables for the connection URL of any of your PostgreSQL databases: the public, private or pooled form.
+2. For each one it finds, it makes a branch named `<database>-pr-<number>` and copies the database into it. Every table is checksummed after the copy.
+3. The preview's variables are rewritten to the branch's URLs, then the preview builds.
+
+The next deployments of the same preview reuse its branch, so data the preview writes stays between pushes.
+
+If a branch can't be made, the preview's deployment fails with the reason. It never falls back to your main database.
+
+<Note>
+  Variables only reach a preview if the preview has them: turn on **Sync PR previews with project variables**, or set `DATABASE_URL` in the preview variables.
+</Note>
+
+## See a database's branches
+
+The database's **Backups** tab lists its open branches under **Preview branches**, each with its pull request number and whether it's still copying or ready.
+
+## When the pull request closes
+
+The preview is stopped and its branches are deleted with it, without a final backup: a branch is a copy, and your main database still has the data.
+
+## How branches behave
+
+- A branch is a full copy taken when the preview first deploys. Changes made to the main database after that don't reach it.
+- Large databases take longer to copy, and the first preview deployment waits for it.
+- Branches have no daily backups.
+- Branches are on the same database server as the database they copy.
+
+## Troubleshooting
+
+- **The preview's deployment fails while making a branch.** The deployment shows the reason. Pxxl never falls back to your main database, so fix the cause and redeploy.
+- **No branch is made for a preview.** The preview doesn't have the database's URL in its variables. Turn on **Sync PR previews with project variables**, or set `DATABASE_URL` in the preview variables.
+- **The first preview deployment is slow.** It waits for the copy, and large databases take longer to copy.
+- **A branch is missing recent data.** A branch is copied when the preview first deploys. Changes to the main database after that don't reach it.
+
+## Next steps
+
+- [Back up and restore](/databases/backups), to restore a backup into a new database.
+- [Make a database private](/databases/private), to keep the main database off the internet.

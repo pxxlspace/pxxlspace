@@ -1,9 +1,10 @@
 ---
-title: "Private databases"
-description: "A database with no public address. Only your apps on Pxxl reach it, over private networking."
+title: "Make a database private"
+sidebarTitle: "Make a database private"
+description: "Take a database off the internet so only your apps on Pxxl reach it, over private networking."
 ---
 
-A managed database is **Public** by default: it has a `pxxldb.pxxl.pro` address that anyone with the password can connect to. A **Private** database has no public address at all. Only your apps on Pxxl reach it, at its private address:
+A new database is **Private** when you create it in the dashboard. A **Private** database has no public address at all. Only your apps on Pxxl reach it, at its private address:
 
 ```text
 <id>.db.pxxl.internal
@@ -16,11 +17,16 @@ A managed database is **Public** by default: it has a `pxxldb.pxxl.pro` address 
 | **Your computer, GUIs, services outside Pxxl** | Yes | No |
 | **Private address for your apps** | Yes | Yes |
 
-Every database has the private address, Public or Private. Making it Private takes the public one away.
+Every database has the private address, Public or Private. Making it Private takes the public one away. To keep a public address but limit who uses it, see [Restrict database access](/databases/access) instead.
 
 <Note>
   **Your app needs [private networking](/networking/private-networking) on to reach the database, and Pxxl turns it on for you.** When an app deploys with a variable that uses `<id>.db.pxxl.internal`, or with a database linked to it, private networking is switched on and the build log says so. Without it, the address doesn't resolve and the app fails at start with `getaddrinfo ENOTFOUND k3x9q2.db.pxxl.internal` or `no such host`, so if you see that, redeploy the app.
 </Note>
+
+## Prerequisites
+
+- The apps that use the database are on Pxxl, in the same workspace and environment as the database. See [who can connect](#who-can-connect).
+- Nothing outside Pxxl (your computer, a GUI, another host) needs a standing connection.
 
 ## Make a database private
 
@@ -146,32 +152,19 @@ The private address needs no TLS: the traffic never leaves Pxxl's network, and t
 
 To connect from your computer, for a migration or a database GUI, switch **Public access** on for the time you need it, ideally with Allowed IPs set to your own IP, then switch it off again.
 
-## If it doesn't connect
+## Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| `ENOTFOUND`, `no such host`, `could not translate host name` | The app is running a deployment from before it used the private address. Redeploy it: the deployment turns private networking on. |
-| Deployment stops: "belongs to another team or account" | Apps only reach databases in their own workspace. Use the public URL, or move the database or the app. |
-| Deployment stops: "is in a different environment" | Use a database from the app's own environment, or its public URL. |
-| Another app has the same name | Not a problem: each app has its own `<name>-<id>.pxxl.internal` address, and the deployment goes ahead. Only the first app keeps the shorter `<name>.pxxl.internal`. |
-| The same error with private networking on | Check the ID in the host. The database must be in the same workspace and environment as the app. |
-| Works in one environment, not another | Each environment has its own databases. Point each app at the database of its own environment. |
-| Your computer or a GUI can't connect | Expected: a Private database has no public address. Switch Public access on to connect from outside Pxxl. |
-| Password authentication failed | The password was reset. With a reference, redeploy the app; with a pasted URL, copy the new one. |
+- **`ENOTFOUND`, `no such host` or `could not translate host name`.** The app is running a deployment from before it used the private address. Redeploy it: the deployment turns private networking on.
+- **Deployment stops: "belongs to another team or account".** Apps only reach databases in their own workspace. Use the public URL, or move the database or the app.
+- **Deployment stops: "is in a different environment".** Use a database from the app's own environment, or its public URL.
+- **Another app has the same name.** Not a problem: each app has its own `<name>-<id>.pxxl.internal` address, and the deployment goes ahead. Only the first app keeps the shorter `<name>.pxxl.internal`.
+- **The same error with private networking on.** Check the ID in the host. The database must be in the same workspace and environment as the app.
+- **Works in one environment, not another.** Each environment has its own databases. Point each app at the database of its own environment.
+- **Your computer or a GUI can't connect.** Expected: a Private database has no public address. Switch **Public access** on to connect from outside Pxxl.
+- **Password authentication failed.** The password was reset. With a reference, redeploy the app; with a pasted URL, copy the new one.
 
-## Where to go next
+## Next steps
 
-<CardGroup cols={2}>
-  <Card title="Private networking" icon="network-wired" href="/networking/private-networking">
-    Turn it on for your apps, and let them call each other.
-  </Card>
-  <Card title="Connect to a database" icon="plug" href="/databases/connect">
-    URL formats and code for every engine.
-  </Card>
-  <Card title="Access and security" icon="shield-halved" href="/databases/access">
-    Allowed IPs, passwords and SSL for public databases.
-  </Card>
-  <Card title="Variable references" icon="link" href="/secrets/variable-references">
-    Read a database's URL without copying it.
-  </Card>
-</CardGroup>
+- [Private networking](/networking/private-networking), to turn it on for your apps and let them call each other.
+- [Variable references](/secrets/variable-references), to read a database's URL without copying it.
+- [Connect a database](/databases/connect), for URL formats and code for every engine.

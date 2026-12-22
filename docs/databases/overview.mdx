@@ -1,11 +1,12 @@
 ---
-title: "Databases"
-description: "Run managed PostgreSQL, MySQL, MongoDB, Redis, Qdrant and four more engines next to your apps, with backups, monitoring and access control."
+title: "Create a database: engines, plans and limits"
+sidebarTitle: "Create a database"
+description: "Create a managed PostgreSQL, MySQL, MongoDB, Redis, Qdrant or other database next to your apps, with backups, monitoring and access control."
 ---
 
 A Pxxl database is a managed database server that Pxxl creates, runs, monitors and backs up for you. You pick an engine, Pxxl gives you a connection URL, and your app connects to it like any other database.
 
-Use one when your app needs a place to keep data and you don't want to run a database server yourself: an API's PostgreSQL, a Redis cache or queue, a MongoDB for documents, or ClickHouse for analytics.
+Use one when your app needs a place to keep data and you don't want to run a database server yourself: an API's PostgreSQL, a Redis cache or queue, a MongoDB for documents, or ClickHouse for analytics. It's not for files such as uploads and media: those go in a [Storage](/storage/overview) bucket.
 
 | | |
 | --- | --- |
@@ -13,6 +14,11 @@ Use one when your app needs a place to keep data and you don't want to run a dat
 | **Engines** | PostgreSQL (plain, pgvector or PostGIS), MySQL, MariaDB, MongoDB, Redis, KeyDB, DragonflyDB, ClickHouse, Qdrant |
 | **Connect** | A public host and port, with a username and password |
 | **Backups** | Daily and on demand, encrypted, kept 7 to 60 days by plan |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan.
+- Room in your plan's databases, or agreement to the [extra database](#more-databases-than-your-plan-includes) charge.
 
 ## Engines
 
@@ -33,36 +39,6 @@ Every engine is available on every paid plan.
 | **[Qdrant](/databases/qdrant)** | `qdrant` | 1.20 | Vector search at scale, with an API key instead of a username. |
 
 For PostgreSQL you pick the version (16 by default) and the image when you create the database. You can [upgrade to a newer version](/databases/postgres-versions) later. You can't switch a plain database to pgvector or PostGIS; create a new one and move the data.
-
-## Plans and limits
-
-| | Plus | Pro | Enterprise |
-| --- | --- | --- | --- |
-| **Databases** (included) | 5 | 20 | 35 |
-| **Storage included** (all databases) | 5 GB | 10 GB | 20 GB |
-| **Database transfer a month** | 50 GB | 250 GB | 500 GB |
-| **Backups kept** | 7 days | 30 days | 60 days |
-| **Monitoring, Visualise, Backup tabs** | Yes | Yes | Yes |
-| **Insights** (slow queries, index hints) | No | Yes | Yes |
-
-A new database starts with 1 vCPU and 1 GB of memory. You can scale it in **Settings > Compute** without a restart. Storage, CPU, memory and transfer above what your plan includes are billed monthly at the rates on the [pricing page](https://pxxl.app/pricing). Each database's own storage limit is on its **Overview**.
-
-You can create up to 5 databases an hour.
-
-### More databases than your plan includes
-
-On Plus, Pro and Enterprise the number above is how many databases your plan includes, not a hard limit. When you create one more, the form shows the price and asks you to agree first: "This is your 6th database. Your plan includes 5; extra databases cost $3/month each". Through the API, `POST /databases` answers `402` with code `EXTRA_DATABASE_CHARGE_REQUIRED` and the price; send the request again with `"acceptExtraCharge": true` to create it.
-
-| | Price |
-| --- | --- |
-| **Each database over your plan's number** | $3 (₦4,500) a month |
-
-- You pay for each day an extra database exists, on one invoice at the start of the next month. It's paid from your [wallet](/account/wallet) automatically and is due 7 days after it's issued.
-- Deleting a database stops its charge from the next day.
-- If an extra databases invoice is overdue, you can't create more databases over your plan's number until it's paid. Your existing databases keep running.
-- **Settings > Usage** shows this month's extra databases so far.
-
-Free can't create databases.
 
 ## Create a database
 
@@ -85,14 +61,11 @@ Free can't create databases.
           <img src="/images/databases/create-postgres-image.jpeg" alt="The Create Database panel with the Postgres image list open: Postgres 16, Postgres 16 with pgvector and Postgres 16 with PostGIS." />
         </Frame>
       </Step>
-      <Step title="Choose the access">
-        **Public** gives the database an address anyone with the password can reach. **Private** gives it none: only your apps on Pxxl with [private networking](/networking/private-networking) on can connect. See [Private databases](/databases/private).
-      </Step>
       <Step title="Name it">
         Use a name that says what it holds, such as `orders-production`. Letters, numbers, spaces, `_` and `-`, up to 100 characters.
       </Step>
       <Step title="Choose Public or Private">
-        **Public** gives the database an address on the internet as well as its private one, so you can connect from your computer and tools. **Private** keeps it reachable only from your apps on Pxxl. You can switch later. See [Private databases](/databases/private).
+        **Public** gives the database an address on the internet as well as its private one, so you can connect from your computer and tools. Anyone with the password can reach that address. **Private** gives it no public address: only your apps on Pxxl with [private networking](/networking/private-networking) on can connect. You can switch later. See [Private databases](/databases/private).
       </Step>
       <Step title="Turn on daily backups (optional)">
         **Daily encrypted backups** starts backing up from the first day. You can turn it on later in the **Backup** tab. See [Backups](/databases/backups).
@@ -132,6 +105,8 @@ Free can't create databases.
   </Tab>
 </Tabs>
 
+You can create up to 5 databases an hour.
+
 ## Connect your app
 
 Open the database and select **Connection**. You'll find the **Database URL**, host, port, username and password. Secrets stay hidden until you reveal them.
@@ -146,7 +121,33 @@ To keep the URL in one place for several projects, store it in the [Vault](/secr
 
 Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between 30000 and 60999. It isn't the engine's usual port (5432, 3306, 6379), so always copy the port Pxxl shows.
 
-[Connect to a database](/databases/connect) has the URL format for every engine and code for Node.js, Python, Go, PHP and Prisma.
+[Connect a database](/databases/connect) has the URL format for every engine and code for Node.js, Python, Go, PHP and Prisma.
+
+## Plans and limits
+
+| | Plus | Pro | Enterprise |
+| --- | --- | --- | --- |
+| **Databases** (included) | 5 | 20 | 35 |
+| **Storage included** (all databases) | 5 GB | 10 GB | 20 GB |
+| **Database transfer a month** | 50 GB | 250 GB | 500 GB |
+| **Backups kept** | 7 days | 30 days | 60 days |
+| **Monitoring, Visualise, Backup tabs** | Yes | Yes | Yes |
+| **Insights** (slow queries, index hints) | No | Yes | Yes |
+
+A new database starts with 1 vCPU and 1 GB of memory. You can scale it in **Settings > Compute** without a restart. Storage, CPU, memory and transfer above what your plan includes are billed monthly at the rates on the [pricing page](https://pxxl.app/pricing). Each database's own storage limit is on its **Overview**.
+
+### More databases than your plan includes
+
+On Plus, Pro and Enterprise the number above is how many databases your plan includes, not a hard limit. When you create one more, the form shows the price and asks you to agree first: "This is your 6th database. Your plan includes 5; extra databases cost $3/month each". Through the API, `POST /databases` answers `402` with code `EXTRA_DATABASE_CHARGE_REQUIRED` and the price; send the request again with `"acceptExtraCharge": true` to create it.
+
+| | Price |
+| --- | --- |
+| **Each database over your plan's number** | $3 (₦4,500) a month |
+
+- You pay for each day an extra database exists, on one invoice at the start of the next month. It's paid from your [wallet](/account/wallet) automatically and is due 7 days after it's issued.
+- Deleting a database stops its charge from the next day.
+- If an extra databases invoice is overdue, you can't create more databases over your plan's number until it's paid. Your existing databases keep running.
+- **Settings > Usage** shows this month's extra databases so far.
 
 ## The database page
 
@@ -176,59 +177,62 @@ Each database has its own host, `<id>.pxxldb.pxxl.pro`, and its own port between
   <img src="/images/databases/insights-slow-queries.jpeg" alt="Insights on the Monitoring tab: the Slowest queries table with query shapes, calls, mean and total milliseconds and rows." />
 </Frame>
 
-Use it like this: find a slow shape you run often (high **Calls** and **Mean Ms**), check whether its table shows up under **Tables that may need an index**, then add an index on the column in its `WHERE` or `JOIN`, for example in a migration:
+To speed up a slow query:
 
-```sql
-CREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id);
-```
+<Steps>
+  <Step title="Find a slow shape you run often">
+    In **Slowest queries**, look for high **Calls** and **Mean Ms**.
+  </Step>
+  <Step title="Check its table">
+    See whether the table shows up under **Tables that may need an index**.
+  </Step>
+  <Step title="Add an index">
+    Index the column in its `WHERE` or `JOIN`, for example in a migration:
+
+    ```sql
+    CREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id);
+    ```
+  </Step>
+</Steps>
 
 <Frame>
   <img src="/images/databases/insights-index-candidates.jpeg" alt="The Tables that may need an index and Dead rows reports: orders and customers with sequential scan counts and row estimates." />
 </Frame>
 
-**Slowest queries** needs PostgreSQL's `pg_stat_statements`, which PostgreSQL databases created on or after 3 December 2026 have. On an older database the report says the engine doesn't expose it; the other reports still work. On MySQL and MariaDB it reads `performance_schema`.
+**Slowest queries** needs PostgreSQL's `pg_stat_statements`, which PostgreSQL databases created on or after 3 December 2026 have. On MySQL and MariaDB it reads `performance_schema`.
 
 ## Storage alerts
 
-Pxxl checks each database's disk every 15 minutes and emails you, with a notice in the dashboard, when it reaches **80%**, **95%** and **100%** of its storage limit. Each level is sent once per fill and re-arms when usage drops below 70%. When you get one, clean up old data or scale the database in **Settings > Compute**.
+Pxxl checks each database's disk every 15 minutes and emails you, with a notice in the dashboard, when it reaches **80%**, **90%** and **100%** of its storage limit. Each level is sent once per fill and re-arms when usage drops below 70%. From 90% the database page shows a banner with the space left and a button to raise the limit or upgrade your plan.
+
+When you get one, clean up old data, raise the database's storage in **Settings > Compute**, or upgrade your plan. A database over its limit keeps working; nothing is blocked.
 
 ## Stop, restart and delete
 
 These are in **Settings > Lifecycle** and **Settings > Danger zone**, or with `pxxl db stop|start|restart <id>`.
 
-- **Stop** shuts the database down. Your apps' connections fail until you start it again.
-- **Restart** stops and starts it, for example after a change that needs one.
-- **Delete** removes the database and its data volume for good. You'll be asked to type its name. Download a backup first.
+| Action | What happens |
+| --- | --- |
+| **Stop** | Shuts the database down. Your apps' connections fail until you start it again. |
+| **Restart** | Stops and starts it, for example after a change that needs one. |
+| **Delete** | Removes the database and its data volume. You'll be asked to type its name. A [final backup](/databases/backups#final-backup-when-you-delete-a-database) is taken first and kept for 30 days. |
 
 <Warning>
   If your plan drops to Free, running databases are stopped. Your data is kept, and you can start them again after you upgrade.
 </Warning>
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Postgres versions and upgrades" icon="arrow-up-right-dots" href="/databases/postgres-versions">
-    Pick 16, 17 or 18, and upgrade with a dry run and rollback.
-  </Card>
-  <Card title="Connect to a database" icon="plug" href="/databases/connect">
-    URL formats per engine, and code for common frameworks.
-  </Card>
-  <Card title="Access and security" icon="shield-halved" href="/databases/access">
-    Limit who can connect, reset the password, and SSL.
-  </Card>
-  <Card title="Private databases" icon="lock" href="/databases/private">
-    No public address; only your apps on Pxxl connect.
-  </Card>
-  <Card title="Backups" icon="clock-rotate-left" href="/databases/backups">
-    Daily backups, your own S3 bucket, and restores.
-  </Card>
-  <Card title="Troubleshooting" icon="life-ring" href="/troubleshooting/databases">
-    Connection errors and how to fix them.
-  </Card>
-  <Card title="Private databases" icon="lock" href="/databases/private">
-    Connect apps over Pxxl's private network.
-  </Card>
-  <Card title="Extensions" icon="puzzle-piece" href="/databases/extensions">
-    pgvector, PostGIS, pgcrypto and more.
-  </Card>
-</CardGroup>
+- **The API answers `402` with `EXTRA_DATABASE_CHARGE_REQUIRED`.** You're over your plan's databases. Send the request again with `"acceptExtraCharge": true` to accept the extra database price.
+- **You can't create a database over your plan's number.** An extra databases invoice is overdue. Pay it and try again; your existing databases keep running.
+- **Insights says the engine doesn't expose slow queries.** The PostgreSQL database was created before 3 December 2026 and has no `pg_stat_statements`. The other reports still work.
+- **Your databases stopped after a plan change.** Your plan dropped to Free. The data is kept; upgrade and start them again.
+- **A URL with `:5432` or `:3306` doesn't connect.** Each database has its own port. Copy it from the **Connection** tab.
+
+More in [database troubleshooting](/troubleshooting/databases).
+
+## Next steps
+
+- [Connect a database](/databases/connect), for URL formats and code for each engine.
+- [Back up and restore](/databases/backups), to turn on daily backups before you need them.
+- [Make a database private](/databases/private), to keep it off the internet.

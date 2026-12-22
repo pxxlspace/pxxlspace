@@ -1,11 +1,18 @@
 ---
 title: "Servers, tunnels, and webhooks"
+sidebarTitle: "Servers, tunnels, and webhooks"
 description: "Manage linked servers, share local apps through tunnels, and capture webhooks from the Node.js SDK."
 ---
 
-These resources are in the Node.js SDK only. In Go, Python, and Rust, call the same routes with the [raw request method](/integrations/sdk/errors-raw-requests).
+Manage servers you link to Pxxl, run network checks, share a local app through a tunnel, and capture webhook requests, all from the Node.js SDK.
 
-## Servers
+## Prerequisites
+
+- The Node.js SDK. These resources are in the Node.js SDK only. In Go, Python, and Rust, call the same routes with the [raw request method](/integrations/sdk/errors-raw-requests).
+- For tools, tunnels, and webhooks: an API key with the `all` or `tools` scope. Creating or connecting needs a read-and-write key.
+- For servers: a plan that includes [bring your own server](/servers/overview).
+
+## Manage linked servers
 
 Link a machine you run to Pxxl, watch it, and run actions on it. See [bring your own server](/servers/overview) for what linking does and which plans include it.
 
@@ -46,7 +53,7 @@ An action is `restart`, `stop`, `start`, `logs`, `prune`, or `update`. Pass `app
 
 `runOp()` runs read operations by default. Pass `change: true` for operations that change the server. It waits for the result unless you pass `wait: false`.
 
-## Network checks and plan limits
+## Run network checks and read plan limits
 
 | Operation | Node.js | Parameters | Returns |
 | --- | --- | --- | --- |
@@ -61,7 +68,7 @@ const { limits, usage } = await pxxl.tools.limits();
 
 API keys need the `all` or `tools` scope for tools, tunnels, and webhooks. Creating or connecting needs a read-and-write key.
 
-## Tunnels
+## Share a local app with a tunnel
 
 A tunnel gives an app on your machine a public HTTPS URL. The connection goes out over HTTPS, so it works behind NAT and firewalls, and WebSockets work too. See [tunnels](/tools/tunnels) for the dashboard and CLI.
 
@@ -145,7 +152,7 @@ When retrying cannot help, such as a revoked key, a missing tunnel, or a plan li
 
 `create()` and `rotate()` return a tunnel token and ready-made `install` and `connect` commands for the `pxxl-tunnel` client. The SDK's own connection uses your API key instead.
 
-## Webhooks
+## Capture webhooks
 
 A webhook endpoint gives you a URL that records every request sent to it. You can forward requests from Pxxl, replay them, or stream them to your machine. See [webhooks](/tools/webhooks) for the dashboard and CLI.
 
@@ -245,3 +252,14 @@ listener.stop();
 const [latest] = await pxxl.webhooks.requests("stripe", { limit: 1 });
 await pxxl.webhooks.replay("stripe", latest.id, { url: "https://staging.example.com/webhooks" });
 ```
+
+## Troubleshooting
+
+- **`runAction()` returns before the action finished.** It stops checking after `timeoutMs` (default 120 seconds) and returns the latest status either way. Check `status` on the result, or read it later with `actionStatus()`.
+- **The tunnel stops with a `TunnelFatalError`.** Retrying cannot help, such as a revoked key, a missing tunnel, or a plan limit. Its `status` field holds the HTTP status.
+- **`replay()` can't reach `localhost`.** Replay sends from Pxxl, so the URL must be public. Use `listen()` with `forward` to deliver to `localhost`.
+
+## Next steps
+
+- [Bring your own server](/servers/overview), for what linking does and which plans include it.
+- [Tunnels](/tools/tunnels) and [webhooks](/tools/webhooks), for the dashboard and CLI.

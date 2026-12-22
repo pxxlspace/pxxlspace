@@ -1,17 +1,20 @@
 ---
 title: "Connect a domain"
-description: "Point a domain you own at another registrar to your Pxxl project: add it, set one DNS record, wait for activation, and fix common problems."
+sidebarTitle: "Connect a domain"
+description: "Point a domain you own at another registrar to your Pxxl project with one DNS record."
 ---
 
 Connect a domain you already own, at any registrar or DNS provider, to a project on Pxxl. You keep the domain where it is and add one DNS record there. Pxxl checks the record, routes the domain to your project and issues the HTTPS certificate.
 
-## Before you start
+This doesn't move the registration. To make Pxxl the registrar, see [Transfer a domain](/domains/transfers). A domain [bought on Pxxl](/domains/buy) needs no DNS setup at all.
+
+## Prerequisites
 
 - A deployed project. If you haven't deployed yet, follow the [quickstart](/quickstart).
 - A domain you control, and access to its DNS settings (at Cloudflare, Namecheap, GoDaddy, Route 53…).
 - Room on your plan for another custom domain.
 
-## Step 1: Add the domain
+## Add the domain
 
 <Steps>
   <Step title="Open Add Domain">
@@ -29,7 +32,7 @@ Connect a domain you already own, at any registrar or DNS provider, to a project
     | **Serve both addresses** | Both names serve the app. |
     | **Root domain only** | Only `example.com` is added. |
 
-    For `www` to work it also needs its own DNS record (step 2).
+    For `www` to work it also needs its own DNS record (see below).
   </Step>
   <Step title="Choose the project">
     Pick the project that should receive the traffic, or leave **Connect later** and connect it from the domain's page afterwards.
@@ -45,15 +48,33 @@ You can do the same from a project: **Networking > Domains > Custom Domain**. Or
 pxxl domains connect example.com --project <project-id>
 ```
 
-## Step 2: Set the DNS record
+## Set the DNS record
 
 Open your DNS provider and add the record shown on the domain's **Overview** under **DNS records**. Which one depends on the name.
 
 ### Root domain (`example.com`)
 
-| Type | Name | Value | TTL |
-| --- | --- | --- | --- |
-| `A` | `@` | `193.181.208.160` | `60`, or the lowest your provider allows |
+Pick the first option your provider supports:
+
+1. **Move DNS to Pxxl.** Switch the domain's nameservers to Pxxl DNS (see [Nameservers](/domains/dns#nameservers)). Pxxl then manages the record and moves traffic for you if an edge location goes down.
+2. **An `ALIAS` record** (also called `ANAME`, or CNAME flattening on Cloudflare):
+
+   | Type | Name | Value | TTL |
+   | --- | --- | --- | --- |
+   | `ALIAS` | `@` | `<domain-id>.dns.pxxl.app` | `60` |
+
+   Copy the exact value from the domain's page. Like a `CNAME`, it follows Pxxl when traffic moves.
+
+   <Frame>
+     <img src="/images/domains/apex-alias-instructions.jpeg" alt="The DNS records card of a root domain showing an ALIAS record on @ pointing to the domain's dns.pxxl.app name, a note that ALIAS is also called ANAME or CNAME flattening, and the A record to use instead if the provider has no ALIAS." />
+   </Frame>
+3. **An `A` record**, only if your provider has neither:
+
+   | Type | Name | Value | TTL |
+   | --- | --- | --- | --- |
+   | `A` | `@` | `193.181.208.160` | `60`, or the lowest your provider allows |
+
+   An `A` record pins the domain to one address, so it doesn't fail over automatically. The domain's page marks it **No automatic failover**.
 
 `@` means the domain itself. Some providers use an empty name field, or the domain name, instead.
 
@@ -69,7 +90,7 @@ Copy the exact value from your domain's page: it contains your domain's own ID. 
 
 Most providers want only the label (`app`), not the full name (`app.example.com`), in the name field.
 
-### Ownership check (sometimes)
+### Prove ownership (sometimes)
 
 Pxxl asks for one more record when it must be sure the domain is yours, for example when the name already pointed at Pxxl before you added it, or when another account had connected it before:
 
@@ -79,11 +100,11 @@ Pxxl asks for one more record when it must be sure the domain is yours, for exam
 
 Add it, then choose **Check TXT record**. You can remove the `TXT` record once the domain is active. Domains you bought on Pxxl never need it.
 
-### Using Cloudflare DNS
+### On Cloudflare DNS
 
-If your DNS is on Cloudflare, set the record to **DNS only** (grey cloud), not **Proxied**. With proxying on, Cloudflare answers with its own addresses and Pxxl can't see your record or issue the certificate.
+Set the record to **DNS only** (grey cloud), not **Proxied**. With proxying on, Cloudflare answers with its own addresses and Pxxl can't see your record or issue the certificate.
 
-## Step 3: Wait for activation
+## Wait for activation
 
 Choose **Check Activation Status** on the domain's page. Pxxl looks up your record and, once it matches:
 
@@ -125,47 +146,23 @@ From the CLI, `pxxl domains check` looks at DNS, ownership, SSL and the route in
 pxxl domains check example.com
 ```
 
-## Troubleshooting
-
-<AccordionGroup>
-  <Accordion title="Stuck on DNS pending">
-    The record isn't visible yet, or it doesn't match. Check with `dig` as above. Common causes: a typo in the value, the full domain typed into the name field (giving `app.example.com.example.com`), an old `A` record still on `@`, or a Cloudflare record set to **Proxied**.
-  </Accordion>
-  <Accordion title="My provider doesn't allow a CNAME on the root">
-    That's normal: the root domain uses an `A` record, not a `CNAME`. Use `A @ 193.181.208.160`.
-  </Accordion>
-  <Accordion title="The certificate doesn't issue">
-    Pxxl can only get a certificate once DNS points at it. If DNS is right and the domain still shows a certificate problem after an hour, check for a `CAA` record that blocks the certificate authority:
-
-    ```bash
-    dig example.com CAA +short
-    ```
-
-    If one exists, add `0 issue "letsencrypt.org"` and `0 issue "sectigo.com"` (used by ZeroSSL), or remove the `CAA` records. Then use **Refresh SSL** on the domain in the project's domain list.
-  </Accordion>
-  <Accordion title="www doesn't work">
-    `www` needs its own record: `CNAME www <domain-id>.dns.pxxl.app` (copy the value from the domain page), and the www choice in step 1 must not be **Root domain only**.
-  </Accordion>
-  <Accordion title="The browser warns about mixed content">
-    Your app loads some files over `http://` on an `https://` page. Change hard-coded `http://` URLs to `https://` or to relative paths.
-  </Accordion>
-</AccordionGroup>
-
-More fixes in [Domain issues](/troubleshooting/domains).
-
 ## Remove a domain
 
 To stop serving a domain from a project, open the domain's **Settings > Project and route** and choose **Unlink project**. The domain stays in your account. To remove it completely, use **Delete** in its **Settings**.
 
 Afterwards, delete the record at your DNS provider so the name doesn't keep pointing at Pxxl.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Domain settings" icon="shield-halved" href="/domains/proxy">
-    HTTPS, headers, access rules and rate limits per domain.
-  </Card>
-  <Card title="Transfer a domain" icon="right-left" href="/domains/transfers">
-    Move the registration itself to Pxxl.
-  </Card>
-</CardGroup>
+- **Stuck on DNS pending.** The record isn't visible yet, or it doesn't match. Check with `dig` as above. Common causes: a typo in the value, the full domain typed into the name field (giving `app.example.com.example.com`), an old `A` record still on `@`, or a Cloudflare record set to **Proxied**.
+- **Your provider doesn't allow a CNAME on the root.** That's normal. Use an `ALIAS` (or `ANAME`) record on `@` pointing at `<domain-id>.dns.pxxl.app`, or move DNS to Pxxl. Use `A @ 193.181.208.160` only if neither is available; it doesn't fail over automatically.
+- **The certificate doesn't issue.** Pxxl can only get a certificate once DNS points at it. If DNS is right and the domain still shows a certificate problem after an hour, check for a `CAA` record that blocks the certificate authority with `dig example.com CAA +short`. If one exists, add `0 issue "letsencrypt.org"` and `0 issue "sectigo.com"` (used by ZeroSSL), or remove the `CAA` records. Then use **Refresh SSL** on the domain in the project's domain list.
+- **`www` doesn't work.** `www` needs its own record: `CNAME www <domain-id>.dns.pxxl.app` (copy the value from the domain page), and the www choice when you added the domain must not be **Root domain only**.
+- **The browser warns about mixed content.** Your app loads some files over `http://` on an `https://` page. Change hard-coded `http://` URLs to `https://` or to relative paths.
+
+More fixes in [Domain issues](/troubleshooting/domains).
+
+## Next steps
+
+- [Domain settings](/domains/proxy), for HTTPS, headers, access rules and rate limits per domain.
+- [Transfer a domain](/domains/transfers), to move the registration itself to Pxxl.

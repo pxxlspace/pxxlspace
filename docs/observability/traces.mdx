@@ -1,0 +1,92 @@
+---
+title: "Traces (OpenTelemetry)"
+sidebarTitle: "Trace requests"
+description: "Send traces from your app with OpenTelemetry, see them next to your logs for 7 days, and forward them to your own backend."
+---
+
+Traces show where a slow or failing request spends its time: the handler, each database query, each call to another service. Pxxl accepts OpenTelemetry (OTLP) from your app, keeps a summary of every span for 7 days, and can pass everything on to Honeycomb, Grafana, Datadog or any OTLP backend.
+
+Traces are not request counts or page speed: for those, see [Web analytics](/observability/web-analytics) and [Speed insights](/observability/speed-insights).
+
+| | |
+| --- | --- |
+| **Plans** | Plus and above |
+| **Kept on Pxxl** | 7 days of span summaries |
+| **Protocol** | OTLP/HTTP, protobuf or JSON, gzip allowed, up to 5 MB per export |
+| **Forwarding** | Traces, logs and metrics, passed on unchanged |
+
+## Prerequisites
+
+- A Plus, Pro or Enterprise plan. Free plans can't turn tracing on.
+- An app you can add an OpenTelemetry SDK to.
+
+## Turn on tracing
+
+<Steps>
+  <Step title="Open Traces">
+    Open the project, then **Observability > Traces**, and choose **Turn on**.
+  </Step>
+  <Step title="Redeploy">
+    The next deployment sets these variables for your app (unless you already set them yourself):
+
+    ```bash
+    OTEL_EXPORTER_OTLP_ENDPOINT=https://server.pxxl.app/api/v3/otlp
+    OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+    OTEL_EXPORTER_OTLP_HEADERS=x-pxxl-otlp-token=<your token>
+    OTEL_SERVICE_NAME=<project name, lowercased with dashes>
+    ```
+  </Step>
+  <Step title="Add an OpenTelemetry SDK">
+    Most SDKs read those variables with no further setup. For Node.js:
+
+    ```bash
+    npm install @opentelemetry/auto-instrumentations-node
+    ```
+
+    Start your app with `node --require @opentelemetry/auto-instrumentations-node/register server.js`.
+    For Python, install `opentelemetry-distro` and `opentelemetry-exporter-otlp`, then start with `opentelemetry-instrument python app.py`.
+  </Step>
+</Steps>
+
+The token is shown once, when you turn tracing on or choose **Rotate token**. Rotating stops the old token within a minute, so redeploy right after. Apps that run somewhere else can send to the same endpoint with the token in the `x-pxxl-otlp-token` header.
+
+<Frame caption="Tracing is on: the token hint, Rotate token and Turn off, and the form that forwards exports to your own OTLP backend.">
+  <img src="/images/observability/traces-setup.jpeg" alt="OpenTelemetry card with a token ending in 25e1, Rotate token and Turn off buttons, and a Forward to your OTLP backend form with an endpoint and a header field." />
+</Frame>
+
+## Read traces
+
+**Observability > Traces** lists the newest 100 traces in the range you pick (1 hour to 7 days), with the root span's name, service, duration and span count. Traces with an error status or a 5xx response are red; **Errors only** shows just those. Search by span name, route or trace ID.
+
+Choose a trace to see its waterfall: every span on the trace's timeline, nested under its parent. Choose a span to see its attributes, such as the route, status code or database statement.
+
+## Forward to your backend
+
+Under **Forward to your OTLP backend**, enter the backend's OTLP/HTTP base URL and any headers it needs, one `name: value` per line:
+
+| Backend | URL | Header |
+| --- | --- | --- |
+| Honeycomb | `https://api.honeycomb.io` | `x-honeycomb-team: <API key>` |
+| Grafana Cloud | Your stack's OTLP endpoint, such as `https://otlp-gateway-prod-eu-west-2.grafana.net/otlp` | `Authorization: Basic <instance:token, base64>` |
+| Axiom | `https://api.axiom.co` | `Authorization: Bearer <token>` and `X-Axiom-Dataset: <dataset>` |
+| Datadog | Your Datadog Agent or OTLP intake | As your Datadog setup needs |
+
+Pxxl adds `/v1/traces`, `/v1/logs` or `/v1/metrics` to the URL and sends each export exactly as your app sent it. A failed delivery is retried three times over about half a minute; the last error shows under the form. Headers are stored encrypted and are never shown again, only their names.
+
+## Limits
+
+- Spans keep up to 32 attributes, each value up to 512 characters, in the Pxxl view. Forwarded exports are untouched.
+- An export over 5 MB (20 MB uncompressed) is refused with `413`.
+- Free plans can't turn tracing on. If a plan ends, exports are refused until you upgrade again.
+
+## Troubleshooting
+
+- **Exports are refused with `413`.** The export is over 5 MB (20 MB uncompressed). Send smaller batches.
+- **Traces stopped after rotating the token.** The old token stops working within a minute. Redeploy so the app gets the new one.
+- **Forwarding fails.** A failed delivery is retried three times over about half a minute, and the last error shows under the **Forward to your OTLP backend** form. Check the URL and headers.
+
+## Next steps
+
+- [Logs](/observability/logs), to read what the app printed during a slow request.
+- [Log drains](/observability/log-drains), to send logs to your own tools.
+- [Alerts and uptime](/observability/alerts), to be told when response times climb.

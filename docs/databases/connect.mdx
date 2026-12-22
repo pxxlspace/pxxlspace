@@ -1,9 +1,17 @@
 ---
-title: "Connect to a database"
-description: "Connection URLs for every engine, how to add them to a project, and code for Node.js, Python, Go, PHP and Prisma."
+title: "Connect a database: URLs, code and TLS"
+sidebarTitle: "Connect a database"
+description: "Find a database's connection URL, add it to your project, and connect from Node.js, Python, Go, PHP, Prisma or your computer."
 ---
 
-Every Pxxl database has a host, a port, a username, a password and a database name. Your app combines them into a connection URL. This page shows where to find them, the URL format for each engine, and working code.
+Every Pxxl database has a host, a port, a username, a password and a database name. Your app combines them into a connection URL. Here you find them, add the URL to a project, and connect with working code.
+
+This covers the public address and the basics of the private one. To take the public address away altogether, see [Make a database private](/databases/private). For Qdrant, which uses an API key instead of a username, see [Qdrant](/databases/qdrant).
+
+## Prerequisites
+
+- A [database](/databases/overview#create-a-database) in **Running** state.
+- For connections from outside Pxxl, a Public database, and your IP on its [allowed IPs](/databases/access#allowed-ips) if you've set any.
 
 ## Find the credentials
 
@@ -76,7 +84,7 @@ A [Private database](/databases/private) has only this address. See [Private dat
   Don't use `localhost` or `127.0.0.1`. Inside your app's container, `localhost` is the container itself. Use the host Pxxl shows.
 </Warning>
 
-## Examples
+## Connect from your code
 
 <Tabs>
   <Tab title="Node.js (pg)">
@@ -174,12 +182,23 @@ A [Private database](/databases/private) has only this address. See [Private dat
 
 Postgres gives every connection its own process, so hundreds of short-lived connections (serverless functions, many app instances, autoscaling) can exhaust it. Connection pooling puts PgBouncer in front of the database: up to 500 clients share about 20 database connections.
 
-Turn it on in the database's **Settings → Networking → Connection pooling**. It's available for PostgreSQL on Plus, Pro and Enterprise plans. Turning it on restarts the database once, for a few seconds.
+It's available for PostgreSQL on Plus, Pro and Enterprise plans.
+
+<Steps>
+  <Step title="Open Networking">
+    Open the database and go to **Settings > Networking > Connection pooling**.
+  </Step>
+  <Step title="Turn it on">
+    Turning it on restarts the database once, for a few seconds.
+  </Step>
+  <Step title="Redeploy linked projects">
+    A linked project gets `DATABASE_POOL_URL` next to `DATABASE_URL`. Redeploy to pick it up.
+  </Step>
+</Steps>
 
 Once it's on:
 
 - **Connection** shows a **Pooled URL**: the same host, username and password on a second port. Private databases use `<id>-pool.db.pxxl.internal:5432`.
-- A linked project gets `DATABASE_POOL_URL` next to `DATABASE_URL`. Redeploy to pick it up.
 - [Allowed IPs](/databases/access#allowed-ips) apply to the pooled port too.
 
 The pool runs in **transaction mode**: your app gets a database connection for one transaction at a time. Prepared statements work. Features that need the same connection across transactions don't:
@@ -217,7 +236,7 @@ If you've set [allowed IPs](/databases/access#allowed-ips), add your own address
 
 Connections to a database's public address are encrypted with TLS. For every engine, Pxxl's database proxy serves a publicly trusted certificate (Let's Encrypt) for `*.pxxldb.pxxl.pro`, so clients can check both the certificate and the hostname without a Pxxl CA file.
 
-The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB. MySQL and MariaDB clients negotiate TLS on their own; pass `--ssl-mode=REQUIRED` or stricter. Turn on [Require SSL](/databases/access#require-ssl) to refuse unencrypted MySQL connections.
+The connection URLs in the dashboard and the API ask for TLS: `?sslmode=require` for PostgreSQL, `rediss://` for Redis, KeyDB and DragonflyDB, and `?tls=true` for MongoDB. MySQL and MariaDB clients negotiate TLS on their own; pass `--ssl-mode=REQUIRED` or stricter. Turn on [Require TLS](/databases/access#require-tls) to refuse unencrypted MySQL connections.
 
 Older URLs without the TLS setting still connect, but in plain text, so update them. Private addresses (`*.pxxl.internal`) never leave Pxxl's private network and don't use TLS in the URL.
 
@@ -243,14 +262,19 @@ Most systems already trust the certificate. If a client has no system trust stor
 
 Keep the password secret, rotate it if it leaks, and restrict access with [allowed IPs](/databases/access#allowed-ips).
 
-## If it doesn't connect
+## Troubleshooting
 
-| Symptom | Likely cause |
-| --- | --- |
-| Connection refused or timeout | Wrong port, the database is stopped, or your IP isn't on the allowed list. |
-| Password authentication failed | The password was reset, or special characters in it aren't URL-encoded. |
-| Works locally, fails on Pxxl | The app still has an old `DATABASE_URL`. Redeploy after changing it. |
-| `ENOTFOUND` or `no such host` for `<id>.db.pxxl.internal` | The app's running deployment predates the private address. Redeploy: it turns [private networking](/networking/private-networking) on. |
-| Too many connections | Each app instance opens its own pool. Use the [pooled URL](#connection-pooling-postgresql), lower the pool size or scale the database. |
+- **Connection refused or timeout.** Wrong port, the database is stopped, or your IP isn't on the allowed list. Copy the port from **Connection**, start the database, or add your IP.
+- **Password authentication failed.** The password was reset, or special characters in it aren't URL-encoded. Copy the new password and encode `@`, `/` and `#`.
+- **Works locally, fails on Pxxl.** The app still has an old `DATABASE_URL`. Redeploy after changing it.
+- **`ENOTFOUND` or `no such host` for `<id>.db.pxxl.internal`.** The app's running deployment predates the private address. Redeploy: it turns [private networking](/networking/private-networking) on.
+- **Too many connections.** Each app instance opens its own pool. Use the [pooled URL](#connection-pooling-postgresql), lower the pool size or scale the database.
+- **MongoDB sign-in fails.** The URL lost `?authSource=admin`. Put it back.
 
 More in [database troubleshooting](/troubleshooting/databases).
+
+## Next steps
+
+- [Restrict database access](/databases/access), to allow only certain IPs and rotate the password.
+- [Make a database private](/databases/private), when only your apps on Pxxl connect.
+- [Back up and restore](/databases/backups), before your first migration.

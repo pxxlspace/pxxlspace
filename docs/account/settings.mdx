@@ -1,11 +1,12 @@
 ---
 title: "API keys and settings"
+sidebarTitle: "Manage keys and settings"
 description: "Create API keys for the CLI, SDKs and CI, send account events to your own URL, and find every account setting."
 ---
 
-Account settings hold everything that belongs to you rather than to a project: your profile and sign-in, API keys, account webhooks, billing and usage. Open them from **Settings** at the bottom of the dashboard sidebar.
+Account settings hold everything that belongs to you rather than to a project: your profile and sign-in, API keys, account webhooks, billing and usage. Open them from **Settings** at the bottom of the dashboard sidebar. Project settings and team settings live elsewhere: team settings are under **Team** in the sidebar (see [Teams](/account/teams)).
 
-Use the search box at the top of Settings to jump straight to any setting, for example "passkeys" or "webhooks".
+Use the search box at the top of Settings to jump to any setting, for example "passkeys" or "webhooks".
 
 ## Settings at a glance
 
@@ -19,11 +20,9 @@ Use the search box at the top of Settings to jump straight to any setting, for e
 | **Invoices** | Every invoice, paid and unpaid. |
 | **Support** | Your tickets with Pxxl Support. |
 
-Team settings live under **Team** in the sidebar. See [Teams](/account/teams).
-
 ## API keys
 
-An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview), the [API](/integrations/api/overview) and your CI act as you without a browser sign-in.
+An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview), the [API](/integrations/api/overview) and your CI act as you without a browser sign-in. Keys for the [MCP server](/ai/mcp) and reseller keys are made elsewhere (see [Other keys](#other-keys)).
 
 | | |
 | --- | --- |
@@ -59,7 +58,7 @@ An API key lets the [CLI](/cli/overview), the [SDKs](/integrations/sdk/overview)
     </Frame>
   </Step>
   <Step title="Copy the key">
-    Copy it straight away and store it in your password manager or CI secrets. You also get a **New API key created** notification.
+    Copy it at once and store it in your password manager or CI secrets. You also get a **New API key created** notification.
   </Step>
 </Steps>
 
@@ -140,7 +139,7 @@ Through the API, send the same choices to `POST /api/v3/user/api-keys`:
   <img src="/images/agent-tokens/agent-token-details.png" alt="The details of an agent token: deploys read and write, environment variables write only, one project, its expiry, and a Delete key button." />
 </Frame>
 
-### Scopes
+### Classic key scopes
 
 | Scope in the dashboard | Value | What it reaches |
 | --- | --- | --- |
@@ -155,20 +154,9 @@ Through the API, send the same choices to `POST /api/v3/user/api-keys`:
 
 Projects, environment variables, databases, domains and teams need an **All Pxxl APIs** key. Use **Read only** to keep such a key from changing anything. See [API authentication](/integrations/api/authentication).
 
+### Other keys
+
 Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller keys (they start with `pxxl_rsl_`) in **Tools > Domain reseller**. They don't appear in this list. See [Domain reseller](/tools/domain-reseller).
-
-### Errors you might see
-
-| Response | Cause | Fix |
-| --- | --- | --- |
-| `402` The Pxxl SDK and CLI require an active paid plan. | The key's owner (or the spaceship owner) is on Free. | Upgrade to Plus or above. |
-| `403` on a write request | The key is **Read only**. | Change its permission to **Read and write**. |
-| `403` API key is scoped to a different spaceship | A team key was used with another team's ID. | Use a key made for that team, or a personal key. |
-| `401` `API_KEY_EXPIRED` | The key's expiry has passed. | Create a new key. |
-| `403` `API_KEY_SCOPE_FORBIDDEN` | The key's scopes don't include this call. | Create a key with that scope. |
-| `403` `API_KEY_PROJECT_FORBIDDEN` | The key is limited to another project. | Use a key for this project. |
-| `401` | The key was deleted or mistyped. | Create a new key. |
-
 
 ### Keep keys safe
 
@@ -180,7 +168,23 @@ Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller ke
 
 Pxxl can `POST` events from your account to a URL you own, for example to post deploy results in Slack or start an end-to-end test after a deploy.
 
-Set it up in **Settings > Developer > Webhooks**: enter the URL, choose the events and, optionally, which projects to watch, then save. Pxxl shows a signing secret, and **Send test** delivers a sample event.
+For a URL that **receives** webhooks from other services, see [Webhooks](/tools/webhooks).
+
+### Add a webhook
+
+<Steps>
+  <Step title="Open Webhooks">
+    Go to **Settings > Developer > Webhooks**.
+  </Step>
+  <Step title="Set the URL and events">
+    Enter the URL, choose the events and, optionally, which projects to watch, then save. Pxxl shows a signing secret.
+  </Step>
+  <Step title="Test it">
+    **Send test** delivers a sample event.
+  </Step>
+</Steps>
+
+### Events and headers
 
 | Event | Sent when |
 | --- | --- |
@@ -235,9 +239,7 @@ Reject requests whose timestamp is more than a few minutes old to stop replays.
 
 ### Delivery
 
-Each event is sent once with a 5-second timeout. There are no retries, so answer with a `2xx` straight away and do the work afterwards. If your endpoint is down, the event is lost; use the API to catch up.
-
-For a URL that **receives** webhooks from other services, see [Webhooks](/tools/webhooks).
+Each event is sent once with a 5-second timeout. There are no retries, so answer with a `2xx` at once and do the work afterwards. If your endpoint is down, the event is lost; use the API to catch up.
 
 ## Notifications
 
@@ -249,7 +251,7 @@ For a URL that **receives** webhooks from other services, see [Webhooks](/tools/
 ## Sign-in and security
 
 - **Password**: changing it needs a code sent to your email.
-- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. Passkeys are Pxxl's second factor; there's no authenticator-app option.
+- **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a security key. A passkey counts as both factors, so it doesn't ask for a code. For codes from an authenticator app, see [Two-factor authentication](/account/two-factor).
 - **Recent sign-ins**: your last 10 sign-ins with IP, browser and device. Signing in from a new device asks you to confirm it.
 - **Connected accounts**: link GitHub, GitLab or Google to sign in with them and to import repositories.
 - **Authorized apps**: apps you've allowed to use your Pxxl account through [OAuth](/reference/oauth). Revoke any you no longer use.
@@ -258,13 +260,19 @@ For a URL that **receives** webhooks from other services, see [Webhooks](/tools/
 
 Let your own product sign people in with their Pxxl account. See [OAuth](/reference/oauth).
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="CLI" icon="terminal" href="/cli/overview">
-    Use your API key from the terminal and CI.
-  </Card>
-  <Card title="API" icon="brackets-curly" href="/integrations/api/overview">
-    Call Pxxl over HTTP.
-  </Card>
-</CardGroup>
+- **`402` The Pxxl SDK and CLI require an active paid plan.** The key's owner (or the spaceship owner) is on Free. Upgrade to Plus or above.
+- **`403` on a write request.** The key is **Read only**. Change its permission to **Read and write**.
+- **`403` API key is scoped to a different spaceship.** A team key was used with another team's ID. Use a key made for that team, or a personal key.
+- **`401` `API_KEY_EXPIRED`.** The key's expiry has passed. Create a new key.
+- **`403` `API_KEY_SCOPE_FORBIDDEN`.** The key's scopes don't include this call. Create a key with that scope.
+- **`403` `API_KEY_PROJECT_FORBIDDEN`.** The key is limited to another project. Use a key for this project.
+- **`401`.** The key was deleted or mistyped. Create a new key.
+- **Your webhook endpoint missed events.** Events are sent once with a 5-second timeout and no retries, so events sent while it was down or slow are lost. Answer with a `2xx` at once and use the API to catch up.
+
+## Next steps
+
+- [CLI](/cli/overview), to use your API key from the terminal and CI.
+- [API](/integrations/api/overview), to call Pxxl over HTTP.
+- [Two-factor authentication](/account/two-factor), to protect your sign-in.

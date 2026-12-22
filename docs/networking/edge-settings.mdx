@@ -1,15 +1,30 @@
 ---
 title: "Project networking"
-description: "Everything in a project's Networking tab: domains, port, WebSockets, static cache, and the edge rules for HTTPS, access, rate limits, headers, search engines and maintenance."
+sidebarTitle: "Configure project networking"
+description: "Set a project's domains, port, WebSockets, static cache and edge rules for HTTPS, access, rate limits, headers, search engines and maintenance."
 ---
 
 A project's **Networking** tab controls how people reach it. Rules here run at the Pxxl edge, before a request reaches your app, and apply to **every domain of the project**, including domains you add later. Set them once instead of per domain.
 
-Open a project, then **Networking**. The sections are listed on the left; search them with `/`.
+For a rule that only one domain needs, use that domain's own [settings](/domains/proxy) instead.
 
 <Frame>
   <img src="/images/projects/project-networking-security.jpeg" alt="The project Networking tab with the Security section open: Force HTTPS on, Security headers off, blocked methods and a max request size field." />
 </Frame>
+
+## Change a setting
+
+<Steps>
+  <Step title="Open Networking">
+    Open a project, then **Networking**. The sections are listed on the left; search them with `/`.
+  </Step>
+  <Step title="Change the section">
+    Pick a section from the table below and change it.
+  </Step>
+  <Step title="Save">
+    Choose **Save** at the bottom of the section. Edge rules reach every domain within a minute. No redeploy is needed, except for **Port**.
+  </Step>
+</Steps>
 
 | Section | What it does | Guide |
 | --- | --- | --- |
@@ -30,8 +45,6 @@ Open a project, then **Networking**. The sections are listed on the left; search
 | **Search engines** | Keep the project out of search results. | [Below](#search-engines) |
 | **Headers** | Custom response headers. | [Below](#headers) |
 | **Maintenance** | Show a maintenance page. | [Below](#maintenance) |
-
-Edge rules are saved with **Save** at the bottom of each section and reach every domain within a minute. No redeploy is needed, except for **Port**.
 
 ## Domains
 
@@ -114,13 +127,17 @@ X-Robots-Tag: noindex
 
 **Maintenance mode** shows visitors a maintenance page with status `503` while your app keeps running. Use it during a migration, then turn it off. The project header's **Enter Maintenance Mode** does the same.
 
-## Where to go next
+## Troubleshooting
 
-<CardGroup cols={2}>
-  <Card title="Domain settings" icon="shield-halved" href="/domains/proxy">
-    Rules for a single domain.
-  </Card>
-  <Card title="Proxy and security issues" icon="triangle-exclamation" href="/troubleshooting/proxy-security">
-    Fix 403, 413 and 429 responses.
-  </Card>
-</CardGroup>
+- **Visitors get `403`.** Their IP or country is blocked under **Access**, or **Allowed IPs only** is set and they aren't on it.
+- **Uploads fail with `413`.** The request is larger than **Max request size (MB)**. Set it a little above your largest upload.
+- **Visitors get `429`.** They're over the **Rate limiting** cap. Check **Blocked** in **Web Analytics** and raise the limit.
+- **A port change has no effect.** **Port** applies on the next deployment. Redeploy, and make sure the app listens on `0.0.0.0`.
+- **The site dropped out of search results.** **Hide from search engines** is on. Turn it off for your production site.
+
+More fixes in [Proxy and security issues](/troubleshooting/proxy-security).
+
+## Next steps
+
+- [Domain settings](/domains/proxy), for rules on a single domain.
+- [Proxy and security issues](/troubleshooting/proxy-security), to fix 403, 413 and 429 responses.
