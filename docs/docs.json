@@ -126,6 +126,7 @@
             "group": "Networking",
             "pages": [
               "networking/edge-settings",
+              "networking/firewall",
               "networking/private-networking",
               "networking/cloudflare-tunnels",
               "networking/static-outbound-ip",
