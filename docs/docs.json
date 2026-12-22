@@ -54,6 +54,7 @@
               "deploy/builds",
               "deploy/previews",
               "deploy/rollbacks",
+              "deploy/releases",
               "deploy/frameworks",
               "deploy/multi-service",
               "deploy/monorepos",

@@ -1,0 +1,121 @@
+---
+title: "Canary releases and skew protection"
+description: "Send a share of visitors to a new deployment first, promote or abort it, and keep visitors on the version their page was built for."
+---
+
+By default, a new deployment takes all traffic as soon as it passes its [health check](/deploy/builds#health-checks). With a **canary** or **rolling** release, the new deployment gets traffic a share at a time while the current one keeps serving. You promote it when you are happy, or abort it, and Pxxl aborts it for you if its server errors rise.
+
+**Skew protection** keeps a visitor's browser talking to the deployment its page came from, for a while after a new one goes live. A tab opened before a deploy keeps loading its own scripts and calling its own API, instead of breaking on files that no longer exist.
+
+| | Free | Plus | Pro | Enterprise |
+| --- | --- | --- | --- | --- |
+| Canary and rolling releases | No | No | Yes | Yes |
+| Skew protection, web services | No | Up to 15 minutes | Up to 1 hour | Up to 6 hours |
+| Skew protection, static sites | No | Up to 15 minutes | Up to 1 hour | Up to 6 hours |
+
+Releases apply to web services and static sites with a public domain. Private services have no public traffic to split.
+
+## Choose a release strategy
+
+Open the project, select **Compute & Scaling**, then **Releases**.
+
+| Strategy | What happens on deploy |
+| --- | --- |
+| **Instant** | The new deployment takes all traffic once it is healthy. This is the default. |
+| **Canary** | New visitors are sent to the new deployment in steps, for example 10%, then 50%, then 100%. |
+| **Rolling** | Traffic moves one replica's share at a time (with 4 replicas: 25%, 50%, 75%, 100%), every 2 minutes while the new deployment stays healthy. |
+
+For a canary you also set:
+
+- **Steps**: the percent of new visitors at each step, ending at 100. Up to 10 steps.
+- **Next step after (minutes)**: move on by itself after this long. `0` waits for you to promote.
+- **Server error limit (%)** and **Abort automatically**: see [Automatic abort](#automatic-abort).
+
+<Frame>
+  <img src="/images/releases/release-settings.jpeg" alt="The Releases settings in Compute & Scaling: Canary selected, steps 10, 50, 100, next step after 0 minutes, a 5% server error limit and automatic abort on." />
+</Frame>
+
+## Follow a release
+
+While a release runs, the **Deployments** tab shows it above the list:
+
+- a bar with the share of new visitors on the new deployment, over its steps;
+- the new and current deployments side by side, with their requests and server error rate over the last 5 minutes;
+- **Abort**, **Pause** or **Resume**, **Go to** the next step, and **Promote**;
+- the timeline: when it started, each step, who moved it, and how it ended.
+
+<Frame>
+  <img src="/images/releases/canary-in-progress.jpeg" alt="A canary release on the Deployments tab: 10% of new visitors on the new deployment, the new and current deployments side by side, and Abort, Pause, Go to 50% and Promote." />
+</Frame>
+
+**Promote** sends all traffic to the new deployment and ends the release. **Abort** sends everyone back to the current deployment and stops the new one.
+
+<Frame>
+  <img src="/images/releases/canary-paused.jpeg" alt="A paused canary at 50%: the timeline shows each step, who moved it, and that error checks continue while paused." />
+</Frame>
+
+### Visitors stay on their version
+
+A visitor picked for the new deployment gets a `__pxxl_rel` cookie and stays on it for the rest of the release, and the same goes for visitors kept on the current one. Moving to the next step only picks from visitors who have not been placed yet. During a release, and while skew protection is on, each response carries an `X-Pxxl-Deployment-ID` header naming the deployment that served it.
+
+## Automatic abort
+
+With **Abort automatically** on, Pxxl checks the release every minute. It aborts when, over the last 5 minutes:
+
+- the new deployment served at least 50 requests, and
+- its server error rate (5xx responses) reached your limit (5% by default), and
+- that rate is at least twice the current deployment's, plus one point.
+
+The last rule stops an outage that hits both deployments (a database going down, say) from aborting a good release. The timeline records the rates that caused the abort.
+
+## API, CLI and agents
+
+| | |
+| --- | --- |
+| `GET /api/v3/projects/:id/releases` | Settings, the release in progress with its traffic, and recent releases |
+| `PUT /api/v3/projects/:id/release-settings` | `strategy`, `canarySteps`, `autoAdvanceMinutes`, `errorThresholdPercent`, `autoAbort`, `skewProtectionMinutes` |
+| `POST /api/v3/projects/:id/releases/:releaseId/promote` | Next step, or `{"percent": 100}` to finish |
+| `POST /api/v3/projects/:id/releases/:releaseId/abort` | Optional `{"reason": "..."}` |
+| `POST /api/v3/projects/:id/releases/:releaseId/pause` and `/resume` | Stop or restart auto-advance. Automatic abort keeps watching a paused release. |
+
+The same routes work with a CLI or agent token under `/api/v3/cli/...`. Through MCP, use `project_release_get`, `project_release_settings_update`, `project_release_promote` and `project_release_abort`.
+
+## Skew protection
+
+Set **Keep the previous deployment for (minutes)** in **Compute & Scaling → Releases**. When a new deployment goes live, the previous one keeps running (or, for a static site, its files are kept) for that long.
+
+<Frame>
+  <img src="/images/releases/skew-protection.jpeg" alt="Skew protection set to keep the previous deployment for 60 minutes, with the plan limit shown, and the list of recent releases below." />
+</Frame>
+
+A request reaches the previous deployment when it carries its deployment ID in any of these:
+
+- the `X-Deployment-Id` header;
+- the `dpl` query parameter, such as `/_next/static/chunks/app.js?dpl=<id>`;
+- the `__pxxl_dpl` cookie, which Pxxl sets on HTML pages. The cookie is used for scripts, styles, images and fetches, never for page loads, so opening or reloading a page always gets the newest deployment.
+
+Pxxl sets `NEXT_DEPLOYMENT_ID` and `PXXL_DEPLOYMENT_ID` at build time while skew protection is on.
+
+### Next.js
+
+Recent Next.js versions read `NEXT_DEPLOYMENT_ID` at build time as their [`deploymentId`](https://nextjs.org/docs/app/api-reference/config/next-config-js/deploymentId): they add `?dpl=` to their assets and send `x-deployment-id` with client-side requests, so an open tab keeps loading the chunks it was built with.
+
+- On an older version, add `deploymentId: process.env.NEXT_DEPLOYMENT_ID` to `next.config`.
+- If your `next.config` already sets its own `deploymentId`, change it to `process.env.NEXT_DEPLOYMENT_ID` or remove it. Next.js stops the build when the two differ.
+
+### Other frameworks
+
+Send the deployment ID on your own requests. Read it from the `__pxxl_dpl` cookie in the browser, or from `PXXL_DEPLOYMENT_ID` at build time (expose it the way your framework exposes variables, for example as `VITE_DEPLOYMENT_ID` in Vite):
+
+```ts
+const deploymentId = document.cookie.match(/(?:^|; )__pxxl_dpl=([^;]+)/)?.[1];
+await fetch("/api/cart", { headers: deploymentId ? { "x-deployment-id": deploymentId } : {} });
+```
+
+Pages and assets loaded by the browser are covered by the cookie without changes.
+
+### What skew protection doesn't cover
+
+- Your databases and volumes are shared. If a deployment changed your schema, the previous deployment still has to work with it during the window.
+- [Functions](/deploy/functions) routes of a static site always use the live deployment.
+- Rolling back, or deploying again inside the window, protects the deployment that was live just before.
