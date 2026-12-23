@@ -60,6 +60,7 @@
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",
+              "deploy/blueprints",
               "deploy/functions"
             ],
             "icon": "cloud-arrow-up"

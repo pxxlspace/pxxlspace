@@ -13,6 +13,7 @@ import { checkCommand, toolsCommand, toolsHelp, tunnelCommand, webhookCommand } 
 import { resellerCommand, resellerHelp } from "./cli-reseller.js";
 import { serversCommand, serversHelp } from "./cli-servers.js";
 import { sandboxCommand, sandboxHelp } from "./cli-sandboxes.js";
+import { blueprintCommand, blueprintHelp, hasBlueprint, upWithBlueprint } from "./cli-blueprint.js";
 import { setupCommand, setupHelp } from "./cli-setup.js";
 import { describeError, printJSONError, reportDeploymentJSON } from "./cli-json.js";
 import {
@@ -190,6 +191,7 @@ ${bold("Develop & Ship")}
   ${cyan("pxxl dev")} [--tunnel] [-- <cmd>]    Run your dev server with the project's env vars
   ${cyan("pxxl run")} -- <cmd>                Run any command with the project's env vars
   ${cyan("pxxl up")} [--detach]                Link if needed, deploy this folder, wait for it
+  ${cyan("pxxl blueprint")} plan|apply         Create services, databases and domains from pxxl.toml
   ${cyan("pxxl deploy")}                       Deploy, stream the build, and print the live URL
   ${cyan("pxxl ls")}                           This project's deployments
   ${cyan("pxxl rollback")} [deployment]        Make an earlier deployment live again
@@ -248,6 +250,7 @@ ${bold("Environment")}
 const commandHelps: Record<string, string> = {
   servers: serversHelp,
   sandbox: sandboxHelp,
+  blueprint: blueprintHelp,
   setup: setupHelp,
   tunnel: toolsHelp.tunnel,
   webhook: toolsHelp.webhook,
@@ -269,6 +272,8 @@ Needs an API key that can read variable values (env: read).`,
 
 Deploys this folder and waits for it to be live. With --project, links the
 folder first (saved in pxxl.toml). Without a linked project, creates one.
+When pxxl.toml has a [blueprint], applies it instead (creates what is
+missing, redeploys what exists) and waits for every service.
 Never prompts, so it works in CI and for agents.
 
   ${cyan("pxxl up")}                       deploy and wait
@@ -595,6 +600,7 @@ async function main() {
   if (command === "dev") return devCommand(client, platformCtx, args);
   if (command === "run") return runCommand(client, platformCtx, args);
   if (command === "up") return up(client, args);
+  if (command === "blueprint" || command === "blueprints") return blueprintCommand(client as Pxxl, platformCtx, args);
   if (command === "ls") return lsCommand(client, platformCtx, args);
   if (command === "watch") return watchCommand(client, platformCtx, args);
   if (command === "servers" || command === "server" || command === "byos") return serversCommand(client, platformCtx, args);
@@ -835,6 +841,10 @@ async function up(client: PxxlClient, args: string[]) {
   const cwd = resolve(flagValue(args, "--dir") || ".");
   const saved = await readPxxlToml(cwd);
   const projectId = flagValue(args, "--project");
+  if (!projectId) {
+    const raw = await readFile(resolve(cwd, "pxxl.toml"), "utf8").catch(() => "");
+    if (hasBlueprint(raw)) return upWithBlueprint(client as Pxxl, [...args, "--dir", cwd]);
+  }
   if (projectId && projectId !== saved.projectId) {
     await linkCommand(client as Pxxl, platformCtx, [projectId, "--dir", cwd, "--yes", ...(wantsJSON(args) ? ["--quiet-json"] : [])]);
   }

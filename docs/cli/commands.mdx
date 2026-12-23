@@ -70,7 +70,8 @@ Project names are 3 to 63 characters: lowercase letters, numbers and hyphens, no
 
 | Command | What it does |
 | --- | --- |
-| `pxxl up` | One step from a folder to a live app: links the folder when you pass `--project <id>`, deploys it and waits. Never prompts, so it suits CI and agents. `--detach` returns as soon as the deployment starts. |
+| `pxxl up` | One step from a folder to a live app: links the folder when you pass `--project <id>`, deploys it and waits. Never prompts, so it suits CI and agents. `--detach` returns as soon as the deployment starts. With a `[blueprint]` in `pxxl.toml` it applies the blueprint and waits for every service. |
+| `pxxl blueprint plan\|apply\|ls` | Create services, databases, variables and domains from `pxxl.toml`. Apply never deletes. See [Blueprints](/deploy/blueprints). |
 | `pxxl deploy` | Zip this folder, upload it, follow the build, and print the live URL. |
 | `pxxl redeploy <project-id>` | Queue a new build of the project's current source (its Git branch, or its last upload). Doesn't follow it. |
 | `pxxl watch` | Follow the build in progress, then keep waiting for new ones (a Git push, a dashboard deploy, a redeploy). Ctrl+C to stop. |

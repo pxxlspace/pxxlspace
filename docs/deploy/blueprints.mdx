@@ -1,0 +1,180 @@
+---
+title: "Blueprints"
+description: "Declare services, databases, variables and domains in pxxl.toml, then create the whole stack with one command."
+---
+
+A blueprint is a `[blueprint]` section in `pxxl.toml`. It lists the services,
+databases, shared variables and domains your app needs. `pxxl blueprint apply`
+creates what is missing and updates what exists. Run it again at any time: it
+never creates a second copy, and it never deletes anything.
+
+<Note>
+Blueprints are rolling out. If the API answers `BLUEPRINTS_DISABLED`, they are
+not on for your workspace yet.
+</Note>
+
+## Example
+
+```toml pxxl.toml
+[blueprint]
+name = "shop"
+
+# Shared by every service
+[blueprint.env]
+LOG_LEVEL = "info"
+
+[blueprint.databases.main]
+engine = "postgres"
+version = "17"
+
+[blueprint.databases.cache]
+engine = "redis"
+
+[blueprint.services.web]
+root = "apps/web"
+start = "node server.js"
+port = 3000
+domains = ["shop.example.com"]
+env = { DATABASE_URL = "${{ main.DATABASE_URL }}", REDIS_URL = "${{ cache.DATABASE_URL }}" }
+
+[blueprint.services.worker]
+repo = "github.com/acme/shop-worker"
+branch = "main"
+start = "node worker.js"
+private = true
+env = { DATABASE_URL = "${{ main.DATABASE_URL }}" }
+```
+
+The other sections of `pxxl.toml` (`[build]`, `[services]`, microfrontends)
+work as before. The blueprint only decides which projects and databases exist.
+
+## Plan, then apply
+
+```bash
+pxxl blueprint plan
+```
+
+```text
+Blueprint shop: 7 changes
+  + database cache (shop-cache) redis
+  + database main (shop-main) postgres 17
+  + service web (shop-web) github.com/acme/shop
+  + variables of web: DATABASE_URL, LOG_LEVEL, REDIS_URL
+  + domain shop.example.com → web
+  + service worker (shop-worker) github.com/acme/shop-worker
+  + variables of worker: DATABASE_URL, LOG_LEVEL
+```
+
+`+` creates, `~` updates, `=` is already there. The plan shows variable names,
+never values.
+
+```bash
+pxxl blueprint apply
+```
+
+Apply shows the plan and asks before it changes anything. Pass `--yes` to
+skip the question (in CI, and for agents). New services start their first
+deploy straight away.
+
+`pxxl up` in a folder whose `pxxl.toml` has a `[blueprint]` does both steps.
+It applies the blueprint, redeploys the services that already existed, and
+waits until every service is live.
+
+```bash
+pxxl up            # apply, deploy and wait
+pxxl up --detach   # apply and start the deploys, then return
+pxxl up --json     # one result object for scripts and agents
+```
+
+### From the dashboard
+
+You can also apply a blueprint without the CLI. Click **Create → From
+blueprint** in the dashboard header:
+
+1. Paste your `pxxl.toml`. Add a repository and branch if a service in it has
+   no `repo`.
+2. Tick **Allow databases beyond my plan's allowance** only if you want extra
+   databases charged to your wallet.
+3. Click **Preview changes** to see the plan, then **Apply N changes**.
+
+<Frame caption="Preview changes shows the plan before anything is created.">
+  <img src="/images/blueprints/plan.jpeg" alt="The From blueprint panel with a pxxl.toml pasted in, and the plan for shop: create the database main, the service web and its variables DATABASE_URL and LOG_LEVEL, and add the domain shop.example.com, with an Apply 4 changes button." />
+</Frame>
+
+Each step then shows as done, failed or skipped. If a step fails, fix the
+cause and apply again: the steps that are already done are not repeated.
+
+## Reference
+
+### `[blueprint]`
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Required. Lowercase letters, numbers and hyphens. Resources are named `<name>-<key>` unless they set their own `name`. |
+| `[blueprint.env]` | Variables every service gets. A service's own `env` wins on the same name. |
+
+### `[blueprint.databases.<key>]`
+
+| Key | Meaning |
+| --- | --- |
+| `engine` | Required. `postgres`, `mysql`, `mariadb`, `mongodb`, `redis`, `keydb`, `dragonfly`, `clickhouse` or another engine your workspace offers. |
+| `version` | Postgres only, for example `"17"`. |
+| `public` | `false` makes the database private (reachable only from your services). Defaults to public. |
+| `backups` | `true` turns on daily backups. |
+| `name` | Database name, instead of `<blueprint>-<key>`. |
+
+### `[blueprint.services.<key>]`
+
+| Key | Meaning |
+| --- | --- |
+| `repo` | GitHub repository, for example `github.com/acme/shop`. Defaults to this folder's `origin` remote. The Pxxl GitHub App must have access to it. |
+| `branch` | Defaults to the folder's current branch, then `main`. |
+| `root` | Folder inside the repository (monorepos). |
+| `install`, `build`, `start` | Commands. Left out, Pxxl detects them as usual. |
+| `port` | Port the app listens on. Defaults to `3000`. |
+| `static` | `true` for a static site. |
+| `private` | `true` for a service with no public URL (workers, internal APIs). |
+| `suffix` | Pxxl domain for the default URL, for example `pxxl.click`. |
+| `domains` | Your own domains. Add the DNS records Pxxl shows for each one. |
+| `env` | Variables for this service. |
+| `name` | Project name, instead of `<blueprint>-<key>`. |
+
+Keys inside `[blueprint]` are checked. A typo such as `strat` is an error,
+not something that is quietly ignored.
+
+## Database variables
+
+`${{ <database>.DATABASE_URL }}` puts a database's connection URL into a
+variable. Pxxl fills it in when you apply, and saves it as a secret. The
+database must be declared in the same blueprint. Other keys work too:
+`DATABASE_PRIVATE_URL`, `DATABASE_POOL_URL`, `DATABASE_HOST`, `DATABASE_PORT`,
+`DATABASE_USER`, `DATABASE_PASSWORD` and `DATABASE_NAME`.
+
+## What apply does and does not do
+
+- It creates missing databases first, then services with all their variables,
+  so the first deploy already has them. Then it adds domains.
+- On services that already exist it sets the variables and adds new domains.
+  Changed variables take effect on the next deploy (`pxxl up` deploys them).
+- It never deletes. If you remove a service from the file, the plan warns that
+  it is no longer in the blueprint and leaves it running. Delete it in the
+  dashboard if you want it gone. If you delete a blueprint's project in the
+  dashboard, the next apply creates it again.
+- It does not change a database's engine or version after creation.
+- Plan limits, team permissions and billing are the same as in the dashboard.
+  A database beyond your plan's allowance needs `--accept-extra-charge`.
+- If a step fails (for example, the GitHub App cannot see a repository), apply
+  stops there and shows what was done. Fix it and run apply again: finished
+  steps are not repeated.
+
+## API
+
+The CLI calls these endpoints. Use them from your own tools with a personal
+token or an API key. A fine-grained key needs the projects, databases, env and
+domains scopes with write access to apply.
+
+| Endpoint | Body | Returns |
+| --- | --- | --- |
+| `POST /api/v3/cli/blueprints/plan` | `{ "toml": "<pxxl.toml>", "repo": "...", "branch": "..." }` | `{ blueprint, actions, warnings, changes }` |
+| `POST /api/v3/cli/blueprints/apply` | same, plus `acceptExtraCharge` | `200 { result }`, or `422 BLUEPRINT_APPLY_FAILED` with the per-step `result` |
+| `GET /api/v3/cli/blueprints` | | Your blueprints and the resources each created |

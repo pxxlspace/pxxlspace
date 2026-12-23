@@ -10,6 +10,8 @@
 - New `pxxl run -- <command>`: runs any command with the linked project's variables (then `--env-file`, then
   your shell), passing through its exit code.
 - New `pxxl up`: links the folder with `--project`, deploys it and waits, never prompting; `--detach` to return early.
+- New `pxxl blueprint plan|apply|ls`: a `[blueprint]` in pxxl.toml declares services, databases, variables and
+  domains; apply creates what is missing and never deletes. `pxxl up` applies it when present.
 
 ## 0.7.0 (npm) · 0.4.0 (Python), 2026-11-25
 
