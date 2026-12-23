@@ -104,7 +104,7 @@ In a **public** bucket, a public object is reachable at:
 https://storage.pxxl.app/<account-id>/<bucket-id>/brand/logo.png
 ```
 
-The bucket's **Overview** shows its public URL prefix. Public images can be [resized and converted](/storage/images) by adding query parameters. Files are served with long cache headers when their content can't change, and for an hour otherwise. In a **private** bucket, share files with [presigned URLs](/storage/s3-api#presigned-urls) instead.
+The bucket's **Overview** shows its public URL prefix. Files are served with long cache headers when their content can't change, and for an hour otherwise. In a **private** bucket, share files with [presigned URLs](/storage/s3-api#presigned-urls) instead.
 
 From your app, use any S3 client with an [access key](/storage/s3-api#access-keys):
 
