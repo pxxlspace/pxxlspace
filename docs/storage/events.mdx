@@ -1,0 +1,137 @@
+---
+title: "Bucket events"
+description: "Get a webhook or a queue message when objects are uploaded to or deleted from a Pxxl Storage bucket."
+---
+
+Bucket events tell your app when objects change: make thumbnails when a photo is uploaded, index a document, or clean up a database row when a file is deleted. Each bucket can have up to **10 destinations**. Each one is either:
+
+- a **webhook**: Pxxl sends an HTTPS `POST` to your URL, and retries if it fails.
+- a **queue**: Pxxl holds the events and your app pulls them when it's ready.
+
+Set them up on the bucket's **Events** tab, through the REST API, or with `PutBucketNotificationConfiguration` over S3.
+
+## Event types
+
+| Event | When |
+| --- | --- |
+| `s3:ObjectCreated:Put` | An object is uploaded or overwritten, from S3, the dashboard, the CLI or the SDK. |
+| `s3:ObjectCreated:Post` | An object is uploaded with a browser form (presigned POST). |
+| `s3:ObjectCreated:Copy` | An object is copied or renamed into place. |
+| `s3:ObjectCreated:CompleteMultipartUpload` | A multipart upload finishes. |
+| `s3:ObjectRemoved:Delete` | An object is deleted. |
+| `s3:ObjectRemoved:DeleteMarkerCreated` | An object is deleted in a versioned bucket (older versions are kept). |
+
+`s3:ObjectCreated:*` and `s3:ObjectRemoved:*` match the whole family. Each destination can also filter by key **prefix** (such as `uploads/`) and **suffix** (such as `.jpg`).
+
+## Add a destination
+
+1. Open the bucket and go to **Events**.
+2. Click **Add destination** and choose **Webhook** or **Queue**.
+3. Name it, enter the webhook URL (HTTPS on the public internet), and tick the events you want.
+4. Optionally add a prefix and suffix, then save.
+
+A webhook's **signing secret** (`whsec_…`) is shown once, when you create it or rotate it. Store it in your app's [environment variables](/secrets/environment-variables).
+
+Each destination's card shows how many events were delivered, are waiting or failed. Use **Send test** to check your endpoint, and **Recent events** to see each delivery and send a failed one again.
+
+## Webhooks
+
+Pxxl sends each event as its own `POST` with a JSON body in the AWS S3 event format, so code written for S3 event notifications works unchanged:
+
+```json
+{
+  "Records": [
+    {
+      "eventVersion": "2.1",
+      "eventSource": "pxxl:s3",
+      "eventTime": "2026-12-20T09:14:03.512Z",
+      "eventName": "ObjectCreated:Put",
+      "s3": {
+        "bucket": { "name": "photos", "arn": "arn:pxxl:s3:::bkt_123" },
+        "object": { "key": "uploads/team.jpg", "size": 482113, "eTag": "9b2cf535f27731c974343645a3985328", "sequencer": "…" }
+      }
+    }
+  ]
+}
+```
+
+Object keys are URL-encoded, as on S3. Every request has these headers:
+
+| Header | Value |
+| --- | --- |
+| `X-Pxxl-Event` | The event name, such as `s3:ObjectCreated:Put`. |
+| `X-Pxxl-Delivery` | The event ID. It is the same on every retry, so use it to skip duplicates. |
+| `X-Pxxl-Timestamp` | Unix seconds when the request was signed. |
+| `X-Pxxl-Signature` | `sha256=` and the HMAC-SHA256 of `timestamp.body`, keyed with the signing secret. |
+
+Check the signature before trusting the body:
+
+```js
+import crypto from "node:crypto";
+
+export function verifyPxxlEvent(rawBody, headers, secret) {
+  const timestamp = headers["x-pxxl-timestamp"];
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+  const given = headers["x-pxxl-signature"] || "";
+  return given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+```
+
+Reply with any `2xx` within 10 seconds. Any other response, or no response, is retried after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours. After **6 failed attempts** the event is marked **Failed**; you can still send it again from **Recent events** for 7 days.
+
+## Queues
+
+A queue keeps events for **7 days** until your app reads and acknowledges them. Use one when your app runs jobs on a schedule, or can't take requests from the internet.
+
+Read up to 10 messages at once. Each one is hidden from other readers for the visibility timeout (default 60 seconds, up to 12 hours):
+
+```bash
+curl -X POST "https://server.pxxl.app/api/v3/storage/buckets/$BUCKET_ID/notifications/$QUEUE_ID/queue/receive" \
+  -H "Authorization: Bearer $PXXL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"max": 10, "visibilitySeconds": 120}'
+```
+
+```json
+{
+  "messages": [
+    { "id": "sbe_…", "receiptHandle": "…", "eventName": "s3:ObjectCreated:Put", "objectKey": "uploads/team.jpg", "body": { "Records": [ … ] } }
+  ]
+}
+```
+
+When a message is handled, acknowledge it with its receipt handle. Messages that aren't acknowledged before the timeout come back for the next reader.
+
+```bash
+curl -X POST "https://server.pxxl.app/api/v3/storage/buckets/$BUCKET_ID/notifications/$QUEUE_ID/queue/ack" \
+  -H "Authorization: Bearer $PXXL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"receiptHandles": ["…"]}'
+```
+
+The receive path for a queue is on its card (**Copy receive path**). Use a [Pxxl API key](/account/settings) in `PXXL_API_KEY`.
+
+## Over S3
+
+`GetBucketNotificationConfiguration` and `PutBucketNotificationConfiguration` work with any S3 tool. Webhooks appear as `TopicConfiguration` with the ARN `arn:pxxl:webhook:::<id>`, and queues as `QueueConfiguration` with `arn:pxxl:queue:::<id>`.
+
+```bash
+aws s3api get-bucket-notification-configuration --bucket photos \
+  --endpoint-url https://storage.pxxl.app/s3
+```
+
+A `Put` replaces the whole set: destinations you leave out are removed. Create webhooks in the dashboard or the REST API first (they need a URL), then reference them by ARN. A queue ARN with a new name, such as `arn:pxxl:queue:::thumbnails`, creates a queue. AWS SNS, SQS, Lambda and EventBridge ARNs aren't supported.
+
+## REST API
+
+| Call | What it does |
+| --- | --- |
+| `GET /storage/buckets/{id}/notifications` | List destinations with their delivery counts. |
+| `POST /storage/buckets/{id}/notifications` | Create one: `type`, `name`, `url` (webhooks), `events`, `prefix`, `suffix`. |
+| `PATCH …/notifications/{nid}` | Change any field, or pause with `"enabled": false`. |
+| `DELETE …/notifications/{nid}` | Remove it and its pending events. |
+| `POST …/notifications/{nid}/test` | Send a test event. |
+| `POST …/notifications/{nid}/rotate-secret` | New signing secret, returned once. |
+| `GET …/notifications/{nid}/events` | Recent events and their delivery status. |
+| `POST …/notifications/{nid}/events/{eventId}/redeliver` | Send one event again. |
