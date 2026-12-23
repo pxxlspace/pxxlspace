@@ -1,0 +1,26 @@
+---
+title: "Dec 5, 2026: sites unreachable for 7 minutes"
+description: "From 13:11 to 13:18 UTC requests to Pxxl apps and services timed out."
+---
+
+**Duration:** 13:11–13:18 UTC (7 minutes). **Impact:** new requests to apps, storage, builds and the dashboard timed out. No data was lost.
+
+## Timeline (UTC)
+
+- 13:11: monitors report storage and builds unreachable; by 13:12 every service is affected.
+- 13:15: the cause is traced to our edge proxy, which stopped accepting connections.
+- 13:18: the edge proxy is restarted with its previous routing service and traffic recovers.
+
+## What happened
+
+Our edge proxy routes every request to the right app. While a platform deploy was running, its routing service was also being updated. The proxy fell behind applying configuration and stopped accepting new connections.
+
+## Why it happened
+
+The full cause was found the next day (see [Dec 6](/status/postmortem-2026-12-06)): routing changes sometimes triggered a full configuration reload of every route, and a memory limit slowed the proxy while it reloaded.
+
+## What we changed
+
+- Routing changes no longer reload the proxy (Dec 6).
+- A watchdog restarts the edge proxy if it stops accepting connections for two minutes.
+- We no longer update the routing service while a platform deploy is running.

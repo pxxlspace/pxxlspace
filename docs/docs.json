@@ -250,6 +250,17 @@
               "troubleshooting/oauth"
             ],
             "icon": "life-ring"
+          },
+          {
+            "group": "Status",
+            "pages": [
+              "status/overview",
+              "status/postmortem-2026-12-05",
+              "status/postmortem-2026-12-06",
+              "status/postmortem-2026-12-15",
+              "status/postmortem-2026-12-20"
+            ],
+            "icon": "signal"
           }
         ]
       },
