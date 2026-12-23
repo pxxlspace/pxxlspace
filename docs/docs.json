@@ -89,6 +89,8 @@
               "projects/settings",
               "projects/scaling",
               "projects/volumes",
+              "projects/sleeping-apps",
+              "projects/queues",
               "projects/graceful-shutdown",
               "projects/terminal",
               "projects/jobs",
