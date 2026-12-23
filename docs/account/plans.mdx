@@ -65,7 +65,7 @@ On Free, Functions use your one web-service slot.
 
 |  | Free | Plus | Pro | Enterprise |
 | --- | --- | --- | --- | --- |
-| Max CPU / memory per project | 0.5 vCPU / 0.5 GB | 2 vCPU / 4 GB | 2 vCPU / 4 GB | 4 vCPU / 8 GB |
+| Max CPU / memory per project | 0.5 vCPU / 0.5 GB | 2 vCPU / 4 GB | 4 vCPU / 8 GB | 6 vCPU / 12 GB |
 | Compute included every hour, all projects | 0.5 vCPU / 1 GB | 2 vCPU / 8 GB | 4 vCPU / 16 GB | 8 vCPU / 32 GB |
 | Pay for compute beyond that | — | Yes | Yes | Yes |
 | Outbound bandwidth per month | 100 GiB (hard cap) | 250 GiB | 1,000 GiB | 2,500 GiB |
@@ -144,7 +144,7 @@ Unpaid compute hours put projects on hold until they're paid. Turn on [Pay bills
 
 Outbound traffic from your projects counts toward your monthly allowance. You get warnings at 80% and 95%.
 
-- **Free**: at 100 GiB your sites pause until the month resets or you upgrade.
+- **Free**: at 100 GiB your sites pause until the month resets, you upgrade, or you pay for a 10 GiB top-up (₦1,000 or $0.70).
 - **Paid plans**: at the cap Pxxl raises a bandwidth top-up invoice (₦100 or $0.07 per GiB, in blocks of 50 GiB on Plus, 100 GiB on Pro and 250 GiB on Enterprise). You have 72 hours to pay before public traffic pauses.
 
 ## Add-ons
@@ -172,7 +172,7 @@ Share your referral link from **Settings > Billing > Referrals**. Every 10 peopl
 ## Troubleshooting
 
 - **A Free app shows a paused page.** It was idle for 7 days (see [Idle Free apps are paused](#idle-free-apps-are-paused)). Push a commit, redeploy, or press **Start** on the project page.
-- **Sites show "Monthly bandwidth reached" (503).** Your workspace used its bandwidth for the month. On Free, wait for the reset or upgrade; on a paid plan, pay the bandwidth top-up invoice within 72 hours.
+- **Sites show "Monthly bandwidth reached" (503).** Your workspace used its bandwidth for the month. On Free, wait for the reset, upgrade or pay for a 10 GiB top-up; on a paid plan, pay the bandwidth top-up invoice within 72 hours.
 - **Projects are on hold.** Compute hours beyond your plan are unpaid. Pay the invoice in **Settings > Invoices**, or turn on [Pay bills from your balance](/account/wallet#pay-bills-automatically).
 - **"Build minutes exhausted for this month."** You used your plan's build minutes. Buy a build-minute pack, upgrade, or wait for the monthly reset.
 - **You can't add a project, database or member after a downgrade.** You're above the new plan's limit. Nothing was deleted; remove items until you're under the limit, or move back up.

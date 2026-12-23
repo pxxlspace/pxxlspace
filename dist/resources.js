@@ -91,8 +91,6 @@ export class PxxlAssets {
     space() { return this.client.getCDNSpace(); }
     createSpace(input) { return this.client.createCDNSpace(input); }
     proxyLogs(input) { return this.client.cdnProxyLogs(input); }
-    edgeFunctions(input) { return this.client.listEdgeFunctions(input); }
-    createEdgeFunction(input) { return this.client.createEdgeFunction(input); }
 }
 export class PxxlStorage {
     client;

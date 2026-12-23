@@ -1,0 +1,23 @@
+---
+title: "Dec 20, 2026: apps in Europe Central unreachable"
+description: "From about 16:00 UTC apps on one Europe Central server returned errors; all were back by 16:48 UTC."
+---
+
+**Duration:** about 16:00–16:48 UTC. **Impact:** apps hosted on one app server in Europe Central returned 502 errors for up to 48 minutes. Apps kept running and no data was lost; no app had to be redeployed.
+
+## What happened
+
+Apps on Pxxl can reach each other over private networking. To answer those private lookups, the agent on each app server asked the container engine which apps were running. Each lookup it hadn't answered before started its own query, with no time limit.
+
+That afternoon one Europe Central server had many apps talking to each other. The queries queued behind one another faster than they finished, until about 1,250 were waiting and holding most of the server's memory. The server ran out of memory, the agent that routes traffic to apps stopped, and every app on that server became unreachable.
+
+## How we fixed it
+
+- We stopped new apps from being placed on the server and cleared the stuck queries, which brought sites back at about 16:48 UTC.
+- At 17:01 UTC we rolled out an agent fix: lookups now share one refresh, each refresh has a 10-second limit, and a new refresh starts at most every 2 seconds. Every app kept running through the update.
+- The same fix went to our other busy Europe app server that evening.
+
+## What we are still doing
+
+- Bringing the fix to our remaining app servers and into our standard agent release, so every future update includes it.
+- Keeping the affected server below a lower app limit until the fix has run through a full week of traffic.

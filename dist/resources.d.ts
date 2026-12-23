@@ -61,12 +61,6 @@ export declare class PxxlAssets {
         limit?: number;
         projectId?: string;
     }): Promise<unknown>;
-    edgeFunctions(input?: {
-        projectId?: string;
-        status?: string;
-        limit?: number;
-    }): Promise<unknown>;
-    createEdgeFunction(input: Parameters<PxxlClient["createEdgeFunction"]>[0]): Promise<unknown>;
 }
 export declare class PxxlStorage {
     private readonly client;

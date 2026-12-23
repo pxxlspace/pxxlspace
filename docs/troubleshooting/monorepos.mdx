@@ -1,0 +1,86 @@
+---
+title: "Monorepo builds"
+description: "Fix monorepo builds on Pxxl: wrong base directory, workspace: dependencies with npm, lockfiles at the root, filtered builds, vercel.json and services that don't start."
+---
+
+In a monorepo, most failures come from running a command in the wrong folder. Pxxl builds from the **base directory** you set (for example `apps/web`), and looks above it for the workspace root. Check these first, in this order.
+
+## No app at the repository root
+
+```text
+No app at the repository root.
+```
+
+Pxxl found no `package.json`, `requirements.txt`, `go.mod` or Dockerfile at the root. Pick the app's folder from the list, or set **Base directory** in the project's settings or in `pxxl.toml`:
+
+```toml pxxl.toml
+[build]
+baseDirectory = "apps/web"
+```
+
+If the repository holds several apps, choose **Add all as microservices**, or make one project per app. See [Monorepos](/deploy/monorepos) and [Multi-service apps](/deploy/multi-service).
+
+## npm can't install `workspace:` dependencies
+
+```text
+[pxxl] install -> this app uses workspace: dependencies from a pnpm monorepo (root: .), and npm cannot install them
+[pxxl] install -> set the install command to "pnpm install", or add "packageManager": "pnpm@<version>" to the root package.json, then deploy again
+```
+
+The app depends on other packages in the repo with `workspace:*`, but the install ran with npm (often `EUNSUPPORTEDPROTOCOL`). Tell Pxxl which package manager the workspace uses. Either:
+
+- add `"packageManager": "pnpm@9.15.0"` (or `yarn@…`, `bun@…`) to the **root** `package.json`; or
+- set the install command to `pnpm install` (or `yarn install`, `bun install`) in the project's settings or `pxxl.toml`.
+
+## Which lockfile Pxxl uses
+
+If the base directory has no lockfile, Pxxl walks up to the nearest parent with a `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` / `bun.lockb` or a root `workspaces` field, and uses that package manager. The install still runs in the base directory.
+
+- **Keep one lockfile, at the workspace root.** A stray `package-lock.json` inside `apps/web` makes that folder look like its own npm project.
+- **Commit the lockfile.** Without it installs are slow and versions drift.
+- `ERR_PNPM_OUTDATED_LOCKFILE`: run `pnpm install` at the root and commit the lockfile.
+
+## The build can't find a shared package
+
+`Cannot find module '@acme/ui'` or `Module not found` for a package in `packages/` usually means the shared package wasn't built first, or the install ran in the app folder only.
+
+Install from the root, then build with a filter that includes dependencies:
+
+```toml pxxl.toml
+[build]
+baseDirectory = "apps/web"
+installCommand = "cd ../.. && pnpm install --frozen-lockfile"
+buildCommand = "cd ../.. && pnpm turbo run build --filter=web..."
+```
+
+With Turborepo, `--filter=web...` builds `web` and everything it depends on. Pxxl keeps Turborepo's cache between builds.
+
+## vercel.json in a monorepo
+
+If the app folder has a `vercel.json` with a `buildCommand`, Pxxl uses it. If both `pxxl.toml` and `vercel.json` define routes, the build stops:
+
+```text
+ROUTING_SOURCE_CONFLICT: pxxl.toml and vercel.json both define routing; keep routing in one file
+```
+
+Keep redirects, rewrites and headers in one of the two files. See [Routing](/deploy/routing).
+
+## Builds start for changes in other apps
+
+Every push to the branch builds every project that uses the repository. Set **Watch paths** so a project only builds when its own folders change, for example `apps/web/**` and `packages/ui/**`. See [Only deploy when your app changes](/deploy/monorepos#only-deploy-when-your-app-changes).
+
+## A service builds but doesn't start
+
+A start command that works from the repo root can fail inside the service folder.
+
+- Check the service's **Base directory**, **Start command** and **Port**.
+- `next: not found` or `Cannot find module` at start: the runtime only has the base directory's dependencies. Use Next.js `output: "standalone"`, or install production dependencies for that app.
+- Two services on the same port: give each its own port.
+
+More start-up failures are on [Crashes and out of memory](/troubleshooting/crashes-and-memory).
+
+## Related
+
+- [Monorepos](/deploy/monorepos)
+- [Build failures](/troubleshooting/builds)
+- [`pxxl.toml` reference](/reference/pxxl-toml)

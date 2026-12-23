@@ -43,6 +43,7 @@
             "pages": [
               "index",
               "quickstart",
+              "get-started/agents",
               "get-started/cli"
             ],
             "icon": "rocket"
@@ -53,12 +54,16 @@
               "deploy/sources",
               "deploy/builds",
               "deploy/previews",
+              "deploy/github-actions",
               "deploy/rollbacks",
+              "deploy/failed-deploys",
+              "deploy/deploy-hooks",
               "deploy/frameworks",
               "deploy/multi-service",
               "deploy/monorepos",
               "deploy/routing",
               "deploy/microfrontends",
+              "deploy/blueprints",
               "deploy/functions"
             ],
             "icon": "cloud-arrow-up"
@@ -84,6 +89,8 @@
               "projects/settings",
               "projects/scaling",
               "projects/volumes",
+              "projects/sleeping-apps",
+              "projects/queues",
               "projects/graceful-shutdown",
               "projects/terminal",
               "projects/jobs",
@@ -154,7 +161,8 @@
             "pages": [
               "storage/overview",
               "storage/s3-api",
-              "storage/bucket-settings"
+              "storage/bucket-settings",
+              "storage/events"
             ],
             "icon": "box-archive"
           },
@@ -201,7 +209,8 @@
               "ai/agent",
               "ai/connect-your-agent",
               "ai/mcp",
-              "ai/agents"
+              "ai/agents",
+              "ai/agent-tokens"
             ],
             "icon": "sparkles"
           },
@@ -210,6 +219,7 @@
             "pages": [
               "account/plans",
               "account/wallet",
+              "account/billing",
               "account/teams",
               "account/startup-program",
               "account/settings",
@@ -244,12 +254,28 @@
             "group": "Troubleshooting",
             "pages": [
               "troubleshooting/deployments",
+              "troubleshooting/builds",
+              "troubleshooting/monorepos",
+              "troubleshooting/crashes-and-memory",
               "troubleshooting/domains",
               "troubleshooting/databases",
               "troubleshooting/proxy-security",
-              "troubleshooting/oauth"
+              "troubleshooting/oauth",
+              "troubleshooting/websockets",
+              "troubleshooting/billing"
             ],
             "icon": "life-ring"
+          },
+          {
+            "group": "Status",
+            "pages": [
+              "status/overview",
+              "status/postmortem-2026-12-05",
+              "status/postmortem-2026-12-06",
+              "status/postmortem-2026-12-15",
+              "status/postmortem-2026-12-20"
+            ],
+            "icon": "signal"
           }
         ]
       },
@@ -267,7 +293,8 @@
             "group": "CLI",
             "pages": [
               "cli/overview",
-              "cli/commands"
+              "cli/commands",
+              "cli/errors"
             ],
             "icon": "terminal"
           },
@@ -329,6 +356,14 @@
   },
   "redirects": [
     {
+      "source": "/troubleshooting/oom",
+      "destination": "/troubleshooting/crashes-and-memory"
+    },
+    {
+      "source": "/troubleshooting/crashes",
+      "destination": "/troubleshooting/crashes-and-memory"
+    },
+    {
       "source": "/getting-started",
       "destination": "/quickstart"
     },
@@ -362,7 +397,7 @@
     },
     {
       "source": "/quick-fixes/websocket-support",
-      "destination": "/troubleshooting/proxy-security"
+      "destination": "/troubleshooting/websockets"
     },
     {
       "source": "/quick-fixes/proxy-waf-rate-limits",
@@ -775,6 +810,14 @@
     {
       "source": "/introduction",
       "destination": "/"
+    },
+    {
+      "source": "/status",
+      "destination": "/status/overview"
+    },
+    {
+      "source": "/sla",
+      "destination": "/status/overview"
     }
   ],
   "fonts": {

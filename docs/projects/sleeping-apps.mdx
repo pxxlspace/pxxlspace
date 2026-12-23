@@ -1,0 +1,26 @@
+---
+title: "Sleeping apps"
+sidebarTitle: "Start a sleeping app"
+description: "Free web services with almost no traffic for 7 days are stopped. Start one again from the dashboard."
+---
+
+On the Free plan, Pxxl stops a web service that has had almost no traffic and no deploy for 7 days. Its container stops; its code, settings, domains and data stay. Paid plans never sleep.
+
+Static sites aren't affected: they're served from the edge and have no container.
+
+## Start the app again
+
+A visit doesn't start the app. Start it yourself, in either of these ways:
+
+- **From the dashboard.** Open the project. The banner says **Spun down due to inactivity** and when it happened. Choose **Start**.
+- **With a deploy.** Push to the deployed branch, or [redeploy](/projects/deployments) the project.
+
+If the region your app runs in has no room, the dashboard tells you why it didn't start. Try again later, or [move the project](/networking/regions).
+
+## See when it was stopped
+
+Open **Observability > Timeline** in the project. It shows **Put to sleep after no traffic** with the time.
+
+## Keep an app running
+
+Upgrade to a [paid plan](/account/plans). Pinging the app from a script or an uptime monitor isn't a reliable way to keep it running.

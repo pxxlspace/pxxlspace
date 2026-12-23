@@ -10,8 +10,10 @@ export { PxxlS3 } from "./s3.js";
 import { PxxlTools, PxxlTunnels, PxxlWebhooks } from "./tools.js";
 import { PxxlReseller } from "./reseller.js";
 import { PxxlServers } from "./servers.js";
+import { PxxlSandboxes } from "./sandboxes.js";
 export * from "./tools.js";
 export * from "./reseller.js";
+export * from "./sandboxes.js";
 export { PxxlServers } from "./servers.js";
 export const PXXL_API_BASE_URL = "https://server.pxxl.app/api/v3";
 /**
@@ -191,12 +193,6 @@ export class PxxlClient {
     }
     async cdnProxyLogs(input = {}) {
         return this.request(`/cdn/proxy-logs${queryString(input)}`);
-    }
-    async listEdgeFunctions(input = {}) {
-        return this.request(`/cdn/edge-functions${queryString(input)}`);
-    }
-    async createEdgeFunction(input) {
-        return this.request("/cdn/edge-functions", { method: "POST", body: JSON.stringify(input) });
     }
     async listStorageBuckets() {
         return this.request("/storage/buckets");
@@ -675,6 +671,13 @@ export class PxxlClient {
     /** Change build and runtime settings: buildCommand, startCommand, installCommand, baseDirectory, port, branch, name, framework, nodeVersion, healthCheckPath… */
     updateProject(id, settings) { return this.request(this.projectPath(id), { method: "PUT", body: JSON.stringify(settings) }); }
     deleteProject(id) { return this.request(this.projectPath(id), { method: "DELETE" }); }
+    /** Run a command once in a new container of the project's running app (same image, env and private network). Plus and above. */
+    runProjectJob(id, input) { return this.request(this.projectPath(id, "/jobs"), { method: "POST", body: JSON.stringify(input) }); }
+    projectJobs(id, input = {}) { return this.request(this.projectPath(id, `/jobs${queryString(input)}`)); }
+    projectJob(id, jobId) { return this.request(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}`)); }
+    /** Output lines after line number `after`, with the job's status; poll until `done`. */
+    projectJobLogs(id, jobId, after = 0) { return this.request(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}/logs?after=${after}`)); }
+    cancelProjectJob(id, jobId) { return this.request(this.projectPath(id, `/jobs/${encodeURIComponent(jobId)}/cancel`), { method: "POST" }); }
     restartProject(id) { return this.request(this.projectPath(id, "/restart"), { method: "POST" }); }
     pauseProject(id) { return this.request(this.projectPath(id, "/pause"), { method: "POST" }); }
     setAutoDeploy(id, enabled) { return this.request(this.projectPath(id, "/auto-deploy"), { method: "PUT", body: JSON.stringify({ enabled }) }); }
@@ -878,11 +881,14 @@ export class Pxxl extends PxxlClient {
     servers;
     /** Domain reselling with a reseller key (Pro and up), charged to your wallet. */
     reseller;
+    /** Isolated Linux sandboxes, billed per second from your wallet (Plus and up). */
+    sandboxes;
     constructor(options = {}) {
         super(options);
         const resellerKey = (options.resellerKey || (typeof process !== "undefined" ? process.env?.PXXL_RESELLER_KEY : "") || "").trim();
         this.reseller = new PxxlReseller(resellerKey ? new PxxlClient({ ...options, apiKey: resellerKey }) : this);
         this.servers = new PxxlServers(this, (options.teamId || "").trim() || undefined);
+        this.sandboxes = new PxxlSandboxes(this, (options.teamId || "").trim() || undefined);
         this.tools = new PxxlTools(this);
         this.tunnels = new PxxlTunnels(this);
         this.webhooks = new PxxlWebhooks(this);

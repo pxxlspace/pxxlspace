@@ -98,7 +98,12 @@ pxxl cron validate-schedule "0 8 * * 1-5"
 
 Set a timezone so a schedule follows local time, including daylight saving changes. With `Europe/London`, `0 9 * * *` runs at 09:00 London time all year, whether that is 09:00 or 08:00 UTC.
 
-In the dashboard, the timezone defaults to your browser's. In the API, pass an IANA name as `timezone`, for example `"timezone": "Africa/Lagos"`.
+In the dashboard, the timezone defaults to your browser's. In the CLI or API, pass an IANA name:
+
+```bash
+pxxl cron create --name morning-digest --schedule "0 7 * * *" --timezone Africa/Lagos \
+  --url https://api.example.com/jobs/digest
+```
 
 On a daylight-saving change, a time that doesn't exist that day (such as 02:30 when clocks go forward) is skipped, and a time that happens twice runs once.
 
@@ -185,6 +190,23 @@ A command cron job runs a command in a fresh container of one of your projects, 
         </Frame>
       </Step>
     </Steps>
+  </Tab>
+  <Tab title="CLI">
+    From a folder linked to the project:
+
+    ```bash
+    pxxl cron create --name nightly-cleanup --schedule "0 3 * * *" --timezone Africa/Lagos \
+      --command "node scripts/cleanup.js" --timeout 600 --retries 1
+    ```
+
+    | Flag | What it does |
+    | --- | --- |
+    | `--command` | The command to run, in quotes. Makes this a command cron job. |
+    | `--project <id>` | The project to run it in. Default: the linked project. |
+    | `--timeout` | Seconds a run may take, up to your plan's limit. Default 600. |
+    | `--timezone` | IANA timezone for the schedule. Default `UTC`. |
+    | `--concurrency` | `forbid` (default) or `allow`. |
+    | `--retries` | Retries after a failed run, 0 to 3. Default 0. |
   </Tab>
   <Tab title="API">
     ```bash

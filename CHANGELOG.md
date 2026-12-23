@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 (npm), 2026-12-19
+
+- `--json` on every command: on failure stdout holds `{ "ok": false, "error": { code, message, hint, docsUrl, deploymentId, phase } }`.
+- Stable exit codes: 0 ok, 2 usage, 3 auth, 4 forbidden, 5 not found, 6 deployment failed, 7 plan limit,
+  8 Pxxl unavailable, 9 stopped waiting, 10 rate limited. See https://docs.pxxl.app/cli/errors.
+- `pxxl deploy --json` waits for the build and prints one result object; `--no-wait` returns once it starts.
+- `pxxl status --json` shows the calling key's scopes, projects and expiry (agent tokens).
+- New `pxxl run -- <command>`: runs any command with the linked project's variables (then `--env-file`, then
+  your shell), passing through its exit code.
+- New `pxxl up`: links the folder with `--project`, deploys it and waits, never prompting; `--detach` to return early.
+- New `pxxl jobs run|logs|cancel` for one-off jobs, and `pxxl cron --command` for scheduled commands.
+- New `pxxl blueprint plan|apply|ls`: a `[blueprint]` in pxxl.toml declares services, databases, variables and
+  domains; apply creates what is missing and never deletes. `pxxl up` applies it when present.
+
 ## 0.7.0 (npm) · 0.4.0 (Python), 2026-11-25
 
 - Sandboxes (Plus and up): isolated Linux workspaces billed per second from your wallet
