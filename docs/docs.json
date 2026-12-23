@@ -252,10 +252,15 @@
             "group": "Troubleshooting",
             "pages": [
               "troubleshooting/deployments",
+              "troubleshooting/builds",
+              "troubleshooting/monorepos",
+              "troubleshooting/crashes-and-memory",
               "troubleshooting/domains",
               "troubleshooting/databases",
               "troubleshooting/proxy-security",
-              "troubleshooting/oauth"
+              "troubleshooting/oauth",
+              "troubleshooting/websockets",
+              "troubleshooting/billing"
             ],
             "icon": "life-ring"
           },
@@ -349,6 +354,14 @@
   },
   "redirects": [
     {
+      "source": "/troubleshooting/oom",
+      "destination": "/troubleshooting/crashes-and-memory"
+    },
+    {
+      "source": "/troubleshooting/crashes",
+      "destination": "/troubleshooting/crashes-and-memory"
+    },
+    {
       "source": "/getting-started",
       "destination": "/quickstart"
     },
@@ -382,7 +395,7 @@
     },
     {
       "source": "/quick-fixes/websocket-support",
-      "destination": "/troubleshooting/proxy-security"
+      "destination": "/troubleshooting/websockets"
     },
     {
       "source": "/quick-fixes/proxy-waf-rate-limits",

@@ -1,0 +1,180 @@
+---
+title: "Build failures"
+description: "Why a Pxxl build fails and how to fix it: the error codes, install and build errors, timeouts, memory, Dockerfile rules, private registries and skipped builds."
+---
+
+A build turns your repository into something Pxxl can run. When it fails, the deployment shows **Failed**, the build log ends with *Oh no, your deployment failed*, and the lines just above it say why. Start there.
+
+<Tip>
+  Open the failed deployment. **Troubleshooting guide** opens the section of this page that matches the error. **Debug with AI** gives a summary of the cause and a suggested fix. From the terminal, `pxxl errors <deployment-id>` prints the error lines grouped.
+</Tip>
+
+## Find the cause
+
+Every failed deployment has a stable code. The dashboard, the [CLI](/cli/errors) and the API all use it.
+
+| Code | Phase | What happened | Go to |
+| --- | --- | --- | --- |
+| `INSTALL_FAILED` | install | Installing dependencies failed. | [Install and build errors](#install-and-build-errors) |
+| `BUILD_FAILED` | build | Your build command exited with an error. | [Install and build errors](#install-and-build-errors) |
+| `BUILD_TIMEOUT` | build | The build ran past the time limit. | [Slow builds and timeouts](#slow-builds-and-timeouts) |
+| `BUILD_OUT_OF_MEMORY` | build | The build used all the memory it's allowed. | [The build ran out of memory](#the-build-ran-out-of-memory) |
+| `DEPLOYMENT_CANCELLED` | build | You cancelled it, or a newer push replaced it. | [Cancelled and skipped builds](#cancelled-and-skipped-builds) |
+| `PLATFORM_ERROR` | build | Pxxl hit an internal error. | Deploy again; if it repeats, [contact support](#still-stuck). |
+| `HEALTH_CHECK_FAILED`, `APP_CRASHED`, `DEPLOY_FAILED` | deploy, runtime | The build worked; the app didn't start. | [Crashes and out of memory](/troubleshooting/crashes-and-memory) |
+
+In a monorepo, also read [Monorepo builds](/troubleshooting/monorepos).
+
+## Install and build errors
+
+<AccordionGroup>
+  <Accordion title="Installing your dependencies failed (exit code N)">
+    Your package manager's install step exited with an error. The real cause is in the build output just above the summary line. The usual ones:
+
+    - **Lockfile out of date**: `npm ci` needs a `package-lock.json` that matches `package.json`; pnpm reports `ERR_PNPM_OUTDATED_LOCKFILE`. Run the install locally, commit the updated lockfile and redeploy.
+    - **Two lockfiles**: delete the one for the package manager you don't use, or set `packageManager` in `pxxl.toml`.
+    - **A private package**: see **Private npm registries** below.
+    - **Native modules**: add system packages with `[packages] build = ["..."]` in [`pxxl.toml`](/reference/pxxl-toml).
+  </Accordion>
+
+  <Accordion title="Your build command failed (exit code N)">
+    Your own build script exited with an error: TypeScript errors, a missing environment variable read at build time, or a module that isn't installed. Run the same command locally with a clean install (`rm -rf node_modules && npm ci && npm run build`).
+
+    Variables your build needs must exist on the project before the deploy starts. Add them in **Environment Variables** and redeploy.
+  </Accordion>
+
+  <Accordion title="No Node start script or entry file was found">
+    ```text
+    [pxxl] validate -> no Node start script or entry file was found
+    [pxxl] fix      -> add a start script, or one of server.mjs, server.js, index.mjs, index.js, app.mjs, app.js or .output/server/index.mjs
+    ```
+
+    Pxxl couldn't tell how to start your server. Add a `start` script to `package.json`, or set the start command in **Settings** or `pxxl.toml`:
+
+    ```toml pxxl.toml
+    [build]
+    startCommand = "node dist/server.js"
+    ```
+
+    If your project is a static site (Vite, React, plain HTML), deploy it as a static site instead so no start command is needed.
+  </Accordion>
+
+  <Accordion title="Start command requires next, but next is not installed">
+    `next` is only in `devDependencies`, or the start command runs in a folder without it. Move `next` to `dependencies`, or use Next.js standalone output and start the built server.
+  </Accordion>
+
+  <Accordion title="Missing required environment variable in .npmrc">
+    ```text
+    [pxxl] npmrc    -> missing required environment variable: $NPM_TOKEN
+    [pxxl] fix      -> add it in Project > Environment Variables and redeploy, or write ${NPM_TOKEN?} in .npmrc if it is optional
+    ```
+
+    Your `.npmrc` uses a variable the project doesn't have. Add it and redeploy.
+  </Accordion>
+
+  <Accordion title="Private npm registries">
+    ```text
+    package manager reported an authentication or permission error (401/403)
+    ```
+    The token for your private registry is missing, expired, or can't read that package. Check the token in **Environment Variables** and the scope mapping in `.npmrc`.
+
+    ```text
+    a package was not found (404)
+    ```
+    Check the package name, version and registry. A private registry can hide packages your token can't access.
+  </Accordion>
+
+  <Accordion title="Missing index.html or index.php at upload root">
+    A static or PHP upload has no `index.html` (or `index.php`) at its root. Put it at the root, or set **Output directory** to the folder that contains it.
+  </Accordion>
+
+  <Accordion title="Deployment blocked for security">
+    Pxxl found a dependency with a known critical security issue. Update the affected packages, commit the updated `package.json` and lockfile, and redeploy.
+  </Accordion>
+
+
+</AccordionGroup>
+
+## Node.js version
+
+Pxxl builds Node apps with Node **22**, **24** or **26** (the default). It takes the version from, in order:
+
+1. the project's **Node version** setting;
+2. `nodeVersion` under `[build]` in [`pxxl.toml`](/reference/pxxl-toml);
+3. `engines.node` in `package.json` when the project is created.
+
+If the build log shows a syntax or engine error such as `Unsupported engine` or `The engine "node" is incompatible`, set the version your app needs and redeploy:
+
+```toml pxxl.toml
+[build]
+nodeVersion = "22"
+```
+
+## Slow builds and timeouts
+
+A build that runs past the limit is cancelled with *build exceeded 30 minute timeout and was cancelled automatically* (code `BUILD_TIMEOUT`). To speed it up:
+
+- **Commit your lockfile.** It lets Pxxl reuse the dependency cache between builds.
+- **Build only what you deploy.** In a monorepo, set **Base directory** and use a filtered build (`pnpm --filter web build`, `turbo run build --filter=web`).
+- **Move slow steps out of the build**, such as generating images, seeding data or running the full test suite. Run tests in CI and turn on **Wait for CI** in the project's build settings.
+- **Avoid long installs of system packages** in each build. Declare them once with `[packages]` in `pxxl.toml`.
+
+## The build ran out of memory
+
+Signs: `JavaScript heap out of memory`, `Killed`, or exit code `137` (code `BUILD_OUT_OF_MEMORY`). Builds get more memory on larger plans.
+
+- Cap Node's heap below the build's memory: add `NODE_OPTIONS=--max-old-space-size=1536` to the project's variables.
+- Turn off source maps for production builds.
+- In a monorepo, build only the app you deploy.
+- If the build is as lean as it gets, [upgrade your plan](/account/plans).
+
+## Dockerfile builds
+
+Pxxl builds Dockerfiles in an isolated builder. It supports `FROM`, `ARG`, `ENV`, `WORKDIR`, `COPY`, `ADD`, `RUN`, `USER`, `CMD`, `ENTRYPOINT`, `EXPOSE`, `LABEL`, `STOPSIGNAL`, `HEALTHCHECK` and `VOLUME`. Anything else fails with *Dockerfile instruction X is not supported by the isolated Dockerfile builder*.
+
+Pxxl builds Dockerfiles in an isolated builder. A few instructions aren't supported there:
+
+| Message | Fix |
+| --- | --- |
+| `Dockerfile SHELL is not supported by the isolated builder` | Remove `SHELL`; run commands with `RUN bash -c "..."` instead. |
+| `Dockerfile ADD URLs are not supported by the isolated builder` | Download in a `RUN` step with `curl` or `wget`. |
+| `Dockerfile RUN after USER <name> is not supported by the isolated builder` | Run setup steps before `USER`, and switch user last. |
+| `Dockerfile RUN --mount=type=<type> is not supported by the isolated builder; only type=cache is` | Use `--mount=type=cache` only; pass secrets as build variables. |
+| `Dockerfile COPY --from=<stage> must reference an earlier build stage` | Define the stage before the `COPY`. |
+| `a COPY step in your Dockerfile has a source that does not exist` | Check the path is relative to the base directory and isn't in `.dockerignore`. |
+| `runtime image has no CMD or ENTRYPOINT` | Add `CMD` to the Dockerfile, or set a start command. |
+
+| `Dockerfile RUN flag <flag> is not supported by the isolated builder` | Remove the flag. `--mount=type=cache` is the only supported `RUN` option. |
+| `Dockerfile instruction <X> appears before the first FROM` | Only `ARG` may come before the first `FROM`. |
+| `Dockerfile FROM references undefined global ARG <NAME>` | Declare `ARG NAME=default` before that `FROM`. |
+
+Images are built for **x86_64 (amd64)**. A base image that only exists for arm64 won't run.
+
+### Private Docker images
+
+| Message | Fix |
+| --- | --- |
+| `the saved registry login is for <registry>, but <image> is pulled from <host>` | Save a registry login for the host the image is actually pulled from. |
+| `couldn't pull <image> with the saved registry login` | The username or token is wrong or has expired. Update the login. |
+
+## Cancelled and skipped builds
+
+| Status | Why | What to do |
+| --- | --- | --- |
+| **Cancelled** | You cancelled it, or it hit the time limit. | Deploy again; see [Slow builds and timeouts](#slow-builds-and-timeouts). |
+| **Canceled (superseded by `abc1234`)** | **Cancel older builds** is on and a newer commit on the branch started. | Nothing: the newer commit is building. Turn the setting off in **Settings > Build** if every commit must build. |
+| **Skipped** | **Skip CI commits** is on and the commit message has `[skip ci]`, `[ci skip]`, `[skip pxxl]` or `[pxxl skip]`. | Push a commit without the tag, or deploy from the dashboard. |
+| **CI failed** / **CI timed out** | **Wait for CI** is on and a GitHub check failed or didn't finish in 60 minutes. | Fix the check, or turn **Wait for CI** off. |
+
+See [Builds](/deploy/builds) for these settings.
+
+## Build minutes and artifact limits
+
+| Message | Fix |
+| --- | --- |
+| *Build minutes exhausted for this month.* | Wait for the reset on the 1st (UTC), or upgrade. See [Billing issues](/troubleshooting/billing#build-minutes). |
+| *Build artifact storage limit reached for this month.* or *Builds are paused for this month* | See [Billing issues](/troubleshooting/billing#build-artifacts). |
+
+## Still stuck
+
+Email [help@pxxl.app](mailto:help@pxxl.app) with the deployment ID (in the deployment's URL) and the first error lines. Don't paste secrets from your logs.
