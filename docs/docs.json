@@ -43,6 +43,7 @@
             "pages": [
               "index",
               "quickstart",
+              "get-started/agents",
               "get-started/cli"
             ],
             "icon": "rocket"
@@ -201,7 +202,8 @@
               "ai/agent",
               "ai/connect-your-agent",
               "ai/mcp",
-              "ai/agents"
+              "ai/agents",
+              "ai/agent-tokens"
             ],
             "icon": "sparkles"
           },
@@ -278,7 +280,8 @@
             "group": "CLI",
             "pages": [
               "cli/overview",
-              "cli/commands"
+              "cli/commands",
+              "cli/errors"
             ],
             "icon": "terminal"
           },

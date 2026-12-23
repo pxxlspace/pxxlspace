@@ -14,9 +14,10 @@ import { resellerCommand, resellerHelp } from "./cli-reseller.js";
 import { serversCommand, serversHelp } from "./cli-servers.js";
 import { sandboxCommand, sandboxHelp } from "./cli-sandboxes.js";
 import { setupCommand, setupHelp } from "./cli-setup.js";
+import { describeError, printJSONError, reportDeploymentJSON } from "./cli-json.js";
 import {
   cacheCommand, cancelCommand, curlCommand, devCommand, envCommand, errorsCommand, healthCommand, lifecycleCommand, linkCommand, logLines,
-  lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, unlinkCommand, type PlatformContext,
+  lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, runCommand, unlinkCommand, type PlatformContext,
   deploymentLogsCommand, watchCommand,
 } from "./cli-platform.js";
 import {
@@ -187,6 +188,8 @@ ${bold("Cron Jobs")}
 ${bold("Develop & Ship")}
   ${cyan("pxxl link")} [project]               Link this folder to a project (saved in pxxl.toml)
   ${cyan("pxxl dev")} [--tunnel] [-- <cmd>]    Run your dev server with the project's env vars
+  ${cyan("pxxl run")} -- <cmd>                Run any command with the project's env vars
+  ${cyan("pxxl up")} [--detach]                Link if needed, deploy this folder, wait for it
   ${cyan("pxxl deploy")}                       Deploy, stream the build, and print the live URL
   ${cyan("pxxl ls")}                           This project's deployments
   ${cyan("pxxl rollback")} [deployment]        Make an earlier deployment live again
@@ -250,6 +253,29 @@ const commandHelps: Record<string, string> = {
   webhook: toolsHelp.webhook,
   check: toolsHelp.check,
   tools: toolsHelp.tools,
+  run: `${bold("pxxl run")} [--project <id>] [--env-file <file>] [-q] -- <command> [args...]
+
+Runs a command with the linked project's environment variables, like a
+migration, a seed script or a one-off job on your machine.
+
+  ${cyan("pxxl run -- npm run migrate")}
+  ${cyan("pxxl run -- python manage.py createsuperuser")}
+  ${cyan('pxxl run -- "npm run build && npm start"')}   (one quoted string runs in a shell)
+
+Values come from Pxxl, then --env-file, then your shell (the shell wins).
+Nothing is written to disk. The exit code is the command's exit code.
+Needs an API key that can read variable values (env: read).`,
+  up: `${bold("pxxl up")} [--project <id>] [--detach] [--json] [--dir <path>]
+
+Deploys this folder and waits for it to be live. With --project, links the
+folder first (saved in pxxl.toml). Without a linked project, creates one.
+Never prompts, so it works in CI and for agents.
+
+  ${cyan("pxxl up")}                       deploy and wait
+  ${cyan("pxxl up --detach")}              start the deployment and return
+  ${cyan("pxxl up --project proj_123 --json")}
+
+Exit codes: 0 live, 6 deployment failed, 9 stopped waiting (see pxxl help errors).`,
   account: `${logo}
 
 ${bold("Account Commands")}
@@ -543,6 +569,7 @@ async function main() {
   }
 
   const client = await authedClient();
+  if (command === "status" && wantsJSON(args)) return statusJSON(client, args);
   if (command === "whoami" || command === "status") return whoami(client, args);
   if (command === "stats") return stats(client, args);
   if (command === "usage") return usageOverview(client, args);
@@ -566,6 +593,8 @@ async function main() {
   if (command === "db" || command === "database" || command === "databases") return databases(client, args);
   if (command === "link") return linkCommand(client, platformCtx, args);
   if (command === "dev") return devCommand(client, platformCtx, args);
+  if (command === "run") return runCommand(client, platformCtx, args);
+  if (command === "up") return up(client, args);
   if (command === "ls") return lsCommand(client, platformCtx, args);
   if (command === "watch") return watchCommand(client, platformCtx, args);
   if (command === "servers" || command === "server" || command === "byos") return serversCommand(client, platformCtx, args);
@@ -607,6 +636,30 @@ async function whoami(client: PxxlClient, args: string[]) {
     selectedTeam = await client.getTeam(config.selectedTeamId).then((value) => value.team).catch(() => undefined);
   }
   printIdentity(identity, config.selectedTeamId, selectedTeam);
+}
+
+// `pxxl status --json`: who is calling, with which key, and the linked
+// project's latest deployment (with its structured error when it failed).
+async function statusJSON(client: PxxlClient, args: string[]) {
+  const identity = asRecord(await client.whoami());
+  const config = await readPxxlToml(resolve(flagValue(args, "--dir") || "."));
+  const projectId = flagValue(args, "--project") || config.projectId || "";
+  let latestDeployment: unknown = null;
+  if (projectId) {
+    const listed = asRecord(await client.listDeployments({ projectId, page: 1, limit: 1 }).catch(() => ({})));
+    const first = asRecord((Array.isArray(listed.deployments) ? listed.deployments : Array.isArray(listed.data) ? listed.data : [])[0]);
+    const id = stringValue(first.id);
+    latestDeployment = id ? await client.getDeployment(id).catch(() => first) : null;
+  }
+  printJSON({
+    ok: true,
+    user: identity.user ?? null,
+    authMethod: identity.authMethod ?? null,
+    apiKey: identity.apiKeyId ? { id: identity.apiKeyId, scope: identity.apiKeyScope, permission: identity.apiKeyPermission, grants: identity.apiKeyGrants ?? null, projectIds: identity.apiKeyProjectIds ?? null, expiresAt: identity.apiKeyExpiresAt ?? null } : null,
+    teamId: identity.teamId || null,
+    projectId: projectId || null,
+    latestDeployment,
+  });
 }
 
 async function stats(client: PxxlClient, args: string[]) {
@@ -753,17 +806,44 @@ async function deploy(client: PxxlClient, args: string[]) {
     config.domainChoice = isInteractive() && options.length > 1 && !args.includes("--yes")
       ? await promptSelect("Domain", options.map((value) => ({ label: value, value })))
       : options[0] || "pxxl.pro";
-    print(dim(`Using ${config.domainChoice} (change with --domain)`));
+    if (!wantsJSON(args)) print(dim(`Using ${config.domainChoice} (change with --domain)`));
   }
+  const json = wantsJSON(args);
   const archive = await createProjectZip(cwd);
-  print(`Created Pxxl deploy archive (${archive.length} bytes, sha256 ${sha256Hex(archive).slice(0, 16)}...)`);
+  if (!json) print(`Created Pxxl deploy archive (${archive.length} bytes, sha256 ${sha256Hex(archive).slice(0, 16)}...)`);
   const result = await spinner("Uploading deploy archive", () => client.deploy({ ...config, cwd }));
   await persistDeploymentResult(cwd, result);
+  if (json) return reportDeploymentJSON(client as Pxxl, asRecord(result), !args.includes("--no-wait"));
   printDeployResult(result, "Deployment started");
   const root = asRecord(result);
   const deploymentId = stringValue(root.deploymentId || asRecord(root.deployment).id);
   const url = stringValue(root.domainName || asRecord(root.deployment).domain || asRecord(root.project).domain);
   if (deploymentId && !args.includes("--no-wait") && !wantsJSON(args)) await reportDeployment(client as Pxxl, deploymentId, args, url && !url.startsWith("http") ? `https://${url}` : url);
+}
+
+/**
+ * `pxxl up`: one command from a folder to a live app. Links the folder when
+ * --project is given, deploys it, and waits (unless --detach). Never prompts
+ * with --yes, so agents and CI can use it.
+ */
+function upProjectName(cwd: string): string {
+  const name = basename(cwd).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return name || "app";
+}
+
+async function up(client: PxxlClient, args: string[]) {
+  const cwd = resolve(flagValue(args, "--dir") || ".");
+  const saved = await readPxxlToml(cwd);
+  const projectId = flagValue(args, "--project");
+  if (projectId && projectId !== saved.projectId) {
+    await linkCommand(client as Pxxl, platformCtx, [projectId, "--dir", cwd, "--yes", ...(wantsJSON(args) ? ["--quiet-json"] : [])]);
+  }
+  const deployArgs = args.filter((arg) => arg !== "--detach" && arg !== "--project" && arg !== projectId);
+  if (args.includes("--detach")) deployArgs.push("--no-wait");
+  if (!deployArgs.includes("--yes")) deployArgs.push("--yes");
+  // First run in a folder: name the new project after the folder.
+  if (!projectId && !saved.projectId && !saved.name && !flagValue(args, "--name")) deployArgs.push("--name", upProjectName(cwd));
+  return deploy(client, deployArgs);
 }
 
 async function redeploy(client: PxxlClient, args: string[]) {
@@ -1604,12 +1684,15 @@ async function logs(client: PxxlClient, args: string[]) {
           const key = `${row.timestamp}|${row.content}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          print(`${dim(row.time || "        ")} ${row.content}`);
+          // --json --follow streams one JSON object per line (NDJSON).
+          if (wantsJSON(args)) print(JSON.stringify({ timestamp: row.timestamp || null, message: row.content }));
+          else print(`${dim(row.time || "        ")} ${row.content}`);
         }
         if (seen.size > 20000) seen.clear();
         first = false;
       } catch (error) {
-        print(red(`Could not fetch logs: ${error instanceof Error ? error.message : String(error)} (retrying)`));
+        if (wantsJSON(args)) process.stderr.write(`${JSON.stringify({ ok: false, error: describeError(error).body, retrying: true })}\n`);
+        else print(red(`Could not fetch logs: ${error instanceof Error ? error.message : String(error)} (retrying)`));
       }
       await new Promise((resolveTimer) => setTimeout(resolveTimer, 2000));
     }
@@ -3179,7 +3262,9 @@ function link(url: string, label = url): string {
 }
 
 main().catch((error) => {
+  // Exit codes are documented at docs.pxxl.app/cli/errors.
+  if (wantsJSON(process.argv)) return printJSONError(error);
   const message = error instanceof Error ? error.message : String(error);
   console.error(message);
-  process.exitCode = 1;
+  process.exitCode = describeError(error).exitCode;
 });
