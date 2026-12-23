@@ -64,18 +64,6 @@ When you deploy a project, open the region picker and choose your server under *
 - If the server is offline, the deploy waits until it reconnects.
 - The project's **Logs** tab works as usual.
 - Deleting the project removes its container and image from the server.
-- **Roll back** works on any successful deployment from the last 7 days. Pxxl sends your server the image it already built for that deployment, with no new build, and switches traffic once it runs. After 7 days, redeploy the commit instead.
-
-### Limits on your own server
-
-| Feature | On your server |
-| --- | --- |
-| Autoscaling and replicas | One instance per project |
-| Secret files | Not yet: use environment variables |
-| Multi-service and Compose projects | Not yet: single-service projects only |
-| Sleeping idle apps | Apps keep running; your server is never billed for compute |
-| Pxxl volumes | Not available: write to your server's own disk |
-| CPU architecture | x86_64 (amd64) only |
 
 ## Turn on failover
 

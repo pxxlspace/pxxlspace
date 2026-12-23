@@ -50,28 +50,6 @@ A job isn't an interactive shell: to look around a running instance, open the [t
       </Step>
     </Steps>
   </Tab>
-  <Tab title="CLI">
-    Needs CLI 0.8.0 or later (`npm i -g @pxxlapp/pxxl@latest`). From a folder linked to the project:
-
-    ```bash
-    pxxl jobs run "npm run migrate"
-    ```
-
-    The CLI streams the output and exits with the job's exit code, so you can use it in scripts and CI. Press Ctrl+C to cancel the job.
-
-    ```bash
-    pxxl jobs run --timeout 30m -- python manage.py backfill_orders --since 2026-01-01
-    pxxl jobs run --detach "node scripts/reindex.js"   # start it and return the job id
-    ```
-
-    | Flag | What it does |
-    | --- | --- |
-    | `--timeout <time>` | Seconds or a duration such as `90s`, `15m` or `1h`. Default 10 minutes. |
-    | `--detach` | Start the job and return straight away. |
-    | `--json` | Print the job as JSON. |
-    | `--project <id>` | Run it in another project. |
-    | `--` | Everything after it is the command, with no quotes needed. |
-  </Tab>
   <Tab title="API">
     ```bash
     curl --request POST https://server.pxxl.app/api/v3/cli/projects/$PROJECT_ID/jobs \
@@ -129,18 +107,11 @@ Files a job writes outside a volume disappear when it finishes. A job doesn't se
 
 ## See past jobs
 
-The **Jobs** tab lists every job of the project: who started it (dashboard, CLI, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
+The **Jobs** tab lists every job of the project: who started it (dashboard, API or a cron job), its command, status, exit code and duration. Open a job to read its output or cancel it.
 
 <Frame caption="Every job keeps its status, duration and where it was started from.">
   <img src="/images/jobs/job-history.png" alt="The job history with cancelled, timed out, succeeded and failed jobs, started from the dashboard and by cron jobs." />
 </Frame>
-
-```bash
-pxxl jobs                    # recent jobs of the linked project
-pxxl jobs logs <job-id>      # its output
-pxxl jobs logs <job-id> -f   # follow a running job
-pxxl jobs cancel <job-id>    # stop it
-```
 
 ## Get notified
 

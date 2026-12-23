@@ -70,8 +70,6 @@ Project names are 3 to 63 characters: lowercase letters, numbers and hyphens, no
 
 | Command | What it does |
 | --- | --- |
-| `pxxl up` | One step from a folder to a live app: links the folder when you pass `--project <id>`, deploys it and waits. Never prompts, so it suits CI and agents. `--detach` returns as soon as the deployment starts. With a `[blueprint]` in `pxxl.toml` it applies the blueprint and waits for every service. |
-| `pxxl blueprint plan\|apply\|ls` | Create services, databases, variables and domains from `pxxl.toml`. Apply never deletes. See [Blueprints](/deploy/blueprints). |
 | `pxxl deploy` | Zip this folder, upload it, follow the build, and print the live URL. |
 | `pxxl redeploy <project-id>` | Queue a new build of the project's current source (its Git branch, or its last upload). Doesn't follow it. |
 | `pxxl watch` | Follow the build in progress, then keep waiting for new ones (a Git push, a dashboard deploy, a redeploy). Ctrl+C to stop. |
@@ -158,7 +156,6 @@ pxxl logs --build -f      # watch the build that's running now
 | --- | --- |
 | `pxxl dev` | Run your dev server locally with the project's env vars. |
 | `pxxl dev --tunnel` | Same, and share it on a public URL. |
-| `pxxl run -- <command>` | Run any command (a migration, a seed, a script) on your machine with the project's env vars. Exits with the command's exit code. |
 | `pxxl curl [path]` | Send a request to your live app. |
 | `pxxl restart` | Restart the app. A paused app resumes; a running one is redeployed from its current version. |
 | `pxxl pause` / `pxxl resume` | Stop the app without deleting it, or start it again. |
@@ -168,20 +165,6 @@ pxxl logs --build -f      # watch the build that's running now
 
 `pxxl dev` picks `npm run dev` (or your package manager), `python manage.py runserver`, or `go run .`. Override with `pxxl dev -- <command>`. Flags: `--port <n>` (default 3000), `--no-env`, `--tunnel`. Your shell's variables win over Pxxl's. The process also gets `PXXL_DEV=1`.
 
-`pxxl run` takes the project's variables, then `--env-file <file>` if you pass one, then your shell; the shell wins. Nothing is written to disk. Pass the command after `--`; one quoted string runs in a shell. `-q` hides the one line it prints on stderr. The child also gets `PXXL_RUN=1`. The key needs to read variable values, so an [agent token](/account/settings#agent-tokens-and-custom-scopes) can't use it.
-
-```bash
-pxxl run -- npx prisma migrate deploy
-pxxl run --env-file .env.test -- npm test
-pxxl run -- "npm run build && npm start"
-```
-
-`pxxl up` exit codes: `0` live, `6` the deployment failed, `9` it stopped waiting after 30 minutes. With `--json` it prints one object: `ok`, `deploymentId`, `projectId`, `status`, `url` and `error`.
-
-```bash
-pxxl up --project proj_123 --json
-```
-
 ```bash
 pxxl dev -- bun run dev
 pxxl curl /api/health -i
@@ -189,25 +172,6 @@ pxxl curl /api/users -X POST -d '{"name":"Ada"}'
 ```
 
 `pxxl curl` flags: `-X, --method`, `-H, --header "Name: value"`, `-d, --data`, `-i, --include`, `--full`, `--url`.
-
-## Jobs
-
-The jobs commands and the `cron --command` flags need CLI 0.8.0 or later.
-
-| Command | What it does |
-| --- | --- |
-| `pxxl jobs run "<command>"` | Run a command once on Pxxl, in a new container of the linked project's app and stream its output. Exits with the job's exit code. Ctrl+C cancels the job. |
-| `pxxl jobs run -- <command>` | Same, with everything after `--` as the command. To run a command on your own machine with the project's variables, use `pxxl run` (above). |
-| `pxxl jobs` | Recent jobs of the project. |
-| `pxxl jobs logs <job-id>` | A job's output. `-f` follows a running job. |
-| `pxxl jobs cancel <job-id>` | Stop a running job. |
-
-`pxxl jobs run` flags: `--timeout <time>` (`90s`, `15m`, `1h`; default 10 minutes), `--detach`, `--json`, `--project <id>`. See [Jobs](/projects/jobs).
-
-```bash
-pxxl jobs run "npm run migrate"
-pxxl jobs run --timeout 30m -- python manage.py backfill_orders
-```
 
 ## Environment variables
 
@@ -306,7 +270,7 @@ pxxl db create --name orders --type postgres --project <project-id> --daily-back
 | `pxxl cron validate-schedule "<expr>"` | Check a cron expression. |
 | `pxxl cron validate-url <url>` | Check Pxxl can reach a URL. |
 
-`cron create` and `update` flags: `--name`, `--schedule`, `--url`, `--method`, `--timeout <seconds>`, `--headers '<json>'`, `--project <id>`, `--timezone <IANA name>`. For a [command cron job](/cron-jobs#run-a-command-on-a-schedule), pass `--command "<command>"` instead of `--url`, and optionally `--concurrency forbid|allow` and `--retries <0-3>`.
+`cron create` and `update` flags: `--name`, `--schedule`, `--url`, `--method`, `--timeout <seconds>`, `--headers '<json>'`, `--project <id>`.
 
 ```bash
 pxxl cron create --name nightly-report --schedule "0 2 * * *" \

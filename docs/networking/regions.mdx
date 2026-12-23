@@ -25,7 +25,6 @@ In **Deploy > Build Configuration**, open the region picker:
 | --- | --- |
 | **Default (automatic)** | Pxxl places the project where there's healthy capacity. It's the first option and the only one on the Free plan. |
 | A region marked **Recommended** | The one closest to you, based on your location. |
-| A region marked **Full on your plan** | It has no room for new apps on your plan right now, so you can't choose it. |
 | A greyed-out region | Full or being serviced. It shows **Temporarily unavailable · fallback region will be used** or **Waiting for healthy capacity**. |
 | **Your server** | Plus and above: deploy on a server you [brought to Pxxl](/servers/overview). |
 
@@ -37,11 +36,7 @@ You don't need to redeploy by hand to move a project.
 
 <Steps>
   <Step title="Open the region setting">
-    Open the project, then **Configuration > General > Region**. Each region shows whether it has room for the project right now.
-
-    <Frame caption="Regions without healthy capacity say so and can't be picked.">
-      <img src="/images/runtime-scaling/region-capacity.png" alt="The Region setting of a project, open, listing Default (automatic) and Europe Central, each region marked Waiting for healthy capacity." />
-    </Frame>
+    Open the project, then **Settings > General > Region**.
   </Step>
   <Step title="Pick the new region">
     Choose the region and confirm **Move project to region**.
@@ -56,17 +51,9 @@ Limits:
 - A project with a [volume](/projects/volumes) can't move region yet.
 - Your databases don't move with the project. If the app and its database end up in different regions, the settings show a warning: every query then crosses the distance between them.
 
-## See where a project runs
-
-The project's **Overview** shows the region the app runs in, in the bottom corner of the canvas. **Configuration > General > Region** shows the active region and, if the app had to run elsewhere, why.
-
-<Frame caption="The region chip on the project overview.">
-  <img src="/images/runtime-scaling/overview-region.png" alt="A project's Overview canvas: the service card shows Running, and a chip in the bottom corner reads US East." />
-</Frame>
-
 ## When a region is full
 
-If the region you chose has no room when the project deploys, Pxxl runs it in a nearby region so it still goes live. **Configuration > General > Region** then shows, for example:
+If the region you chose has no room when the project deploys, Pxxl runs it in a nearby region so it still goes live. **Settings > General > Region** then shows, for example:
 
 ```text
 Active region: Europe West
@@ -74,14 +61,6 @@ Running in Europe West because US East had no room when it last deployed.
 ```
 
 Choose **Move back to US East** when you want to try your chosen region again.
-
-A **new** app, or one that isn't running, can't start in a region that's full on your plan. The deploy stops with a message that names an open region, for example:
-
-```text
-This region is full on the Free plan right now. Deploy in Europe West instead, or upgrade for priority placement.
-```
-
-Apps that are already running keep redeploying in their region.
 
 ## Regions and the rest of the platform
 
