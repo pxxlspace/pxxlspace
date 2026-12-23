@@ -16,6 +16,7 @@ import { blueprintCommand, blueprintHelp, hasBlueprint, upWithBlueprint } from "
 import { setupCommand, setupHelp } from "./cli-setup.js";
 import { describeError, printJSONError, reportDeploymentJSON } from "./cli-json.js";
 import { cacheCommand, cancelCommand, curlCommand, devCommand, envCommand, errorsCommand, healthCommand, lifecycleCommand, linkCommand, logLines, lsCommand, metricsCommand, projectSettingsCommand, rebuildCommand, removeCommand, reportDeployment, rollbackCommand, runCommand, unlinkCommand, deploymentLogsCommand, watchCommand, } from "./cli-platform.js";
+import { jobsCommand } from "./cli-jobs.js";
 import { resolvePxxlAPIBaseURL, Pxxl, PxxlAPIError, PxxlClient, PXXL_MCP_ENDPOINT, clearAuthConfig, configPath, copyBoilerplate, createProjectZip, readPxxlToml, readBoilerplateManifest, readAuthConfig, saveAuthConfig, saveTeamSelection, sha256Hex, writeDefaultPxxlFiles, } from "./index.js";
 const run = promisify(execFile);
 // `pxxl ... | head` closes stdout early; that is not an error.
@@ -146,7 +147,7 @@ ${bold("Domains")}
 
 ${bold("Cron Jobs")}
   ${cyan("pxxl cron list")}                    List scheduled HTTP cron jobs
-  ${cyan("pxxl cron create")}                  Create an HTTP cron job
+  ${cyan("pxxl cron create")}                  Create an HTTP cron job (--command runs a command instead)
   ${cyan("pxxl cron get")} [id]                Show cron job details
   ${cyan("pxxl cron update")} [id]             Update a cron job
   ${cyan("pxxl cron start|stop|trigger")} [id] Control or run a cron job
@@ -172,6 +173,8 @@ ${bold("Develop & Ship")}
   ${cyan("pxxl metrics")} [--range 1h]         CPU, memory and requests
   ${cyan("pxxl curl")} [path] [-X POST -d ...] Request your live app
   ${cyan("pxxl restart|pause|resume")}         Control the running app
+  ${cyan('pxxl jobs run "<command>"')}          Run a command once in a copy of the app
+  ${cyan("pxxl jobs")} [logs|cancel]           One-off jobs and their output
   ${cyan("pxxl cache purge")} [--wait]         Clear the CDN cache
   ${cyan("pxxl env pull|add|rm|get|ls")}       Environment variables (pull writes .env.local)
   ${cyan("pxxl project update")} --start-command "node server.js" --port 8080 …
@@ -390,6 +393,7 @@ ${bold("Cron Job Commands")}
   ${cyan("pxxl cron list")}                    List scheduled HTTP cron jobs
   ${cyan("pxxl cron create")}                  Create an HTTP cron job interactively
   ${cyan("pxxl cron create")} --name cleanup --schedule "*/5 * * * *" --url https://example.com/job
+  ${cyan("pxxl cron create")} --name digest --schedule "0 7 * * *" --timezone Africa/Lagos --command "node scripts/digest.js"
   ${cyan("pxxl cron get")} [cron-job-id]       Show cron job details
   ${cyan("pxxl cron update")} [id] --schedule "0 * * * *"
   ${cyan("pxxl cron start")} [cron-job-id]     Resume a paused cron job
@@ -620,6 +624,8 @@ async function main() {
         return errorsCommand(client, platformCtx, args);
     if (command === "restart" || command === "pause" || command === "resume")
         return lifecycleCommand(client, platformCtx, command, args);
+    if (command === "jobs" || command === "job")
+        return jobsCommand(client, platformCtx, args);
     if (command === "health")
         return healthCommand(client, platformCtx, args);
     if (command === "metrics")
@@ -1024,18 +1030,6 @@ async function cdn(client, args) {
             projectId: flagValue(args, "--project"),
             limit: flagValue(args, "--limit") ? Number(flagValue(args, "--limit")) : undefined,
         }));
-        return printJSON(result);
-    }
-    if (command === "edge-functions") {
-        const result = await spinner("Fetching edge functions", () => client.listEdgeFunctions({
-            projectId: flagValue(args, "--project"),
-            status: flagValue(args, "--status"),
-            limit: flagValue(args, "--limit") ? Number(flagValue(args, "--limit")) : undefined,
-        }));
-        return printJSON(result);
-    }
-    if (command === "edge-function-create") {
-        const result = await spinner("Creating edge function", () => client.createEdgeFunction(jsonFlag(args, "--data")));
         return printJSON(result);
     }
     if (command === "delete") {
@@ -1736,8 +1730,9 @@ async function cron(client, args) {
 async function cronInputFromArgs(client, args, partial) {
     const name = flagValue(args, "--name") || (partial ? undefined : await promptText("Name"));
     const schedule = flagValue(args, "--schedule") || (partial ? undefined : await promptText("Schedule", "*/5 * * * *"));
-    const url = flagValue(args, "--url") || (partial ? undefined : await promptText("URL"));
-    const method = (flagValue(args, "--method") || (partial ? undefined : await promptSelect("Method", ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ label: value, value })))));
+    const command = flagValue(args, "--command");
+    const url = flagValue(args, "--url") || (partial || command ? undefined : await promptText("URL"));
+    const method = (flagValue(args, "--method") || (partial || command ? undefined : await promptSelect("Method", ["GET", "POST", "PUT", "PATCH", "DELETE"].map((value) => ({ label: value, value })))));
     const timeout = flagValue(args, "--timeout") || flagValue(args, "--timeout-seconds");
     const headersRaw = flagValue(args, "--headers");
     const projectFlag = flagValue(args, "--project");
@@ -1757,11 +1752,27 @@ async function cronInputFromArgs(client, args, partial) {
         input.headers = parseHeadersJSON(headersRaw);
     if (projectId)
         input.projectId = projectId === "select" ? await resolveProjectId(client, undefined, args) : projectId;
+    if (command) {
+        input.command = command;
+        if (!partial) {
+            input.kind = "command";
+            input.projectId ||= await resolveProjectIdFromArgsOrConfig(client, undefined, args);
+        }
+    }
+    const timezone = flagValue(args, "--timezone");
+    if (timezone)
+        input.timezone = timezone;
+    const concurrency = flagValue(args, "--concurrency");
+    if (concurrency)
+        input.concurrencyPolicy = concurrency;
+    const retries = flagValue(args, "--retries");
+    if (retries)
+        input.retries = Number(retries);
     return input;
 }
 function requireCronCreateInput(input) {
-    if (!input.name || !input.schedule || !input.url) {
-        throw new Error("Cron job name, schedule, and URL are required. Pass --name, --schedule, and --url or run interactively.");
+    if (!input.name || !input.schedule || (!input.url && !input.command)) {
+        throw new Error("Cron job name, schedule, and a URL or command are required. Pass --name, --schedule, and --url (or --command) or run interactively.");
     }
     return input;
 }
