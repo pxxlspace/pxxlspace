@@ -57,6 +57,7 @@
               "deploy/github-actions",
               "deploy/rollbacks",
               "deploy/failed-deploys",
+              "deploy/deploy-hooks",
               "deploy/frameworks",
               "deploy/multi-service",
               "deploy/monorepos",

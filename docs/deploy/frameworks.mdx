@@ -177,6 +177,14 @@ CSS frameworks and build tools work as they do locally:
 
 Docker deployments use a <code>Dockerfile</code> or a Docker image directly. Pxxl skips framework detection and runs the result as a web service.
 
+## Change the detected framework
+
+When you create a project, the deploy form shows the framework Pxxl detected next to **Framework**. Choose **Change**, pick another one, then **Done**. **Use detected** goes back to Pxxl's choice.
+
+A framework you pick stays picked: later deploys don't detect it again. You can change it any time in **Settings > Build**.
+
+Node.js servers that ship React for an admin panel or emails, such as Strapi, Medusa, Payload or an Express API using React Email, are detected as Node.js web services, not React sites.
+
 ## When detection needs help
 
 Check what Pxxl detected before you deploy. In the deploy form, open **Additional build settings**; for an existing project, open **Settings > Build** and **Settings > Git**. From the CLI, `pxxl inspect` prints the detected framework, package manager, runtime and commands for the current folder.
