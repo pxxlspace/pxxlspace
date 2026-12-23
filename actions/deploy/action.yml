@@ -1,0 +1,54 @@
+name: Deploy to Pxxl
+description: Deploy a project to Pxxl with an API key or agent token, wait for it to go live, and output its URL.
+author: Pxxl
+branding:
+  icon: upload-cloud
+  color: purple
+
+inputs:
+  token:
+    description: A Pxxl API key or agent token with deploy access to the project. Store it as a secret, e.g. secrets.PXXL_TOKEN. Needed unless deploy-hook is set; with deploy-hook it is only used to wait for the result.
+    required: false
+  deploy-hook:
+    description: A project's deploy hook URL (Settings > Deploy hooks), from a secret. Starts a rebuild of the hook's branch without an API key.
+    required: false
+  project-id:
+    description: The project to deploy. Defaults to projectId in pxxl.toml in the working directory.
+    required: false
+  mode:
+    description: "auto (default): rebuild a Git-connected project at this commit, upload the folder otherwise. redeploy: always rebuild from Git. upload: always upload the folder."
+    required: false
+    default: auto
+  working-directory:
+    description: The folder to upload, and where pxxl.toml is read from.
+    required: false
+    default: .
+  wait:
+    description: Wait for the deployment to finish and fail the step if it fails.
+    required: false
+    default: "true"
+  timeout-minutes:
+    description: How long to wait for the deployment.
+    required: false
+    default: "30"
+  message:
+    description: Deployment message shown on Pxxl. Defaults to the commit message for pushes.
+    required: false
+  api-url:
+    description: The Pxxl API. Change it only for testing.
+    required: false
+    default: https://server.pxxl.app/api/v3
+
+outputs:
+  deployment-id:
+    description: The Pxxl deployment ID.
+  status:
+    description: The deployment's final status (or queued when wait is false).
+  url:
+    description: The project's live URL.
+  project-id:
+    description: The project that was deployed.
+
+runs:
+  using: node20
+  main: index.mjs
