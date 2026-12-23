@@ -1,10 +1,10 @@
 ---
 title: "Using Pxxl with AI agents"
 sidebarTitle: "Give agents safe access"
-description: "Let Claude Code, Codex, Cursor or your own agent deploy and debug safely: an MCP connection or a short-lived agent token, and llms.txt."
+description: "Let Claude Code, Codex, Cursor or your own agent deploy and debug safely: an MCP connection or a short-lived agent token, JSON output, error codes and llms.txt."
 ---
 
-Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke and deploy again. This page covers how to give an agent access without handing it your whole account. It's about outside coding agents; the agent built into the dashboard is the [Pxxl Agent](/ai/agent).
+Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke and deploy again. This page covers how to give an agent access without handing it your whole account, and how it reads results without parsing text meant for people. It's about outside coding agents; the agent built into the dashboard is the [Pxxl Agent](/ai/agent).
 
 ## Prerequisites
 
@@ -14,8 +14,9 @@ Coding agents can deploy to Pxxl, read build and runtime logs, fix what broke an
 | | |
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise (the CLI, API keys and MCP need a paid plan) |
-| **Access** | An [MCP connection](/ai/mcp) or an [agent token](/account/settings#agent-tokens-and-custom-scopes), limited to chosen projects |
+| **Access** | An [MCP connection](/ai/mcp) or an [agent token](/ai/agent-tokens), limited to chosen projects |
 | **Expiry** | Agent tokens: 1 hour to 30 days. MCP connections: optional. |
+| **Output** | `--json` on every CLI command, with a stable [error format and exit codes](/cli/errors) |
 | **Docs for agents** | [`docs.pxxl.app/llms.txt`](https://docs.pxxl.app/llms.txt), [`docs.pxxl.app/llms-full.txt`](https://docs.pxxl.app/llms-full.txt) and [`pxxl.app/llms.txt`](https://pxxl.app/llms.txt) |
 
 ## Choose how the agent connects
@@ -62,10 +63,17 @@ The MCP server enforces the connection's areas and projects on every tool call. 
     export PXXL_API_KEY=pxxl_xxxxxxxxxxxxxxxx
     ```
   </Step>
+  <Step title="Check what it can do">
+    ```bash
+    pxxl status --json
+    ```
+    `pxxl status --json` shows the token's scopes, project and expiry.
+  </Step>
   <Step title="Let it deploy">
     ```bash
-    pxxl deploy
+    pxxl deploy --json --yes
     ```
+    The command waits for the build and prints one JSON result. Exit code `0` means live; `6` means the deployment failed, with the reason in `error`.
   </Step>
 </Steps>
 
@@ -73,12 +81,40 @@ An agent token can deploy, roll back, cancel, read status and logs, and set envi
 
 Need more? Use **Custom scopes** to pick each area and level. See [API keys](/account/settings#agent-tokens-and-custom-scopes).
 
+## Read results as JSON
+
+Every CLI command takes `--json`. On failure, stdout holds `{ "ok": false, "error": { … } }` with a stable `code`, a `hint` and a `docsUrl`. Branch on `code` and the exit code, not on the message.
+
+```bash
+pxxl deploy --json --yes > result.json
+case $? in
+  0) jq -r .url result.json ;;
+  6) jq -r '.error.code + ": " + .error.message' result.json; pxxl errors "$(jq -r .deploymentId result.json)" --json ;;
+  3|4) echo "the token can't do this: $(jq -r .error.code result.json)" ;;
+  *) jq . result.json ;;
+esac
+```
+
+| Task | Command |
+| --- | --- |
+| Deploy and wait | `pxxl deploy --json --yes` |
+| Start without waiting | `pxxl deploy --json --no-wait` |
+| Status of the linked project | `pxxl status --json` |
+| One deployment, with its error | `pxxl deployments get <id> --json` |
+| Grouped build errors | `pxxl errors <id> --json` |
+| Recent logs | `pxxl logs --json` |
+| Follow logs (one JSON object per line) | `pxxl logs --follow --json` |
+| Set a variable | `pxxl env add KEY value` |
+
+A failed deployment's `error` has a `phase` (`install`, `build`, `deploy` or `runtime`) and a `code` such as `BUILD_FAILED`, `INSTALL_FAILED` or `HEALTH_CHECK_FAILED`. The full list is on [Errors and exit codes](/cli/errors).
+
 ## Give the agent the docs
 
 - `https://docs.pxxl.app/llms.txt`: every docs page, one line each.
 - `https://docs.pxxl.app/llms-full.txt`: the full docs in one file.
 - `https://pxxl.app/llms.txt`: a short index of docs, the CLI, MCP and the API reference.
 - Any docs page as Markdown: add `.md` to its URL, for example `https://docs.pxxl.app/ai/agents.md`.
+- Any docs page as Markdown: add `.md` to its URL, for example `https://docs.pxxl.app/cli/errors.md`.
 
 ## Keep it safe
 
