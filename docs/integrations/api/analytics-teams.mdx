@@ -98,7 +98,7 @@ curl https://server.pxxl.app/api/v3/teams \
 }
 ```
 
-A team-scoped key sees only its own team. `/teams/{teamId}/databases` needs a key scoped to `all` or `database`.
+A team-scoped key sees only its own team. Changing members needs a `team` (or `all`) key with read & write, and a role in the team that can manage members. Roles are `admin`, `moderator`, `developer`, `editor` and `viewer`. `/teams/{teamId}/databases` needs a key scoped to `all` or `database`.
 
 ## Read a team
 
@@ -108,6 +108,12 @@ A team-scoped key sees only its own team. `/teams/{teamId}/databases` needs a ke
 | `GET` | `/teams/{teamId}` | None | `{ success, team }` |
 | `GET` | `/teams/{teamId}/activity` | `limit?`, `cursor?` | `{ events, nextCursor }` |
 | `GET` | `/teams/{teamId}/databases` | None | `{ success, databases, total, role }` |
+| `GET` | `/teams/{teamId}/members` | None | `{ success, members, total }` |
+| `POST` | `/teams/{teamId}/members` | `{ "email": "ada@example.com", "role": "developer" }` | `{ success, invitation }` (201); emails an invitation |
+| `PUT` | `/teams/{teamId}/members/{userId}` | `{ "role": "editor" }` | `{ success, message }` |
+| `DELETE` | `/teams/{teamId}/members/{userId}` | None | `{ success, message }` |
+| `GET` | `/teams/{teamId}/invitations` | `status?` (`pending`) | `{ success, invitations, total }` |
+| `DELETE` | `/teams/{teamId}/invitations/{invitationId}` | None | `{ success }` |
 
 Pass `teamId` to project, domain, database, cron, invoice, server, and usage endpoints when you work outside your personal scope.
 
