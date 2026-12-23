@@ -46,8 +46,8 @@ Plan maximums per instance and for extra replicas:
 | --- | --- | --- | --- |
 | Free | 0.5 vCPU | 0.5 GB | Can only lower resources |
 | Plus | 2 vCPU | 4 GB | 2 |
-| Pro | 2 vCPU | 4 GB | 5 |
-| Enterprise | 4 vCPU | 8 GB | 10 |
+| Pro | 4 vCPU | 8 GB | 5 |
+| Enterprise | 6 vCPU | 12 GB | 10 |
 
 ### More replicas or bigger instances?
 
@@ -64,7 +64,7 @@ A volume is disk space that survives deployments and restarts. A project with a 
 
 ## Turn on autoscaling
 
-Autoscaling adds replicas when your app is under load and removes them when load drops, up to the plan's replica limit. It's on **Enterprise**.
+Autoscaling adds replicas when your app is under load and removes them when load drops, between the minimum and maximum you set. It's on **Enterprise**.
 
 <Steps>
   <Step title="Find the Autoscaling card">
@@ -73,7 +73,36 @@ Autoscaling adds replicas when your app is under load and removes them when load
   <Step title="Turn it on">
     Click **Turn on**. While it runs, the card shows the live replicas and how traffic is split between them.
   </Step>
+  <Step title="Set the limits and targets">
+    Fill in the settings below.
+  </Step>
 </Steps>
+
+| Setting | What it does | Range |
+| --- | --- | --- |
+| **Minimum replicas** | Replicas that always run. | 1 to your plan's limit |
+| **Maximum replicas** | The most autoscaling ever runs. | 1 to your plan's limit |
+| **Target CPU (%)** | Average CPU per replica, as a share of its allocation, that autoscaling keeps the app at. | 20–95%, default 70% |
+| **Requests per second per replica** | 0 scales on CPU only. | 0–100,000 |
+| **Scale down after (seconds)** | How long load must stay low before a replica is removed. | 60–3,600 seconds, default 300 |
+
+<Frame caption="The autoscaling settings under Compute & Scaling > Autoscaling.">
+  <img src="/images/runtime-scaling/autoscaling-policy.png" alt="The Autoscaling section with autoscaling on: replicas 2 to 4, target CPU 60%, requests per second per replica 0 and scale down after 300 seconds, with Up to 11 on your plan under the maximum." />
+</Frame>
+
+### How autoscaling decides
+
+Pxxl checks the load every 30 seconds:
+
+- **Up.** After two checks in a row above target, Pxxl adds as many replicas as the load needs at once. At twice the target CPU, 2 replicas become 4.
+- **Down.** Once the load has stayed below target for the scale-down delay, Pxxl removes one replica at a time.
+- **Hold.** Within 10% of the target nothing changes, and nothing changes while metrics are missing.
+
+New replicas start from your last build, so scaling never rebuilds your app. Every change shows on the project's timeline (**Observability > Timeline**), for example **Scaled up to 3 replicas**, with the reason.
+
+<Frame caption="Scaling and sleep events on the project timeline.">
+  <img src="/images/runtime-scaling/timeline-scaling.png" alt="The project timeline for today: Put to sleep after no traffic, Scaled down to 2 replicas because load stayed under target for 5 minutes, and Scaled up to 3 replicas because average CPU 84% was above the 60% target." />
+</Frame>
 
 ## Next steps
 

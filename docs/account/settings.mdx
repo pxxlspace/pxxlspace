@@ -75,7 +75,7 @@ Open a key later to change its name (and, for a classic key, its scope or permis
 
 ### Agent tokens and custom scopes
 
-Give an AI agent, a CI job or a script the least access it needs, for a limited time.
+Give an AI agent, a CI job or a script the least access it needs, for a limited time. For a step-by-step guide, see [Agent tokens](/ai/agent-tokens).
 
 An **agent token** can, on one project:
 
@@ -125,6 +125,8 @@ Through the API, send the same choices to `POST /api/v3/user/api-keys`:
 { "name": "ci-deploy", "grants": { "deploy": "read_write", "env": "write" }, "projectIds": ["proj_…"], "expiresIn": "30d" }
 ```
 
+`pxxl status --json` shows the calling key's scopes, projects and expiry.
+
 ### Audit and revoke
 
 - Each key shows when it was last used, and its expiry.
@@ -157,6 +159,20 @@ Projects, environment variables, databases, domains and teams need an **All Pxxl
 ### Other keys
 
 Keys for the [MCP server](/ai/mcp) are made on the **MCP** page, and reseller keys (they start with `pxxl_rsl_`) in **Tools > Domain reseller**. They don't appear in this list. See [Domain reseller](/tools/domain-reseller).
+
+### Errors you might see
+
+| Response | Cause | Fix |
+| --- | --- | --- |
+| `402` The Pxxl SDK and CLI require an active paid plan. | The key's owner (or the spaceship owner) is on Free. | Upgrade to Plus or above. |
+| `403` on a write request | The key is **Read only**. | Change its permission to **Read and write**. |
+| `403` API key is scoped to a different spaceship | A team key was used with another team's ID. | Use a key made for that team, or a personal key. |
+| `401` `API_KEY_EXPIRED` | The key's expiry has passed. | Create a new key. |
+| `403` `API_KEY_SCOPE_FORBIDDEN` | The key's scopes don't include this call. | Create a key with that scope. |
+| `403` `API_KEY_PROJECT_FORBIDDEN` | The key is limited to another project. | Use a key for this project. |
+| `401` | The key was deleted or mistyped. | Create a new key. |
+
+Every code is listed on [Errors and exit codes](/cli/errors).
 
 ### Keep keys safe
 
@@ -197,7 +213,7 @@ For a URL that **receives** webhooks from other services, see [Webhooks](/tools/
 | `deployment.status_changed` | A deployment changes status, for example to ready or failed. |
 | `project.env.updated` | Environment variables change. |
 | `persistent_connections.dropped` | WebSocket connections to a project were dropped. |
-| `job.started` | A [job](/projects/jobs) starts, from the dashboard or API, or from a cron job. |
+| `job.started` | A [job](/projects/jobs) starts, by hand, from the CLI or API, or from a cron job. |
 | `cron.failed` | A [command cron job](/cron-jobs#run-a-command-on-a-schedule) run fails after its retries. |
 | `user.updated` | Your account details change. |
 

@@ -114,7 +114,11 @@ Every new commit on a fork's pull request needs approval again. That way, nobody
 
 ## Protect previews
 
-To keep previews private, turn on password protection in **Settings > Protection** and choose **Preview only**. Visitors to a preview then need the password, while production stays public. Plus and up.
+Previews follow the project's protection. When the project has [password protection](/projects/password-protection) on, every pull request preview is protected with it too, because **Protect pull request previews** is on by default. To protect only previews and keep production public, choose **Preview only**. Plus and up.
+
+For CI and end-to-end tests against a protected preview, create a [bypass token](/projects/password-protection#bypass-token-for-automation) and send it in the `X-Pxxl-Protection-Bypass` header.
+
+Comments on previews aren't available yet.
 
 ## Limits
 

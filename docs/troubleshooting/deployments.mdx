@@ -10,7 +10,7 @@ For a domain that shows an error page while the deploy itself succeeded, see [Do
 
 ## Quick triage
 
-Open the failed deployment in the project's **Deployments** tab, or stream the logs from your terminal:
+Open the failed deployment in the project's **Deployments** tab. Its **Why it failed** card explains the cause and the fix ([how it works](/deploy/failed-deploys)). Or stream the logs from your terminal:
 
 ```bash
 pxxl logs --build            # the latest build log
@@ -147,24 +147,11 @@ Fix: lower the build's memory use (for example `NODE_OPTIONS=--max-old-space-siz
 
 ### Dockerfile builds
 
-Pxxl builds Dockerfiles in an isolated builder. A few instructions aren't supported there:
-
-| Message | Fix |
-| --- | --- |
-| `Dockerfile SHELL is not supported by the isolated builder` | Remove `SHELL`; run commands with `RUN bash -c "..."` instead. |
-| `Dockerfile ADD URLs are not supported by the isolated builder` | Download in a `RUN` step with `curl` or `wget`. |
-| `Dockerfile RUN after USER <name> is not supported by the isolated builder` | Run setup steps before `USER`, and switch user last. |
-| `Dockerfile RUN --mount=type=<type> is not supported by the isolated builder; only type=cache is` | Use `--mount=type=cache` only; pass secrets as build variables. |
-| `Dockerfile COPY --from=<stage> must reference an earlier build stage` | Define the stage before the `COPY`. |
-| `a COPY step in your Dockerfile has a source that does not exist` | Check the path is relative to the base directory and isn't in `.dockerignore`. |
-| `runtime image has no CMD or ENTRYPOINT` | Add `CMD` to the Dockerfile, or set a start command. |
+See [Dockerfile builds](/troubleshooting/builds#dockerfile-builds).
 
 ### Private Docker images
 
-| Message | Fix |
-| --- | --- |
-| `the saved registry login is for <registry>, but <image> is pulled from <host>` | Save a registry login for the host the image is actually pulled from. |
-| `couldn't pull <image> with the saved registry login` | The username or token is wrong or has expired. Update the login. |
+See [Private Docker images](/troubleshooting/builds#private-docker-images).
 
 ## The app doesn't start
 
