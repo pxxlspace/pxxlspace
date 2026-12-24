@@ -12,10 +12,10 @@ A preview is not a staging environment you keep: it lives only as long as its pu
 
 - A Plus, Pro or Enterprise plan.
 - A project deployed from GitHub.
-- **Auto-deploy** on, in [Settings > Deployments](/projects/settings#deployments).
+- **Auto-deploy** and **Pull request previews** on, in [Configuration > Deployments](/projects/settings#deployments). Both are on by default.
 - Fewer than 5 open previews in the project: up to 5 per project at a time.
 
-There's nothing to switch on. Once these are true, opening a pull request against the project's repository creates a preview.
+Once these are true, opening a pull request against the project's repository creates a preview.
 
 ## Get a preview for a pull request
 
@@ -90,7 +90,34 @@ Promoting needs the same team permission as redeploying the project. Each promot
 
 ## Turn previews on or off
 
-Previews follow **Settings > Deployments > Auto-deploy**: when a project deploys on push, its pull requests get previews. Turn Auto-deploy off and neither pushes nor pull requests deploy.
+Previews have their own switch, separate from **Auto-deploy**. To stop pull requests from building while pushes keep deploying:
+
+<Steps>
+  <Step title="Open the project's configuration">
+    Open the project, choose the **Configuration** tab, then **Deployments**.
+  </Step>
+  <Step title="Turn off Pull request previews">
+    Switch **Pull request previews** off. It applies straight away; you don't need to redeploy.
+  </Step>
+</Steps>
+
+<Frame>
+  <img src="/images/deploy/settings-pull-request-previews.jpeg" alt="Configuration, Deployments: Auto-deploy is on and Pull request previews is off." />
+</Frame>
+
+| Auto-deploy | Pull request previews | Pushes to the deploy branch | Pull requests |
+| --- | --- | --- | --- |
+| On | On | Deploy | Get a preview |
+| On | Off | Deploy | Don't build |
+| Off | On or off | Don't deploy | Don't build |
+
+With previews off, Pxxl starts no build for a pull request, so it adds no deployment or commit status to it on GitHub. A preview that's already open stays up until its pull request closes, but new commits don't rebuild it. To take it down sooner, close the preview on the project's **Overview**. Failed deployments already in your GitHub history stay there.
+
+The switch belongs to one project. If several projects deploy the same repository and branch, turn it off in each one.
+
+When you turn previews back on, a pull request that's already open gets its preview at its next commit.
+
+Through the API, send `{"enabled": false}` to `PUT /api/v3/projects/{id}/pull-request-previews`. It needs permission to update the project.
 
 A preview starts when a pull request is opened, reopened, marked ready for review, or gets a new commit.
 
@@ -104,7 +131,7 @@ Instead, previews get the project's **preview variables**. Add them in the **Sec
   <img src="/images/deploy/project-preview-variables.jpeg" alt="The Preview Variables panel in a Pxxl project's Secrets tab." />
 </Frame>
 
-If you trust everyone who opens pull requests and want previews to use the production values, turn on **Settings > Deployments > Sync PR previews with project variables**. More: [Environment variables](/secrets/environment-variables#preview-variables).
+If you trust everyone who opens pull requests and want previews to use the production values, turn on **Configuration > Deployments > Sync PR previews with project variables**. More: [Environment variables](/secrets/environment-variables#preview-variables).
 
 ## Pull requests from forks
 
@@ -139,9 +166,10 @@ Give it its own variables with `pxxl env push`, and promote by deploying the sam
 
 ## Troubleshooting
 
-- **No preview for my pull request.** Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** on. Check that the project doesn't already have 5 open previews.
+- **No preview for my pull request.** Check that the project is on a paid plan, deploys from GitHub, and has **Auto-deploy** and **Pull request previews** on. Check that the project doesn't already have 5 open previews.
 - **The preview shows preview limit.** The project already has 5 open previews. Close a preview or merge a pull request, then choose **Try again** on the held one.
 - **The preview waits for approval.** The pull request comes from outside your team. Choose **Approve and build** on its card.
+- **Every preview fails at startup with a missing variable**, such as `KeyError: 'DATABASE_URL'`. Previews don't get the project's variables by default. Add test values under **Secrets > Preview Variables**, or turn previews off if you don't use them.
 - **The preview can't reach the database.** Previews use preview variables by default. Add the variables it needs on the **Secrets** tab, or turn on **Sync PR previews with project variables**.
 - **Promote to production is turned off.** The button says why. See [When you can't promote](#when-you-cant-promote).
 

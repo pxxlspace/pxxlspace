@@ -324,9 +324,9 @@ From the CLI: `pxxl redeploy`, `pxxl rollback` and `pxxl cancel`. See [CLI comma
 
 ## Automatic deploys
 
-With a GitHub or GitLab project, every push to the deploy branch starts a deployment. Pushes to other branches don't touch production; on GitHub, pull requests get a [preview deployment](/deploy/previews).
+With a GitHub or GitLab project, every push to the deploy branch starts a deployment. Pushes to other branches don't touch production; on GitHub, pull requests get a [preview deployment](/deploy/previews), unless you [turn previews off](/deploy/previews#turn-previews-on-or-off).
 
-To stop deploying on push for a while, turn off **Settings > Deployments > Auto-deploy**, or choose **Pause Auto Deployments** in the project header menu. Your app keeps running; you can still deploy by hand.
+To stop deploying on push for a while, turn off **Configuration > Deployments > Auto-deploy**, or choose **Pause Auto Deployments** in the project header menu. Your app keeps running; you can still deploy by hand.
 
 Pxxl also reports back to GitHub: each deployment shows as a GitHub Deployment on the repository, and the commit gets a status named **Pxxl**.
 

@@ -4,11 +4,11 @@ sidebarTitle: "Change project settings"
 description: "Change how a project builds, when it deploys and how it's checked, and transfer, archive or delete it."
 ---
 
-The **Settings** tab holds how a project is built, when it deploys, and its lifecycle. Pxxl detects good defaults when you first deploy, so most projects never need to change these. Come here when a build needs a different command, a push should or shouldn't deploy, or you want to move, transfer or delete the project.
+The **Configuration** tab holds how a project is built, when it deploys, and its lifecycle. Pxxl detects good defaults when you first deploy, so most projects never need to change these. Come here when a build needs a different command, a push should or shouldn't deploy, or you want to move, transfer or delete the project.
 
 Environment variables and secret files aren't here: they're on the **Secrets** tab. See [Environment variables](/secrets/environment-variables).
 
-Open a project, then **Settings**. The sections are listed on the left; type in **Search project settings** (or press `/`) to jump to one.
+Open a project, then **Configuration**. The sections are listed on the left; type in **Search configuration** (or press `/`) to jump to one.
 
 <Frame>
   <img src="/images/projects/project-settings-build.jpeg" alt="The project Settings tab with the Build section open: Node.js version, install, build, start and pre-deploy commands." />
@@ -90,6 +90,7 @@ If the new version never returns the expected status, the deployment fails and t
 | Setting | What it does |
 | --- | --- |
 | **Auto-deploy** | On: every push to the branch deploys. Off: deployments only start when you trigger them. |
+| **Pull request previews** | On: every pull request into the deploy branch gets a [preview deployment](/deploy/previews), while Auto-deploy is on. Off: pull requests don't build, and pushes still deploy. |
 | **Sync PR previews with project variables** | On: [preview deployments](/deploy/previews) use the project's variables. Off: they use the preview variables from the **Secrets** tab. |
 | **Pause project** | Stops automatic deployments until you restart the project. |
 | **Restart project** | Restarts the running instances without building. |
