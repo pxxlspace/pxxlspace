@@ -1,0 +1,111 @@
+---
+title: "Resize and compress images"
+sidebarTitle: "Resize images"
+description: "Resize, crop and convert images in a public bucket by adding parameters to their URL."
+---
+
+Add parameters to the public URL of an image and Pxxl returns it in the size and format you ask for. Upload one large original, and use small versions of it everywhere.
+
+```text
+https://storage.pxxl.app/<account-id>/<bucket-id>/photos/team.jpg?w=800
+```
+
+The original never changes. Each version is made on its first request, then served from cache.
+
+## Prerequisites
+
+- A public image in a public [bucket](/storage/overview#create-a-bucket).
+- A JPEG, PNG, GIF or WebP file of up to 32 MB and 40 megapixels. Other files, including SVG and AVIF, are served as they are.
+
+## Size
+
+| Parameter | What it does |
+| --- | --- |
+| `w` | Width in pixels, up to 4096. |
+| `h` | Height in pixels, up to 4096. |
+| `dpr` | Multiplies `w` and `h` for sharp screens, from 1 to 4. `w=400&dpr=2` gives 800 pixels. |
+| `fit` | How the image fits when you set both `w` and `h`. |
+| `gravity` | Which part to keep when cropping: `center` (default), `top`, `bottom`, `left`, `right`, or a corner such as `top-left`. |
+
+With only `w` or `h`, the other side follows the original's shape.
+
+| `fit` | Result |
+| --- | --- |
+| `scale-down` | Fits inside the size and never enlarges. The default. |
+| `cover` | Fills the size exactly and crops what's left over. |
+| `fill` | Fills the size exactly and stretches the image. |
+| `outside` | Covers the size without cropping, so one side can be larger. |
+
+For a square avatar that keeps the top of the photo:
+
+```text
+…/team.jpg?w=200&h=200&fit=cover&gravity=top
+```
+
+## Format and quality
+
+| Parameter | What it does |
+| --- | --- |
+| `format` | `webp`, `jpeg`, `png` or `auto`. Also accepted as `fm` or `f`. |
+| `q` | Quality from 1 to 100. The default is 82. `q=100` makes WebP lossless. |
+
+Leave `format` out, or use `auto`, and browsers that support WebP get WebP. Others get the original's format. WebP is usually much smaller than JPEG at the same quality.
+
+Photos from phones come out the right way up. Animated GIF and WebP files stay animated when the result is a GIF or WebP; very large animations are served as they are.
+
+## Effects
+
+| Parameter | Values |
+| --- | --- |
+| `blur` | 1 to 250 |
+| `sharpen` | 0 to 10 |
+| `grayscale` | `1` |
+| `brightness`, `contrast`, `saturation` | 0 to 2, where 1 is unchanged |
+| `gamma` | 0.1 to 5, where 1 is unchanged |
+| `hue` | -180 to 180 degrees |
+| `rotate` | -360 to 360 degrees, counterclockwise |
+| `flip`, `flop` | `1` to mirror top to bottom, or left to right |
+
+## Serve the right size to each screen
+
+Let the browser choose from a few widths:
+
+```html
+<img
+  src="https://storage.pxxl.app/ACCOUNT/BUCKET/team.jpg?w=800"
+  srcset="
+    https://storage.pxxl.app/ACCOUNT/BUCKET/team.jpg?w=400 400w,
+    https://storage.pxxl.app/ACCOUNT/BUCKET/team.jpg?w=800 800w,
+    https://storage.pxxl.app/ACCOUNT/BUCKET/team.jpg?w=1600 1600w"
+  sizes="(max-width: 600px) 100vw, 800px"
+  width="800" height="600" alt="The team" loading="lazy"
+/>
+```
+
+Use the same few widths across your site. Each new combination is made once, so repeated ones are faster.
+
+In Next.js, a custom loader does this for every `<Image>`:
+
+```js image-loader.js
+export default function pxxlLoader({ src, width, quality }) {
+  return `${src}?w=${width}&q=${quality || 82}`;
+}
+```
+
+```js next.config.js
+module.exports = {
+  images: { loader: "custom", loaderFile: "./image-loader.js" },
+};
+```
+
+## Troubleshooting
+
+- **The image doesn't get larger.** The default `fit` never enlarges. Upload a larger original.
+- **"Image transform failed".** The file is damaged, isn't really an image, or is over 32 MB or 40 megapixels.
+- **The parameters do nothing.** The file's name must end in `.jpg`, `.jpeg`, `.png`, `.gif` or `.webp`.
+- **The downloaded file isn't the type in its name.** `format=auto` sends WebP to browsers that support it. Set `format=jpeg` to always get a JPEG.
+
+## Next steps
+
+- [Create a bucket](/storage/overview), for uploads and public URLs.
+- [Configure a bucket](/storage/bucket-settings), for versioning, policies and CORS.

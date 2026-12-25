@@ -106,6 +106,8 @@ https://storage.pxxl.app/<account-id>/<bucket-id>/brand/logo.png
 
 The bucket's **Overview** shows its public URL prefix. Files are served with long cache headers when their content can't change, and for an hour otherwise. In a **private** bucket, share files with [presigned URLs](/storage/s3-api#presigned-urls) instead.
 
+To get an image in another size or format, add parameters to its URL, such as `?w=800`. See [resize and compress images](/storage/images).
+
 From your app, use any S3 client with an [access key](/storage/s3-api#access-keys):
 
 ```js
@@ -174,4 +176,5 @@ Files go up to 100 MB. See [SDK: CDN and storage](/integrations/sdk/cdn-storage)
 ## Next steps
 
 - [Connect with the S3 API](/storage/s3-api), for access keys, presigned URLs and code for every language.
+- [Resize and compress images](/storage/images), with URL parameters.
 - [Configure a bucket](/storage/bucket-settings), for versioning, lifecycle rules, policies and CORS.

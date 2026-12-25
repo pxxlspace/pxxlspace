@@ -160,6 +160,7 @@
             "group": "Storage",
             "pages": [
               "storage/overview",
+              "storage/images",
               "storage/s3-api",
               "storage/bucket-settings",
               "storage/events"
