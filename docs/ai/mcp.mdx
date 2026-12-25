@@ -40,8 +40,10 @@ This is not the [Pxxl Agent](/ai/agent), which is built into the dashboard.
     Start from a preset, then adjust any area:
 
     - **Read only**: can look at everything, change nothing.
-    - **Deploy**: can ship and configure projects (projects, deployments, environments, repositories, domains, DNS, logs); everything else is read-only.
+    - **Deploy** (the starting choice): can change projects, deployments, environments, repositories, domains, DNS, databases, storage and cron jobs; everything else is read-only.
     - **Full access**: can read and change everything it's allowed to.
+
+    If your agent says it can't create a database, open the connection's permissions and set **Databases** to **Update**.
 
     Under **Projects**, you can pick which projects the connection may touch.
 
