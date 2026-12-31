@@ -25,7 +25,7 @@ One project, one repository, one deploy history. Each service has its own folder
     When you create the project, turn on **Multiple Services** under **Additional build settings**. If Pxxl detects a monorepo, choose **Add all as microservices**.
   </Step>
   <Step title="Set each service">
-    Give each one an alias (`web`, `api`, `worker`), its folder and its start command, and choose **Web service** or **Worker**. A web service also needs a port.
+    Give each one a name (`web`, `api`, `worker`), its folder and its start command, and choose **Web service** or **Worker**. A web service also needs a port.
   </Step>
   <Step title="Fine-tune in pxxl.toml (optional)">
     ```toml pxxl.toml
@@ -44,7 +44,33 @@ One project, one repository, one deploy history. Each service has its own folder
 - **At most 15 services** per project.
 - Each web service has its own port and domain, and needs its own folder.
 - All services run in one container and share the project's CPU and memory.
-- To add one to an existing project, open the project and choose **Add service > Microservice**, then redeploy.
+
+### Add a service to an existing project
+
+<Steps>
+  <Step title="Open the form">
+    Open the project. On **Overview**, choose **+** (Add to project), then **Microservice**.
+  </Step>
+  <Step title="Choose the type">
+    **Web service** gets its own address and port. **Worker** runs in the background.
+  </Step>
+  <Step title="Name it and pick its folder">
+    A web service needs a folder no other web service uses. A worker starts in your app's folder; change it only if its code is somewhere else. Pxxl detects the stack from the folder.
+  </Step>
+  <Step title="Check the commands">
+    Pxxl fills in the install and build commands it detects. A worker always needs its own **Start command**.
+  </Step>
+  <Step title="Add variables (optional)">
+    Type them, choose **Import .env**, or choose **Copy from main project** to start from your app's variables.
+  </Step>
+  <Step title="Add it, then redeploy">
+    Choose **Add microservice**. The service starts running on the next deploy.
+  </Step>
+</Steps>
+
+<Frame>
+  <img src="/images/deploy/add-microservice-worker.jpeg" alt="The Add microservice panel with Worker chosen, showing the name emails, the repository root as its folder, the start command npm run worker, and the environment variables." />
+</Frame>
 
 ### Workers
 
