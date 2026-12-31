@@ -64,10 +64,9 @@ Each service gets its own folder, commands, port and route, but they share one p
 | Setting | Example |
 | --- | --- |
 | **Alias** | `web`, `api`, `worker` |
-| **Base directory** | `apps/api` |
-| **Type** | `web` (default), `api`, `worker` or `cron` |
-| **Route** | Public or private. Workers usually don't need a route. |
-| **Port** | Each running service needs its own port. |
+| **Folder** | `apps/api`. Web services each need their own; workers can share one. |
+| **Type** | **Web service** (default) or **Worker**, which has no public URL. |
+| **Port** | Each web service needs its own port. Workers don't need one. |
 | **Install / build / start** | Per-service commands. |
 
 ### Example: Turborepo with web and API
@@ -110,12 +109,12 @@ port = 3001
 
 ### Example: API and worker
 
-| Alias | Base directory | Route | Port |
+| Alias | Base directory | Type | Port |
 | --- | --- | --- | --- |
-| `api` | `services/api` | Public | `3000` |
-| `worker` | `services/worker` | Private | `3001` |
+| `api` | `services/api` | Web service | `3000` |
+| `worker` | `services/worker` | Worker | None |
 
-The worker builds and runs with the project but has no public URL.
+The worker runs with the project, restarts on its own and has no public URL. See [Workers](/deploy/multi-service#workers).
 
 ## Share values between services
 

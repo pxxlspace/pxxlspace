@@ -25,7 +25,7 @@ One project, one repository, one deploy history. Each service has its own folder
     When you create the project, turn on **Multiple Services** under **Additional build settings**. If Pxxl detects a monorepo, choose **Add all as microservices**.
   </Step>
   <Step title="Set each service">
-    Give each one an alias (`web`, `api`, `worker`), its base directory, a type (`web`, `api`, `worker` or `cron`), its port, and whether its route is public or private.
+    Give each one an alias (`web`, `api`, `worker`), its folder and its start command, and choose **Web service** or **Worker**. A web service also needs a port.
   </Step>
   <Step title="Fine-tune in pxxl.toml (optional)">
     ```toml pxxl.toml
@@ -42,8 +42,31 @@ One project, one repository, one deploy history. Each service has its own folder
 </Steps>
 
 - **At most 15 services** per project.
-- Each service has its own build cache, port and domain.
-- A worker with a private route runs with the project but has no public URL.
+- Each web service has its own port and domain, and needs its own folder.
+- All services run in one container and share the project's CPU and memory.
+- To add one to an existing project, open the project and choose **Add service > Microservice**, then redeploy.
+
+### Workers
+
+A worker runs in the background beside your app: a queue worker, a bot, a consumer. It has no public URL and doesn't need a port.
+
+- **It restarts on its own.** If a worker crashes or finishes, only that worker starts again, after 1 second at first and up to 30 seconds if it keeps failing. Your app and the other workers keep running.
+- **It can share a folder.** Several workers can run from your app's folder, each with its own start command.
+- **It stops cleanly.** On a deploy, each worker gets a stop signal so it can finish its current job.
+
+If the app itself exits, the whole container restarts.
+
+### Example: Laravel queue workers
+
+One Laravel app with a worker per queue. Leave the workers' folder the same as the app's:
+
+| Name | Type | Start command |
+| --- | --- | --- |
+| `emails` | Worker | `php artisan queue:work --queue=emails --tries=3` |
+| `orders` | Worker | `php artisan queue:work --queue=orders --tries=3` |
+| `default` | Worker | `php artisan queue:work --max-time=3600` |
+
+Set `QUEUE_CONNECTION` to `redis` or `database`. With `sync`, jobs run inside the web request and the workers have nothing to do. Every worker uses memory, so size the project for the app and all its workers.
 
 Full examples (Turborepo, API + worker) are on [Monorepos](/deploy/monorepos#several-apps-in-one-project).
 

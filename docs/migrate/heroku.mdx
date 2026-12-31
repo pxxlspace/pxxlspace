@@ -94,9 +94,11 @@ See [`pxxl.toml`](/reference/pxxl-toml) for every key.
 
 ## Run workers
 
-1. In the project's settings, turn on [Multiple services](/deploy/monorepos).
-2. Add a service with alias `worker` and type worker. Workers get no public route and don't need a port.
-3. Set its start command, in the dashboard or in `pxxl.toml`:
+1. Open the project and choose **Add service > Microservice**.
+2. Choose **Worker** and name it `worker`. Use the same folder as your app; workers don't need a port.
+3. Set its start command to the one in your Procfile, then redeploy. Each worker restarts on its own if it stops. See [Workers](/deploy/multi-service#workers).
+
+You can also set the command in `pxxl.toml`:
 
 ```toml pxxl.toml
 [services.worker]
