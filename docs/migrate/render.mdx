@@ -95,9 +95,11 @@ Render sets `PORT=10000`. Pxxl also sets `PORT`, to the project's **Port** setti
 
 On Render, a worker is its own service. On Pxxl, run it as a second service in the same project with no public route:
 
-1. Open the project's settings and turn on [Multiple services](/deploy/monorepos).
-2. Add a service with alias `worker`, its base directory and its start command. Services of type worker get no route.
-3. Deploy. Both services build and release together.
+1. Open the project and choose **Add Microservice**.
+2. Choose **Worker**, name it `worker`, and set its folder and start command. It can use the same folder as your app.
+3. Redeploy. The worker restarts on its own if it stops. See [Workers](/deploy/multi-service#workers).
+
+You can also set its start command in `pxxl.toml`:
 
 ```toml pxxl.toml
 [services.worker]
