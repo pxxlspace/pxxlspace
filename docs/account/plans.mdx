@@ -65,6 +65,7 @@ On Free, Functions use your one web-service slot.
 
 |  | Free | Plus | Pro | Enterprise |
 | --- | --- | --- | --- | --- |
+| Included size for each app | 0.5 vCPU / 0.5 GB | 1 vCPU / 1.5 GB | 1.5 vCPU / 2 GB | 2 vCPU / 4 GB |
 | Max CPU / memory per project | 0.5 vCPU / 0.5 GB | 2 vCPU / 4 GB | 4 vCPU / 8 GB | 6 vCPU / 12 GB |
 | Compute included every hour, all projects | 0.5 vCPU / 1 GB | 2 vCPU / 8 GB | 4 vCPU / 16 GB | 8 vCPU / 32 GB |
 | Pay for compute beyond that | — | Yes | Yes | Yes |
@@ -127,6 +128,10 @@ Paid plans are never paused for being idle.
 
 **Settings > Usage** shows the current period: compute hours, bandwidth (split by project) and build minutes. You're billed only for what goes past your plan.
 
+### Bigger apps
+
+Each app has an included size. On Plus and Pro, making one bigger costs $2 (₦3,000) per extra vCPU and $1.50 (₦2,250) per extra GB a month, paid from your wallet when you scale up and then monthly. See [What a bigger size costs](/projects/scaling#what-a-bigger-size-costs).
+
 ### Compute
 
 Each hour, Pxxl adds up the CPU and memory your projects actually use. The first part, your plan's **included compute**, is free. The rest costs:
@@ -135,6 +140,8 @@ Each hour, Pxxl adds up the CPU and memory your projects actually use. The first
 | --- | --- |
 | Memory | ₦5.99 per GB-hour |
 | CPU | ₦5.99 per vCPU-hour |
+
+Memory and CPU you already pay for as a bigger app size are added to your included compute, so you don't pay for them twice.
 
 Free has no overage: projects can't use more than the included amount. To spend less, lower a project's CPU and memory in its **Compute & Scaling** settings.
 

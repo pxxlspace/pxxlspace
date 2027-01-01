@@ -25,14 +25,37 @@ The tab isn't shown for static sites, which are served from the Pxxl edge and do
     Open the project, then **Compute & Scaling**.
   </Step>
   <Step title="Open the form">
-    Click **Scale Up Server**. The form shows what the project uses now and your plan's maximum.
+    Click **Scale**. The form shows the project's size now and your plan's maximum.
   </Step>
   <Step title="Set the new values">
-    Change **CPU**, **Memory** or **Replicas**. The form shows the cost before you confirm.
+    Change **CPU**, **Memory** or **Replicas**. The form shows the new monthly price and what leaves your wallet now.
+  </Step>
+  <Step title="Confirm">
+    Click **Confirm**. Pxxl restarts the app with the new size.
   </Step>
 </Steps>
 
-Increases are charged to your [wallet](/account/wallet) for the time they're in use.
+## What a bigger size costs
+
+Your plan includes a size for each app. Above it, you pay a fixed amount each month from your [wallet](/account/wallet):
+
+| Plan | Included for each app | Each extra vCPU | Each extra GB |
+| --- | --- | --- | --- |
+| Plus | 1 vCPU / 1.5 GB | $2 (₦3,000) a month | $1.50 (₦2,250) a month |
+| Pro | 1.5 vCPU / 2 GB | $2 (₦3,000) a month | $1.50 (₦2,250) a month |
+
+Every extra replica pays for its full size. On Enterprise, sizes are part of your contract.
+
+For example, a Pro app at 4 vCPU and 8 GB has 2.5 vCPU and 6 GB extra: $5 + $9 = **$14 a month**.
+
+- **You pay when you scale up.** The month starts when the new size is live. If it never goes live, the payment returns to your wallet and the app keeps its old size.
+- **It renews every month** until you scale back down. If you change the size mid-month, you only pay the difference for the days left.
+- **Scaling down returns the unused days** to your wallet. So does deleting the project.
+- **If a renewal can't be paid**, you get an email and the app keeps its size for 72 hours. After that it restarts at your plan's included size. Nothing is deleted.
+
+Apps that were already above the included size on January 1, 2027 keep that size at no extra cost for now. We'll email you before that changes. If you scale one of them down, going back up costs the prices above.
+
+## Sizes and limits
 
 | Setting | Steps | Minimum |
 | --- | --- | --- |
