@@ -12,7 +12,7 @@ It's a separate engine, not a PostgreSQL extension: it has its own API and an AP
 | --- | --- |
 | **Plans** | Plus, Pro and Enterprise |
 | **Version** | Qdrant 1.20 |
-| **Connect** | HTTPS REST API with an API key |
+| **Connect** | REST or gRPC with an API key, on one port |
 | **Backups** | Daily and on demand, like every Pxxl database |
 
 <Tip>
@@ -99,12 +99,53 @@ import { QdrantClient } from "@qdrant/js-client-rest";
 const client = new QdrantClient({ url: process.env.QDRANT_URL, apiKey: process.env.QDRANT_API_KEY });
 ```
 
-- The REST API is available. gRPC isn't available yet; the official clients use REST by default.
-- When you link the database to a project and choose **Add connection variables**, Pxxl sets `QDRANT_URL` and `QDRANT_API_KEY` (as a secret).
+When you link the database to a project and choose **Add connection variables**, Pxxl sets `QDRANT_URL` and `QDRANT_API_KEY` (as a secret).
+
+### Use gRPC
+
+gRPC is faster than REST for large uploads and busy search traffic. It uses the **same host, port and API key** as REST, so there's nothing to turn on. Most clients expect gRPC on port `6334`; set the port from your URL instead.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import os
+    from urllib.parse import urlparse
+    from qdrant_client import QdrantClient
+
+    url = os.environ["QDRANT_URL"]
+    client = QdrantClient(
+        url=url,
+        grpc_port=urlparse(url).port,
+        prefer_grpc=True,
+        api_key=os.environ["QDRANT_API_KEY"],
+    )
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```ts
+    import { QdrantClient } from "@qdrant/js-client-grpc";
+
+    const client = new QdrantClient({ url: process.env.QDRANT_URL, apiKey: process.env.QDRANT_API_KEY });
+    const { collections } = await client.api("collections").list({});
+    ```
+  </Tab>
+  <Tab title="Go">
+    ```go
+    u, _ := url.Parse(os.Getenv("QDRANT_URL"))
+    port, _ := strconv.Atoi(u.Port())
+    client, err := qdrant.NewClient(&qdrant.Config{
+        Host:   u.Hostname(),
+        Port:   port,
+        APIKey: os.Getenv("QDRANT_API_KEY"),
+        UseTLS: u.Scheme == "https",
+    })
+    ```
+  </Tab>
+</Tabs>
 
 ## Make it private
 
-Like other Pxxl databases, you can make Qdrant [private](/databases/private) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`.
+Like other Pxxl databases, you can make Qdrant [private](/databases/private) so only your apps reach it over [private networking](/networking/private-networking), at `http://<id>.db.pxxl.internal:6333`. REST and gRPC both use port `6333` there too.
 
 ## Backups and restore
 
@@ -117,12 +158,13 @@ Backups contain a snapshot of every collection. Restoring replaces the collectio
 | **Databases** | Each Qdrant database counts towards your plan's databases, like any other engine. |
 | **Memory** | It starts with 1 GB. Collections are stored on disk; keep the memory in mind for large in-memory indexes. |
 | **API key** | Can't be changed yet. To get a new key, create a new database and restore a backup into it. |
-| **Protocol** | REST only. gRPC isn't available yet. |
+| **Protocol** | REST and gRPC, on the same port. |
 
 ## Troubleshooting
 
 - **`Use https:// - this Qdrant endpoint requires TLS.`** You used a plain `http://` URL. Use the `https://` URL, so your API key never travels unencrypted.
 - **`401` on every request.** The request has no API key. Send it in the `api-key` header.
+- **gRPC times out or can't connect.** The client is using its default port, `6334`. Set the gRPC port to the port in your URL.
 - **The API key leaked.** It can't be changed yet. Create a new database and restore a backup into it.
 
 ## Next steps
