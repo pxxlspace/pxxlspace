@@ -68,7 +68,7 @@ At start-up the message is *Your app ran out of memory while starting and was st
 
 To fix it:
 
-1. **Give it more memory.** Open **Compute & Scaling > Resources** and choose a larger size. Free apps get 0.5 GB; paid plans can go larger.
+1. **Give it more memory.** Open **Compute & Scaling > Resources** and choose a larger size. Free apps get 0.5 GB; paid plans can go larger, and you see the [monthly price](/projects/scaling#what-a-bigger-size-costs) before you confirm.
 2. **Lower its memory use.**
    - Node: cap the heap just under the size, for example `NODE_OPTIONS=--max-old-space-size=768` for 1 GB.
    - Python: fewer workers (`gunicorn --workers 2`), or smaller batches.
