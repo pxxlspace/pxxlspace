@@ -35,7 +35,7 @@ On Free you get 1 web service and 4 static sites. Plus counts every project toge
     If you set one, it runs once, before the new version gets traffic. Database migrations go here. See [Pre-deploy command](#pre-deploy-command).
   </Step>
   <Step title="Start and health check">
-    The new version starts next to the current one. It must answer its [health check](#health-checks) before it gets any traffic. The log shows where it runs and with what resources, for example `Deploying in Europe West (2 vCPU, 4.0 GB RAM)`. The resources are your project's [Compute & Scaling](/projects/scaling) settings.
+    The new version starts next to the current one. It must answer its [health check](#health-checks) before it gets any traffic. The log shows where it runs and with what resources, for example `Deploying in Europe (2 vCPU, 4.0 GB RAM)`. The resources are your project's [Compute & Scaling](/projects/scaling) settings.
   </Step>
   <Step title="Switch traffic">
     Traffic moves to the new version. The previous one stays on standby for 25 seconds; if the new version crashes in that time, traffic goes back to it.
